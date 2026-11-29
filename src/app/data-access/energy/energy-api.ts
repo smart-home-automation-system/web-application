@@ -53,6 +53,44 @@ export interface EnergyStatus {
   };
   /** What the SOLAX runs, read from its dongle (energy-service >= 0.23.0, HAS-518). */
   readonly inverter?: InverterSettings;
+  /** The load shedding during an outage of the grid (energy-service >= 0.25.0, HAS-523). */
+  readonly shedding?: LoadShedding;
+}
+
+/**
+ * The load shedding during an outage of the grid (energy-service >= 0.25.0, HAS-523), in `GET /energy/status` and
+ * `GET /energy/shedding`: `active` (always written by the service), `since` (left out while off) and `endsAt` - the
+ * return of the grid plus its 10 stable minutes, written only while they run. The object is left out after a start of
+ * the service until it was read - never read as off.
+ */
+export interface LoadShedding {
+  readonly active?: boolean;
+  readonly since?: string;
+  readonly endsAt?: string;
+}
+
+/**
+ * One plug of the load shedding (energy-service >= 0.26.0, HAS-524) - the names of the manifest of the service
+ * (KETTLE, WASHING MACHINE ...), printed as they come: `rule` `at once` or `when idle`; `state` `none`, `off before`,
+ * `waiting` (at work, cut once idle), `cutting` (an off not confirmed), `cut` or `by hand`, a word this version does
+ * not know printed as it came; `reachable` `null` before the first call; the last `power` (W) with `readAt`, and
+ * `idleSince` of a waiting plug below its threshold - each left out without one.
+ */
+export interface SheddingPlug {
+  readonly name?: string;
+  readonly rule?: string;
+  readonly state?: string;
+  readonly since?: string;
+  readonly reachable?: boolean | null;
+  readonly power?: number;
+  readonly readAt?: string;
+  readonly idleSince?: string;
+}
+
+/** `GET /energy/shedding` (HAS-524): the load shedding and its plugs in the order of the service - both parts left out after a start until read. */
+export interface SheddingState {
+  readonly shedding?: LoadShedding;
+  readonly plugs?: readonly SheddingPlug[];
 }
 
 /** One phase of the grid meter or of an inverter: V, A, W (signed), VA, the power factor, Hz. */
@@ -378,7 +416,9 @@ export interface ChargeRequest {
 /**
  * `GET /energy/automation` (HAS-338): the switch of the automatic charge before a planned outage of
  * the street (off until the owner turns it on), its target SOC, the power the start is computed with
- * (kW) and the margin before the outage (min). Written whole by `PUT`.
+ * (kW) and the margin before the outage (min). Written whole by `PUT`. Since energy-service 0.25.0 (HAS-523)
+ * `loadShedding` - the switch of the load shedding during an outage, on by default; written alone by
+ * `PUT /energy/automation/shedding`, never part of the body of `PUT /energy/automation`.
  */
 export interface Automation {
   readonly chargeBeforeOutage?: boolean;
@@ -386,6 +426,7 @@ export interface Automation {
   readonly chargePowerKw?: number;
   readonly marginMinutes?: number;
   readonly updatedAt?: string;
+  readonly loadShedding?: boolean;
 }
 
 /**
@@ -522,6 +563,8 @@ const POLL_HISTORY_EVERY_MS = 3 * 60_000;
 const POLL_CHARGE_EVERY_MS = 10_000;
 // the settings change by a write of the page itself; the outages of Tauron are read every hour
 const POLL_SETTINGS_EVERY_MS = 60_000;
+// the load shedding is decided every 15 s, its plugs every 30 s (HAS-523, HAS-524)
+const POLL_SHEDDING_EVERY_MS = 15_000;
 // a day is closed once, after 00:15
 const POLL_DAYS_EVERY_MS = 15 * 60_000;
 // the forecast is fetched every hour and calibrated every hour; five minutes keeps the hour of the 48 current
@@ -700,6 +743,23 @@ export class EnergyApi {
   /** The settings of the automatic charge, written whole; the page reads them again. */
   saveAutomation(body: AutomationBody): Observable<void> {
     return this.api.put<unknown>('/energy/automation', body).pipe(map(() => undefined));
+  }
+
+  /** The load shedding and its plugs (HAS-524). Call in an injection context. */
+  watchShedding(intervalMs = POLL_SHEDDING_EVERY_MS): PollingResource<SheddingState | null> {
+    return pollingResource(() => this.api.get<SheddingState | null>('/energy/shedding'), {
+      intervalMs,
+    });
+  }
+
+  /**
+   * The switch of the load shedding alone (HAS-523) - turned off during an outage it ends the load shedding with the
+   * next pass of the service and the plugs it cut are switched back on. The answer is not used: the page reads again.
+   */
+  saveShedding(enabled: boolean): Observable<void> {
+    return this.api
+      .put<unknown>('/energy/automation/shedding', { enabled })
+      .pipe(map(() => undefined));
   }
 
   /** No automatic charge for this planned outage, or allowed again. */

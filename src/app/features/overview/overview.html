@@ -737,8 +737,9 @@
       </div>
     </app-domain-tile>
 
-    <!-- HAS-341: the energy now - the panels, the house, the battery, the grid; the grid lost or its frequency off the band is
-         the blinking light by the title, its words in the tooltip (HAS-504, owner 2026-11-24 - the lost grid first) -->
+    <!-- HAS-341: the energy now - the panels, the house, the battery, the grid; the grid lost, the load shedding (HAS-527 -
+         it outlasts the outage by 10 minutes) or the frequency off the band is the blinking light by the title, its words in
+         the tooltip (HAS-504, owner 2026-11-24 - the lost grid first) -->
     <app-domain-tile
       heading="energy.page.title"
       icon="solar_power"
@@ -749,16 +750,20 @@
       [signal]="
         gridLost()
           ? t('energy.gridState.lost')
-          : gridFrequency().off === true
-            ? gridFrequency().hz === undefined
-              ? t('energy.gridState.frequencyOffNoValue')
-              : t('energy.gridState.frequencyOff', { hz: gridFrequency().hz | localNumber: TWO })
-            : energyFloorBelow()
-              ? t('energy.reserve.floorBelow', {
-                  minSoc: energyFloorBelow()!.minSoc,
-                  level: energyFloorBelow()!.level,
-                })
-              : undefined
+          : energyShedding().kind === 'active'
+            ? energyShedding().endsAt
+              ? t('energy.shedding.signal', { time: energyShedding().endsAt | houseDateTime })
+              : t('energy.shedding.signalOn')
+            : gridFrequency().off === true
+              ? gridFrequency().hz === undefined
+                ? t('energy.gridState.frequencyOffNoValue')
+                : t('energy.gridState.frequencyOff', { hz: gridFrequency().hz | localNumber: TWO })
+              : energyFloorBelow()
+                ? t('energy.reserve.floorBelow', {
+                    minSoc: energyFloorBelow()!.minSoc,
+                    level: energyFloorBelow()!.level,
+                  })
+                : undefined
       "
       data-testid="tile-energy"
     >
@@ -799,6 +804,27 @@
               }}</strong>
             </dd>
           </div>
+          <!-- HAS-527: the load shedding while it lasts - since when, or until when once the grid is back -->
+          @if (energyShedding(); as shedding) {
+            @if (shedding.kind === 'active') {
+              <div class="tile__row" data-energy="shedding" data-testid="energy-shedding">
+                <dt>{{ t('overview.energy.shedding') }}</dt>
+                <dd>
+                  <strong>{{
+                    shedding.endsAt
+                      ? t('energy.shedding.overviewUntil', {
+                          time: shedding.endsAt | houseDateTime,
+                        })
+                      : shedding.since
+                        ? t('energy.shedding.overviewSince', {
+                            time: shedding.since | houseDateTime,
+                          })
+                        : t('energy.shedding.active')
+                  }}</strong>
+                </dd>
+              </div>
+            }
+          }
           <!-- HAS-519: what the SOLAX runs, read from its dongle; the mode the service wrote only while it is not read,
                labelled as such (HAS-496 showed only that) -->
           @let mode = energyWorkMode();

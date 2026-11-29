@@ -34,6 +34,7 @@ import {
   ChargeState,
   EnergyApi,
   PlannedOutage,
+  SheddingState,
 } from '../../data-access/energy/energy-api';
 import { MessageKey } from '../../i18n/messages';
 import { DisplayTextPipe } from '../../shared/display-text/display-text.pipe';
@@ -66,6 +67,7 @@ import {
 import { shiftDay } from './energy-days';
 import { describeEnergyError } from './energy-errors';
 import { EnergyReserveCard } from './energy-reserve-card';
+import { EnergySheddingCard } from './energy-shedding-card';
 import { numberOf } from './energy-views';
 import { PowerValue } from './power-value';
 
@@ -88,6 +90,7 @@ interface Failure {
  * - **The automation**: its switch, target, power and margin, written whole and read back.
  * - **The planned outages** of Tauron with the planned start of the charge and its skip.
  * - **The battery reserve** (HAS-496, `EnergyReserveCard`), beside the charge.
+ * - **The load shedding** during an outage (HAS-527, `EnergySheddingCard`) - its switch is a setting of the automation.
  *
  * **No optimistic state**: a write is sent, then the cards are read again at once and once more
  * 2.5 s later (the pattern of the lights) - only those answers move what is on screen. One write at
@@ -108,6 +111,7 @@ interface Failure {
     DisplayTextPipe,
     DomainTile,
     EnergyReserveCard,
+    EnergySheddingCard,
     HouseDateTimePipe,
     LocalNumberPipe,
     PowerValue,
@@ -161,6 +165,8 @@ export class EnergyControl {
    * level. The end of a charge writes it again, so a charge reads it back too.
    */
   readonly reserve = input.required<PollingResource<BatteryReserve | null>>();
+  /** HAS-527: the load shedding and its plugs, polled by the page - the banner at its top reads the same answer. */
+  readonly shedding = input.required<PollingResource<SheddingState | null>>();
 
   private readonly readBack = lightReadBack(async () => {
     await Promise.all([

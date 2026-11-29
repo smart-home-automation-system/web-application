@@ -31,6 +31,31 @@ app-energy-sources-strip {
   margin: 0 auto $gap;
 }
 
+// HAS-527: the load shedding while it lasts - a strip under the sources, as wide as the rows, in the colours of an alarm
+.shedding-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 1600px;
+  margin: 0 auto $gap;
+  padding: 12px 16px;
+  border-radius: var(--mat-sys-corner-medium);
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+
+  .mat-icon {
+    flex: none;
+  }
+
+  p {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 16px;
+    margin: 0;
+    font: var(--mat-sys-body-large);
+  }
+}
+
 // The page stands in the middle of a wide screen, like the weather page, and its rows are full:
 // the flow beside the flow column, the four devices in a row (two of two, one column), the alarms
 // beside the outages, the charts in rows of two. Cards side by side end on one line.

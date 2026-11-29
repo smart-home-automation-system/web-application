@@ -1,0 +1,124 @@
+<ng-container *transloco="let t">
+  <app-domain-tile
+    class="domain-tile--column"
+    heading="energy.cards.shedding"
+    icon="power_off"
+    domain="energy"
+    waitingLabel="energy.page.loading"
+    [describeWith]="describe"
+    [resource]="shedding()"
+    data-testid="card-shedding"
+  >
+    @if (shedding().value() !== undefined) {
+      @let v = view();
+      <!-- what the service says: lasting since a time and until when, not lasting, or not known -->
+      @switch (v.kind) {
+        @case ('active') {
+          <p class="tile__lead tile__lead--alert" data-testid="shedding-state" data-state="active">
+            <mat-icon aria-hidden="true">power_off</mat-icon>
+            <span>
+              @if (v.since; as since) {
+                {{ t('energy.shedding.activeSince') }} {{ since | houseDateTime }}
+              } @else {
+                {{ t('energy.shedding.active') }}
+              }
+            </span>
+          </p>
+          <p class="tile__detail" data-testid="shedding-end">
+            @if (v.endsAt; as endsAt) {
+              {{ t('energy.shedding.endsAt') }} {{ endsAt | houseDateTime }}
+            } @else {
+              {{ t('energy.shedding.untilGrid') }}
+            }
+          </p>
+          @if (counts(); as c) {
+            <p class="tile__detail" data-testid="shedding-counts">
+              {{ t('energy.shedding.counts', { cut: c.cut, waiting: c.waiting }) }}
+            </p>
+          }
+        }
+        @case ('off') {
+          <p class="tile__lead tile__lead--ok" data-testid="shedding-state" data-state="off">
+            <mat-icon aria-hidden="true">check_circle</mat-icon>
+            <span>{{
+              t(switchOn() === false ? 'energy.shedding.switchedOff' : 'energy.shedding.off')
+            }}</span>
+          </p>
+        }
+        @default {
+          <p class="tile__detail" data-testid="shedding-state" data-state="notKnown">
+            {{ t('energy.shedding.notKnown') }}
+          </p>
+        }
+      }
+
+      <!-- every plug while it lasts, after it those still held; otherwise the list in one sentence -->
+      @if (shown().length > 0) {
+        <ul class="plugs" data-testid="shedding-plugs">
+          @for (plug of shown(); track plug.name) {
+            <li
+              class="plugs__item"
+              data-testid="shedding-plug"
+              [attr.data-name]="plug.name"
+              [attr.data-tone]="plug.tone"
+            >
+              <span class="plugs__name">
+                <strong>{{ plug.name }}</strong>
+                @if (plug.rule; as rule) {
+                  <span class="plugs__rule">{{ rule.key ? t(rule.key) : rule.text }}</span>
+                }
+              </span>
+              <span class="plugs__state">
+                @if (plug.reachable === false) {
+                  <span class="tile__tag tile__tag--alert" data-testid="shedding-plug-silent">{{
+                    t('energy.shedding.noAnswerTag')
+                  }}</span>
+                }
+                <span>{{
+                  plug.state?.key ? t(plug.state.key) : (plug.state?.text ?? t('energy.notKnown'))
+                }}</span>
+                @if (plug.tone === 'waiting' && plug.power !== undefined) {
+                  · <app-power-value [watts]="plug.power" />
+                }
+                @if (plug.since; as since) {
+                  <span class="plugs__since">{{ since | houseDateTime }}</span>
+                }
+              </span>
+            </li>
+          }
+        </ul>
+      } @else if (names()) {
+        <p class="tile__detail" data-testid="shedding-list">
+          {{ t('energy.shedding.list', { names: names() }) }}
+        </p>
+      }
+
+      <!-- the switch of the service, written alone; not offered while the answer does not name it -->
+      @if (switchOn() !== undefined) {
+        <div class="shedding__switch">
+          <mat-slide-toggle
+            data-testid="shedding-switch"
+            [checked]="switchOn()"
+            [disabled]="busy() || asking()"
+            (toggleChange)="toggle()"
+          >
+            {{ t('energy.shedding.switch') }}
+          </mat-slide-toggle>
+          <p class="tile__detail">{{ t('energy.shedding.explain') }}</p>
+        </div>
+      }
+      @if (failure(); as failed) {
+        <app-api-error-strip
+          [error]="failed.error"
+          [summary]="t(failed.summary)"
+          [describeWith]="describe"
+        />
+      }
+    }
+    <!-- the switch is a value of the automation call: its failure is told here too, the owner's exception of the two
+         hot-water cards (a card has to be true read by itself) -->
+    <div tileFailures>
+      <app-api-error-strip [error]="automation().error()" [describeWith]="describe" />
+    </div>
+  </app-domain-tile>
+</ng-container>
