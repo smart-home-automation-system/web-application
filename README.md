@@ -115,7 +115,12 @@ dashboards:
   target, power and margin; the planned outages of Tauron with the start the charge would have and "No charge
   for this one"; the charges of the last 30 days. These are writes to the real inverter: "Charge from the grid" asks
   first too (HAS-417), in a window over the page, the commands in the bottom right corner of the card; every write is
-  read again at once and 2.5 s later.
+  read again at once and 2.5 s later. **The load shedding during an outage** (HAS-527, `energy-service` >= 0.25.0, its
+  plugs >= 0.26.0): while it lasts a red banner under the sources strip - since when, how many plugs are cut and how many
+  wait for their device to finish, until the grid is back or when the plugs come back on - and a card with every plug of
+  the list (its rule, state, the power of a working device, "no answer", since when), the list in one sentence while
+  nothing lasts, and the switch "Cut the plugs in an outage" - turning it off while it lasts asks first; the overview
+  tile has a row "Load shedding" and its blinking light after the lost grid.
 - **Air conditioning** (HAS-395, the administrator's, `/aircon`, from `aircon-service` >= 0.10.0; the filters
   from 0.11.0): every unit by room, a card each - the unit with its controls as on My room; **its filter** - the
   hours of work since it was cleaned and "Cleaned" after a question (the hours start again at 0); **its rule** in a
@@ -705,7 +710,7 @@ Endpoints used today:
 | `GET` | `/home/appliance/{id}/samples?from=&to=` | The draw of the plug, a sample every 30 s (appliances: the last 24 or 48 hours of each appliance, every 60 s) |
 | `GET` | `/home/device/registry?kind=appliance&enabled=true` | The appliances with their settings (appliances, read only, every 60 s) |
 | `GET` | `/home/energy/flows` | Where the energy goes now and the day so far (energy: every 15 s; overview: every 60 s). The SOC beside the battery of the diagram is the read of `/home/energy/battery`. Needs `energy-service` 0.8.0 and `api-gateway-service` 0.10.0 or later |
-| `GET` | `/home/energy/status` | The sources and the grid as the SOLAX sees it (energy: every 30 s; overview: every 60 s); since `energy-service` 0.19.0 `grid.frequency` and `grid.frequencyOff` (HAS-504); since 0.23.0 `inverter` - the settings of the SOLAX read from its dongle, for the mode while the reserve has none (HAS-519) |
+| `GET` | `/home/energy/status` | The sources and the grid as the SOLAX sees it (energy: every 30 s; overview: every 60 s); since `energy-service` 0.19.0 `grid.frequency` and `grid.frequencyOff` (HAS-504); since 0.23.0 `inverter` - the settings of the SOLAX read from its dongle, for the mode while the reserve has none (HAS-519); since 0.25.0 `shedding` - the load shedding for the banner and the overview tile (HAS-527) |
 | `GET` | `/home/energy/grid`, `/home/energy/inverters`, `/home/energy/battery` | The grid meter, both inverters and the battery now (energy, every 15 s; the battery also on the overview, every 60 s) |
 | `GET` | `/home/energy/forecast` | The production forecast of the coming days (energy and overview, every 5 min). Needs `energy-service` 0.16.0; the categories are the service's, no band is copied |
 | `GET` | `/home/energy/alerts` | The open alarms (energy, every 60 s). Needs `energy-service` 0.10.0 |
@@ -716,7 +721,9 @@ Endpoints used today:
 | `GET` | `/home/energy/battery/charge/runs?from=&to=` | The charges of the last 30 days (energy, every 60 s) |
 | `GET` | `/home/energy/battery/reserve` | The battery reserve - the switch, the level, the end, what became of the last write (energy, every 10 s; the overview tile every 60 s). Needs `energy-service` 0.18.0, Back Up since 0.21.0; the real mode, Min SoC and Charge Battery To of the inverter (`inverter`) and `floorBelowLevel` since 0.23.0 (HAS-519) |
 | `PUT` | `/home/energy/battery/reserve` | Writes the reserve whole - **a write to the inverter** - with `{enabled, level, until}` (energy); `INVALID_RESERVE` has a text |
-| `GET`, `PUT` | `/home/energy/automation` | The switch and the settings of the charge before a planned outage, written whole and read again (energy, every 60 s); `INVALID_AUTOMATION` has a text |
+| `GET`, `PUT` | `/home/energy/automation` | The switch and the settings of the charge before a planned outage, written whole and read again (energy, every 60 s); since `energy-service` 0.25.0 also `loadShedding`, the switch of the load shedding, which `PUT` leaves as stored; `INVALID_AUTOMATION` has a text |
+| `PUT` | `/home/energy/automation/shedding` | The switch of the load shedding alone, `{enabled}`, read again (energy - turning it off while it lasts asks first). Needs `energy-service` 0.25.0 |
+| `GET` | `/home/energy/shedding` | The load shedding and every plug of its list with its rule, state and power (energy, every 15 s). Needs `energy-service` 0.26.0 |
 | `GET` | `/home/energy/outages/planned` | The outages Tauron announces for the house, with the planned start of the charge (energy, every 60 s) |
 | `PUT` | `/home/energy/outages/planned/{id}/skip`, `.../unskip` | No automatic charge for an outage, or allowed again (energy) |
 | `GET` | `/home/energy/history?metric=&from=&to=` | `pv-power`, `house-load`, `grid-power` and `battery-soc` over the period of the page (energy, every 3 min); since `energy-service` 0.20.0 also `grid-voltage-a|b|c`, `grid-current-a|b|c` and `grid-frequency` (HAS-507 - the currents and the frequency stored since 2026-11-24, a period before has no readings); `UNKNOWN_METRIC` and `INVALID_RANGE` have texts |
