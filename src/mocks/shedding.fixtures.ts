@@ -83,14 +83,21 @@ const ENDING: Readonly<Record<string, Partial<SheddingPlug>>> = {
   DISHWASHER: { state: 'by hand', power: 0 },
 };
 
+/** The state of each plug in each mode; while nothing lasts every plug is untouched. */
+const STATES_OF: Readonly<Record<Mode, Readonly<Record<string, Partial<SheddingPlug>>>>> = {
+  off: {},
+  on: ON,
+  ending: ENDING,
+};
+
 export function sheddingState(fresh: boolean, now: Date = new Date()): SheddingState {
   if (fresh) {
     return {};
   }
-  const current = mode();
+  const states = STATES_OF[mode()];
   const since = sheddingSince(now);
   const plugs = PLUGS.map((plug, index): SheddingPlug => {
-    const shown = current === 'on' ? ON[plug.name] : current === 'ending' ? ENDING[plug.name] : {};
+    const shown = states[plug.name];
     const state = shown?.state ?? 'none';
     return {
       name: plug.name,
