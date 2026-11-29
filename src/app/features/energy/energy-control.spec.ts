@@ -393,6 +393,36 @@ describe('EnergyControl', () => {
     expect(words(list[1])).toContain('20 % → 80 %');
   });
 
+  // the rule of the outages (owner, 2026-11-29): the newest five, five more with every press
+  it('shows the newest five charges, five more with every "Show more"', async () => {
+    await settle();
+    answerQuery(
+      runs,
+      runsAsked(),
+      Array.from({ length: 12 }, (_, i) => ({
+        id: i + 1,
+        requestedAt: `2026-11-${String(i + 1).padStart(2, '0')}T10:00:00`,
+        source: 'dashboard',
+        endedBy: 'target',
+      })),
+    );
+    await settle();
+
+    const listed = () => page().querySelectorAll('[data-testid="run"]');
+    expect(listed()).toHaveLength(5);
+    expect((listed()[0] as HTMLElement).dataset['id']).toBe('12');
+    expect(words(byId('card-runs'))).toContain('5 of 12');
+
+    byId('runs-more')!.click();
+    await settle();
+    expect(listed()).toHaveLength(10);
+
+    byId('runs-more')!.click();
+    await settle();
+    expect(listed()).toHaveLength(12);
+    expect(byId('runs-more')).toBeNull();
+  });
+
   it('reads in Polish', async () => {
     await useLanguage('pl');
     answer(charge, { active: false });

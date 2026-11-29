@@ -6,6 +6,7 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   signal,
   untracked,
 } from '@angular/core';
@@ -70,6 +71,9 @@ import { EnergyReserveCard } from './energy-reserve-card';
 import { EnergySheddingCard } from './energy-shedding-card';
 import { numberOf } from './energy-views';
 import { PowerValue } from './power-value';
+
+/** The charges shown at first and added by every "Show more" (owner, 2026-11-29 - the rule of the outages). */
+export const RUNS_SHOWN = 5;
 
 /** A write that did not end as asked, with what it was. */
 interface Failure {
@@ -247,6 +251,16 @@ export class EnergyControl {
         )
       : undefined;
   });
+  /** The newest five charges of 30 days, five more with every "Show more" - back to five when the day moves on. */
+  protected readonly runsShown = linkedSignal({
+    source: this.runsRange,
+    computation: () => RUNS_SHOWN,
+  });
+  protected readonly visibleRuns = computed(() => this.runList()?.slice(0, this.runsShown()));
+
+  protected showMoreRuns(): void {
+    this.runsShown.update((shown) => shown + RUNS_SHOWN);
+  }
 
   constructor() {
     // the form of the automation shows what the service stored, until it is changed here

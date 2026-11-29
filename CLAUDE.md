@@ -166,6 +166,12 @@ e2e/              # Playwright tests
   bar below). Use the `--mat-sys-*` variables for every colour and font — never a literal — so
   themes can change them. Global building blocks (`.page-header`, `.message-page`) are in
   `src/styles.scss`.
+- **The cards of one row are of one height, always** (owner, 2026-11-29, HAS-527): a card beside a taller one
+  stretches to it. A card that is a component of its own in a grid needs `:host { display: block }` and its
+  `app-domain-tile` at `height: 100%` (the reserve and the load shedding cards of the energy page) - the host is inline
+  by default and the card stays as tall as its content. **A list that grows is the newest five, five more with every
+  "Show more"** (the count and the button at the right under the list - the outages and the charges of the energy page,
+  the timeline of the gate page with twenty), so a card never runs a row long.
 - **Profiles, no login** — see "Profiles" below. A feature learns who uses the application
   from `ProfileStore.profile()` (name, role, rooms) and from nowhere else.
 - **Who may open a page is `data.access` of its route** (`core/profile/access.ts`): `member`

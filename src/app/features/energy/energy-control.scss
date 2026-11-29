@@ -153,3 +153,20 @@ $gap: 12px;
     font-size: 18px;
   }
 }
+
+// "Show more" of the charges (owner, 2026-11-29): the count and the button at the right under the list, as the outages
+// of the page
+.events__more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.events__count {
+  margin: 0;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
