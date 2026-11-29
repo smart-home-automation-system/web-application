@@ -34,6 +34,7 @@ import { EnergyFlow } from './energy-flow';
 import { EnergyForecastCard } from './energy-forecast';
 import { EnergySettlement } from './energy-settlement';
 import { EnergySourcesStrip } from './energy-sources-strip';
+import { countsOf, plugsOf, sheddingOf } from './energy-shedding';
 import {
   alertKindLabel,
   alertsOf,
@@ -136,6 +137,20 @@ export class Energy {
   protected readonly period = historyPeriod();
   /** HAS-496: the battery reserve - its card in the control section and its level on the battery chart, one call. */
   protected readonly reserve = this.api.watchReserve();
+  /**
+   * HAS-527: the load shedding and its plugs - the banner at the top while it lasts and its card in the control section,
+   * one call.
+   */
+  protected readonly shedding = this.api.watchShedding();
+  /**
+   * Whether it lasts: from `/energy/shedding` (>= 0.26.0), which the card reads back right after its switch; from
+   * `/status` (>= 0.25.0, the read of the overview tile) while that answer holds none - an older service, or one just
+   * started.
+   */
+  protected readonly sheddingView = computed(() =>
+    sheddingOf(this.shedding.value()?.shedding ?? this.status.value()?.shedding),
+  );
+  protected readonly sheddingCounts = computed(() => countsOf(plugsOf(this.shedding.value())));
   /** The charge going on - the control section and the mode of the inverter beside the flow, one call (HAS-496). */
   protected readonly charge = this.api.watchCharge();
   /** HAS-519: what the SOLAX runs, read from its dongle - the mode the service wrote only while it is not read. */

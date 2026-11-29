@@ -1569,14 +1569,40 @@ e2e/              # Playwright tests
     - **The charge card shows the charges of the service only** (HAS-519): "No charge from the grid commanded by the
       service"; while the reserve holds, the battery charges and the grid meter imports - none of them stale - it adds
       that the inverter tops the battery up to the reserve by itself (`toppingUpTo`, input `toppingUp` of `EnergyControl`).
-    - **The control section** (owner 2026-11-25): twelve columns from 1180 px of the page - the charge and the reserve 6 +
-      6, then the automation 3 (its three fields narrow, side by side), the planned outages 4 and the charges 5 (a run on
-      one line); two columns between 900 and 1180 px with the charges across the last row.
+    - **The control section** (owner 2026-11-29, HAS-527 - the twelve columns of 2026-11-25 left empty space): three rows
+      of two cards sharing the width equally from 900 px of the page - the charge and the reserve, the automation (its
+      three fields narrow, side by side) and the planned outages, the load shedding and the charges of 30 days; one column
+      below.
     - The mock (`charge.fixtures.ts`): off at 80 %, never written; a write stored whole and answered `sent`, refused with
       `INVALID_RESERVE` as the service refuses. The mock SOLAX (HAS-519): Self Use, Back Up with the reserve, its Min SoC
       starting at 75 % and pulled down by a write, never up - so a reserve of 80 % is held only down to 75 %.
       `localStorage['mock-inverter']` = `floor` starts with that reserve on (a page loaded anew too), `unread` - the dongle
       not read, no `inverter` anywhere.
+  - **The load shedding during an outage** (HAS-527, epic HAS-520; `energy-service` >= 0.25.0 for its state and switch,
+    >= 0.26.0 for its plugs): the service cuts the plugs of its list while the house runs on the battery and gives them back
+    10 minutes after the grid returns. What to keep:
+    - **Read once by `energy-shedding.ts`** (pinned by its spec): `sheddingOf` - active only when `active === true`, off
+      only when `=== false`, **not known otherwise, never off**; `plugsOf` - the plugs of `GET /energy/shedding` in the
+      order of the service, their `state` (`none`, `off before`, `waiting`, `cutting`, `cut`, `by hand`) and `rule`
+      (`at once`, `when idle`) as keys - **a copy of the words of energy-service**, a word this version does not know
+      printed as it came -, `reachable` `false` only when the service says so; `undefined` while the answer holds no list.
+    - **Where it is told**: a red banner under the sources strip while it lasts (since when, cut and waiting, until the
+      grid is back or the time the plugs come back), the card `EnergySheddingCard` (every plug while it lasts - name and
+      rule, state, power of a working one, "no answer", since -, after it only those still held, otherwise the list in one
+      sentence) and on the overview tile a row "Load shedding" with the blinking light **after the lost grid** (it outlasts
+      the outage by the 10 minutes). The page polls `/energy/shedding` every 15 s and hands it to the card; the banner and
+      the tile read `shedding` of `/status`.
+    - **The switch "Cut the plugs in an outage" is in the card, not in the automation form**: `loadShedding` of
+      `GET /energy/automation`, written alone by `PUT /energy/automation/shedding {enabled}` (`PUT /automation` keeps its
+      four settings and leaves the switch as stored - the mock does the same). **Turning it off while it lasts asks first**
+      (`ConfirmDialog`, testId `shedding-question`, "Keep it on" focused - the plugs come back with the house still on the
+      battery), closed for good once it is over or the switch off; the rest is sent at once. No flip of its own
+      (`disableToggleValue`), the shedding and the automation read back at once and 2.5 s later. Not offered while the
+      answer leaves `loadShedding` out.
+    - The mock (`shedding.fixtures.ts`): off by default (the nine plugs untouched, the switch on);
+      `localStorage['mock-shedding']` = `on` - the grid lost 23 minutes ago, four plugs cut, two machines working, the
+      Thermomix not answering; `ending` - the grid back, the plugs given back in 6 minutes. Turning the switch off ends a
+      mock load shedding at once.
   - **The production forecast** (HAS-373, `EnergyForecastCard` in `energy-forecast.ts`, `GET /energy/forecast` of
     energy-service >= 0.16.0, every 5 min; its read is in `isOverviewRead` for the tile): **the categories and the bands
     are the service's** - nothing here compares a coverage with a number; the four words are `energy-forecast-views.ts`

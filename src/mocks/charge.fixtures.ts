@@ -76,7 +76,13 @@ function initial(): ChargeMock {
         failure: 'DEVICE_FAILED',
       },
     ],
-    automation: { chargeBeforeOutage: false, targetSoc: 100, chargePowerKw: 5, marginMinutes: 60 },
+    automation: {
+      chargeBeforeOutage: false,
+      targetSoc: 100,
+      chargePowerKw: 5,
+      marginMinutes: 60,
+      loadShedding: true,
+    },
     skipped: new Set(),
     reserve: readText('mock-inverter') === 'floor' ? RESERVE_ABOVE_FLOOR : RESERVE_NEVER_WRITTEN,
     minSoc: INITIAL_MIN_SOC,
@@ -183,8 +189,19 @@ export function cancelCharge(now: Date = new Date()) {
 
 export function automation(fresh: boolean): Automation {
   return fresh
-    ? { chargeBeforeOutage: false, targetSoc: 100, chargePowerKw: 5, marginMinutes: 60 }
+    ? {
+        chargeBeforeOutage: false,
+        targetSoc: 100,
+        chargePowerKw: 5,
+        marginMinutes: 60,
+        loadShedding: true,
+      }
     : mock.automation;
+}
+
+/** HAS-527: the switch of the load shedding, written alone (`shedding.fixtures.ts`). */
+export function setLoadShedding(enabled: boolean): void {
+  mock.automation = { ...mock.automation, loadShedding: enabled };
 }
 
 export function saveAutomation(request: HttpRequest<unknown>, now: Date = new Date()) {
@@ -203,7 +220,16 @@ export function saveAutomation(request: HttpRequest<unknown>, now: Date = new Da
   if (!valid) {
     return refusal(400, 'INVALID_AUTOMATION', 'Invalid automation');
   }
-  mock.automation = { ...(body as Automation), updatedAt: houseTime(now, 0) };
+  // the body holds the four settings; the switch of the load shedding is kept, as the service keeps it (HAS-523)
+  const { chargeBeforeOutage, targetSoc, chargePowerKw, marginMinutes } = body as Automation;
+  mock.automation = {
+    chargeBeforeOutage,
+    targetSoc,
+    chargePowerKw,
+    marginMinutes,
+    loadShedding: mock.automation.loadShedding,
+    updatedAt: houseTime(now, 0),
+  };
   return { status: 200, body: mock.automation };
 }
 

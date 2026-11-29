@@ -111,6 +111,8 @@ describe('EnergyControl', () => {
     fixture.componentRef.setInput('planned', planned);
     fixture.componentRef.setInput('charge', charge);
     fixture.componentRef.setInput('reserve', reserve);
+    // HAS-527: the load shedding card has a test of its own
+    fixture.componentRef.setInput('shedding', fakeResource());
   });
 
   afterEach(() => {

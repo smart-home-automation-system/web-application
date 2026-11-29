@@ -98,6 +98,7 @@ import {
   skipOutage,
   startCharge,
 } from './charge.fixtures';
+import { saveShedding, sheddingState } from './shedding.fixtures';
 import {
   addDevice,
   addMember,
@@ -1072,6 +1073,17 @@ export const MOCK_HANDLERS: readonly MockHandler[] = [
     method: 'PUT',
     path: '/home/energy/automation',
     reply: (request) => saveAutomation(request),
+  },
+  // the load shedding during an outage (HAS-527)
+  {
+    method: 'GET',
+    path: '/home/energy/shedding',
+    reply: (_, fresh) => ({ status: 200, body: sheddingState(fresh) }),
+  },
+  {
+    method: 'PUT',
+    path: '/home/energy/automation/shedding',
+    reply: (request) => saveShedding(request),
   },
   {
     method: 'GET',

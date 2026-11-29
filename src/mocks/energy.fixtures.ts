@@ -15,6 +15,7 @@ import {
 } from '../app/data-access/energy/energy-api';
 import { readText } from '../app/core/storage/browser-storage';
 import { inverterSettings } from './charge.fixtures';
+import { loadShedding, sheddingGridLost, sheddingSince } from './shedding.fixtures';
 import { houseTime } from './house-time';
 import type { MockReply } from './handlers';
 
@@ -52,14 +53,19 @@ export function energyStatus(fresh: boolean, now: Date = new Date()): EnergyStat
       { source: 'sofar', reachable: true, lastReadingAt: at(now, 185) },
       { source: 'solaxCloud', reachable: false, lastReadingAt: at(now, 3_905) },
     ],
-    grid: {
-      state: 'present',
-      since: at(now, 9 * 86_400),
-      frequency: onGenerator() ? 51.02 : 50.01,
-      frequencyOff: onGenerator(),
-    },
+    // HAS-527: the grid lost while the mock load shedding is on (`mock-shedding` = `on`)
+    grid: sheddingGridLost()
+      ? { state: 'lost', since: sheddingSince(now), frequencyOff: null }
+      : {
+          state: 'present',
+          since: at(now, 9 * 86_400),
+          frequency: onGenerator() ? 51.02 : 50.01,
+          frequencyOff: onGenerator(),
+        },
     // HAS-518: the settings of the SOLAX, as in the reserve; left out while the dongle is not read
     ...(inverter === undefined ? {} : { inverter }),
+    // HAS-523: the load shedding, as `GET /energy/shedding` answers it
+    shedding: loadShedding(false, now),
   };
 }
 

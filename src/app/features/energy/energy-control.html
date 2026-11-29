@@ -342,6 +342,13 @@
     }
   </app-domain-tile>
 
+  <!-- HAS-527: the load shedding during an outage of the grid, with its switch (a setting of the automation) -->
+  <app-energy-shedding-card
+    class="control__shedding"
+    [shedding]="shedding()"
+    [automation]="automation"
+  />
+
   <!-- the charges of the last 30 days -->
   <app-domain-tile
     class="control__runs"

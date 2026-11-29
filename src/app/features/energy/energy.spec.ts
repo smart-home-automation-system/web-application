@@ -132,6 +132,8 @@ describe('Energy', () => {
             watchAutomation: () => fakeResource(),
             // the battery reserve (HAS-496) - its card has a test of its own
             watchReserve: () => fakeResource(),
+            // the load shedding (HAS-527) - its card has a test of its own
+            watchShedding: () => fakeResource(),
             // the card of the planned outages (HAS-342) has a test of its own; the next one beside the flow reads it too
             watchPlannedOutages: () => planned,
           },

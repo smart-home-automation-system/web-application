@@ -6,6 +6,34 @@
   <!-- the grid as the SOLAX sees it and whether each source answers, a strip at the top (HAS-504, owner 2026-11-24) -->
   <app-energy-sources-strip [status]="status" [describeWith]="describe" />
 
+  <!-- HAS-527: the load shedding while it lasts - a strip under the sources; its plugs and switch in the control section -->
+  @if (sheddingView(); as v) {
+    @if (v.kind === 'active') {
+      <div class="shedding-banner" data-testid="shedding-banner">
+        <mat-icon aria-hidden="true">power_off</mat-icon>
+        <p>
+          <strong>
+            @if (v.since; as since) {
+              {{ t('energy.shedding.activeSince') }} {{ since | houseDateTime }}
+            } @else {
+              {{ t('energy.shedding.active') }}
+            }
+          </strong>
+          @if (sheddingCounts(); as c) {
+            <span>{{ t('energy.shedding.counts', { cut: c.cut, waiting: c.waiting }) }}</span>
+          }
+          <span data-testid="shedding-banner-end">
+            @if (v.endsAt; as endsAt) {
+              {{ t('energy.shedding.endsAt') }} {{ endsAt | houseDateTime }}
+            } @else {
+              {{ t('energy.shedding.untilGrid') }}
+            }
+          </span>
+        </p>
+      </div>
+    }
+  }
+
   <section class="live" [attr.aria-label]="t('energy.page.now')">
     <!-- where the energy goes now, and the day so far -->
     <app-domain-tile
@@ -268,6 +296,7 @@
       [reserve]="reserve"
       [charge]="charge"
       [toppingUp]="toppingUp()"
+      [shedding]="shedding"
     />
   </section>
 

@@ -360,3 +360,99 @@ test('tells the mode the service wrote while the inverter is not read', async ({
   await page.getByRole('link', { name: 'Overview' }).first().click();
   await expect(page.getByTestId('energy-mode-written')).toHaveText('set:');
 });
+
+// HAS-527: the load shedding in its three states - off, on with the grid lost, ending once the grid is back
+test('names the plugs of the load shedding while it is off, and switches it off and on at once', async ({
+  page,
+}) => {
+  await page.goto('/energy');
+  const card = page.getByTestId('card-shedding');
+
+  await expect(card.getByTestId('shedding-state')).toHaveAttribute('data-state', 'off');
+  await expect(card.getByTestId('shedding-list')).toContainText('KETTLE, IRON, SAUNA PREHEAT');
+  await expect(card.getByTestId('shedding-plug')).toHaveCount(0);
+  await expect(page.getByTestId('shedding-banner')).toHaveCount(0);
+
+  const toggle = card.getByTestId('shedding-switch').getByRole('switch');
+  await expect(toggle).toBeChecked();
+  await toggle.click();
+  await expect(page.getByTestId('shedding-question')).toHaveCount(0);
+  await expect(toggle).not.toBeChecked();
+  await expect(card.getByTestId('shedding-state')).toContainText('Switched off');
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+
+  await page.goto('/overview');
+  await expect(page.getByTestId('tile-energy').getByTestId('energy-shedding')).toHaveCount(0);
+});
+
+test('tells a load shedding going on everywhere, and stops it only after a question', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('mock-shedding', 'on'));
+  await page.goto('/energy');
+  const card = page.getByTestId('card-shedding');
+
+  await expect(page.getByTestId('shedding-banner')).toContainText(
+    'Cut: 4, waiting for their device to finish: 2',
+  );
+  await expect(page.getByTestId('shedding-banner-end')).toHaveText(
+    'Until the grid is back and stays for 10 minutes.',
+  );
+  await expect(card.getByTestId('shedding-state')).toHaveAttribute('data-state', 'active');
+  await expect(card.getByTestId('shedding-plug')).toHaveCount(9);
+  await expect(card.locator('[data-name="KETTLE"]')).toHaveAttribute('data-tone', 'cut');
+  await expect(card.locator('[data-name="WASHING MACHINE"]')).toContainText('1.85 kW');
+  await expect(card.locator('[data-name="THERMOMIX"]')).toContainText('no answer');
+
+  // turning it off while it lasts asks first; "Keep it on" sends nothing
+  const toggle = card.getByTestId('shedding-switch').getByRole('switch');
+  await toggle.click();
+  const question = page.getByTestId('shedding-question');
+  await expect(question).toContainText('Stop the load shedding now?');
+  await page.getByTestId('confirm-cancel').click();
+  await expect(question).toHaveCount(0);
+  await expect(toggle).toBeChecked();
+  await expect(page.getByTestId('shedding-banner')).toBeVisible();
+
+  await toggle.click();
+  await page.getByTestId('confirm-yes').click();
+  await expect(toggle).not.toBeChecked();
+  await expect(page.getByTestId('shedding-banner')).toHaveCount(0);
+  await expect(card.getByTestId('shedding-state')).toContainText('Switched off');
+});
+
+test('shows a load shedding on the overview, the lost grid first in its signal', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('mock-shedding', 'on'));
+  await page.goto('/overview');
+  const tile = page.getByTestId('tile-energy');
+
+  await expect(tile.getByTestId('energy-shedding')).toContainText('since');
+  await expect(tile.getByTestId('tile-signal').first()).toHaveAttribute(
+    'aria-label',
+    'The grid is lost - the house runs on the battery',
+  );
+});
+
+test('tells when the plugs come back once the grid is back', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('mock-shedding', 'ending'));
+  await page.goto('/energy');
+  const card = page.getByTestId('card-shedding');
+
+  await expect(page.getByTestId('shedding-banner-end')).toContainText(
+    'The grid is back - the plugs come back on at',
+  );
+  await expect(card.getByTestId('shedding-end')).toContainText('come back on at');
+  await expect(card.locator('[data-name="DISHWASHER"]')).toContainText('switched by hand');
+  await expect(card.locator('[data-name="DRYER MACHINE"]')).toHaveAttribute('data-tone', 'cut');
+
+  await page.goto('/overview');
+  const tile = page.getByTestId('tile-energy');
+  await expect(tile.getByTestId('energy-shedding')).toContainText('until');
+  await expect(tile.getByTestId('tile-signal').first()).toHaveAttribute(
+    'aria-label',
+    /^Load shedding is on until /,
+  );
+});

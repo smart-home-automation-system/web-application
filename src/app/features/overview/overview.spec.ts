@@ -777,6 +777,43 @@ describe('Overview', () => {
       ).toBeUndefined();
     });
 
+    // HAS-527: the load shedding - a row while it lasts and the blinking light after the lost grid, never off when left out
+    it('tells the load shedding while it lasts and lights the signal after the lost grid', async () => {
+      answer(energyFlows, { production: 0 });
+      answer(energyStatus, {
+        grid: { state: 'present' },
+        shedding: { active: true, since: '2026-11-29T17:50:00' },
+      });
+      const signal = async () =>
+        (await tile('energy'))
+          .querySelector('mat-card-title [data-testid="tile-signal"]')
+          ?.getAttribute('aria-label');
+
+      expect(await row('shedding')).toBe('Load shedding since 29 Nov 2026, 17:50');
+      expect(await signal()).toBe('Load shedding is on');
+
+      answer(energyStatus, {
+        grid: { state: 'present' },
+        shedding: { active: true, since: '2026-11-29T17:50:00', endsAt: '2026-11-29T19:31:00' },
+      });
+      expect(await row('shedding')).toBe('Load shedding until 29 Nov 2026, 19:31');
+      expect(await signal()).toBe('Load shedding is on until 29 Nov 2026, 19:31');
+
+      // the lost grid first
+      answer(energyStatus, {
+        grid: { state: 'lost' },
+        shedding: { active: true, since: '2026-11-29T17:50:00' },
+      });
+      expect(await signal()).toBe('The grid is lost - the house runs on the battery');
+
+      answer(energyStatus, { grid: { state: 'present' }, shedding: { active: false } });
+      expect(await row('shedding')).toBe('');
+      expect(await signal()).toBeUndefined();
+
+      answer(energyStatus, { grid: { state: 'present' } });
+      expect((await tile('energy')).querySelector('[data-testid="energy-shedding"]')).toBeNull();
+    });
+
     // HAS-496 (owner 2026-11-25): the work mode the energy service set - a charge, the reserve in Back Up, Self Use;
     // since HAS-519 only while the inverter is not read, labelled as such
     it('tells the work mode the service wrote while the inverter is not read, and not known before the reserve is', async () => {

@@ -1,0 +1,59 @@
+@use '../../shared/domain-tile/tile-content';
+
+// HAS-527: the plugs of the load shedding - a name with its rule on the left, the state with its time on the right
+.plugs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 6px 24px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plugs__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  font: var(--mat-sys-body-medium);
+
+  &[data-tone='cut'] .plugs__state {
+    color: var(--mat-sys-error);
+    font-weight: 600;
+  }
+}
+
+.plugs__name {
+  display: grid;
+  min-width: 0;
+}
+
+.plugs__rule,
+.plugs__since {
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.plugs__state {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 4px 6px;
+  text-align: end;
+}
+
+.plugs__since {
+  flex-basis: 100%;
+  text-align: end;
+}
+
+// the switch at the bottom of the card, as the commands of the other cards of the section
+.shedding__switch {
+  display: grid;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 12px;
+}

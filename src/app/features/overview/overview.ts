@@ -56,6 +56,7 @@ import {
 } from '../energy/energy-views';
 import { tomorrowOf } from '../energy/energy-forecast-views';
 import { floorBelow, shownModeOf } from '../energy/energy-reserve';
+import { sheddingOf } from '../energy/energy-shedding';
 import { PowerValue } from '../energy/power-value';
 import { stateOf } from '../../shared/lights/light-labels';
 import { describeWaterError } from '../hot-water/water-errors';
@@ -440,6 +441,13 @@ export class Overview {
   );
   /** HAS-519: the reserve the inverter holds only down to a lower Min SoC - the blinking light of the tile too. */
   protected readonly energyFloorBelow = computed(() => floorBelow(this.energyReserve.value()));
+  /**
+   * HAS-527: the load shedding of `/status` - a row of the tile while it lasts and its blinking light after the lost
+   * grid (it outlasts the outage by the 10 minutes of a grid back); left out by a service before it, never off.
+   */
+  protected readonly energyShedding = computed(() =>
+    sheddingOf(this.energyStatus.value()?.shedding),
+  );
   /** The way the grid flows, by the dead band of the service the diagram uses too; none while not known. */
   protected readonly energyGridLabel = computed(() => {
     const flow = this.energyFlow().gridFlow;
