@@ -75,6 +75,17 @@ function initial(): ChargeMock {
         endedBy: 'failed',
         failure: 'DEVICE_FAILED',
       },
+      // more than five, so the card shows "Show more" (owner, 2026-11-29)
+      ...[8, 12, 17, 21, 26].map((days, index) => ({
+        id: index + 3,
+        state: 'ended',
+        source: index % 2 === 0 ? 'automation' : 'dashboard',
+        requestedAt: houseTime(new Date(), days * 24 * 3600 + 300),
+        targetSoc: 90,
+        socAtStart: 30 + index * 5,
+        socAtEnd: 90,
+        endedBy: 'target',
+      })),
     ],
     automation: {
       chargeBeforeOutage: false,

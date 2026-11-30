@@ -365,7 +365,7 @@
         <p class="tile__detail" data-testid="runs-none">{{ t('energy.runs.none') }}</p>
       } @else {
         <ul class="runs" data-testid="runs-list">
-          @for (r of list; track r.id ?? $index) {
+          @for (r of visibleRuns(); track r.id ?? $index) {
             <li class="runs__item" data-testid="run" [attr.data-id]="r.id">
               <strong>{{ r.requestedAt | houseDateTime }}</strong>
               <span>{{ runSourceLabel(r) | displayText }}</span>
@@ -395,6 +395,17 @@
             </li>
           }
         </ul>
+        <!-- the newest five, five more with every press - the rule of the outages (owner, 2026-11-29) -->
+        @if (list.length > (visibleRuns()?.length ?? 0)) {
+          <div class="events__more">
+            <span class="events__count">{{
+              t('energy.runs.shown', { shown: visibleRuns()?.length ?? 0, total: list.length })
+            }}</span>
+            <button matButton type="button" data-testid="runs-more" (click)="showMoreRuns()">
+              {{ t('energy.runs.more') }}
+            </button>
+          </div>
+        }
         <p class="tile__detail">{{ t('energy.runs.range') }}</p>
       }
     }

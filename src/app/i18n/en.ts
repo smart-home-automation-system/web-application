@@ -1028,6 +1028,8 @@ export const en = {
       none: 'No charge in the last 30 days.',
       range: 'The last 30 days, the newest first.',
       toTarget: 'to {{ target }}\u00a0%',
+      shown: '{{ shown }} of {{ total }}',
+      more: 'Show more',
     },
     today: {
       title: 'Today so far',

@@ -1016,6 +1016,8 @@ export const pl: Messages = {
     },
     runs: {
       none: 'Brak ładowań w ostatnich 30 dniach.',
+      shown: '{{ shown }} z {{ total }}',
+      more: 'Pokaż więcej',
       range: 'Ostatnie 30 dni, najnowsze na górze.',
       toTarget: 'do {{ target }}\u00a0%',
     },

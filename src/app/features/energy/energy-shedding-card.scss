@@ -1,5 +1,16 @@
 @use '../../shared/domain-tile/tile-content';
 
+// a card of a row of the control section: as tall as the card beside it, as the battery reserve (owner, 2026-11-29 -
+// the cards of a row are of one height)
+:host {
+  display: block;
+  min-width: 0;
+}
+
+app-domain-tile {
+  height: 100%;
+}
+
 // HAS-527: the plugs of the load shedding - a name with its rule on the left, the state with its time on the right
 .plugs {
   display: grid;
