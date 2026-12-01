@@ -42,6 +42,8 @@ mat-card-content {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   grid-template-areas:
+    'guard            guard'
+    'cable            cable'
     'furnace          furnace'
     'to-hot-water-pump to-heating-pump'
     'hot-water-pump    heating-pump';
@@ -54,10 +56,13 @@ mat-card-content {
       minmax(0, $device) $link
       minmax(0, $device);
     grid-template-areas:
+      'guard   .        .'
+      'cable   .        .'
       'furnace manifold hot-water-pump'
       'furnace manifold heating-pump';
-    // both pumps in rows of one height: the fork of the pipe is drawn for that
-    grid-auto-rows: 1fr;
+    // the guard and its cable as tall as they need; both pumps in rows of one height: the fork
+    // of the pipe is drawn for that
+    grid-template-rows: auto auto 1fr 1fr;
     column-gap: 0;
     row-gap: $row-gap;
   }
@@ -81,6 +86,44 @@ mat-card-content {
     --device-text: start;
     --device-head: flex-start;
   }
+}
+
+// The power guard stands above the furnace it feeds (through the controller of the furnace and
+// the pumps) - on a phone as the furnace, centred and no wider than it needs; on a wide screen as
+// wide as the column of the furnace.
+.schematic__guard {
+  grid-area: guard;
+  justify-self: center;
+  min-width: 60%;
+  --device-text: center;
+  --device-head: center;
+
+  @media (min-width: $wide) {
+    justify-self: stretch;
+    min-width: 0;
+    --device-text: start;
+    --device-head: flex-start;
+  }
+}
+
+// The cable from the guard down to the furnace: grey while the guard is off, silent or unknown,
+// the colour of the domain while it answers and feeds - a line like a pipe, dashed so that it is
+// not read as water.
+.cable {
+  grid-area: cable;
+  justify-self: center;
+  width: 0;
+  height: 20px;
+  border-left: $pipe dashed color-mix(in srgb, var(--mat-sys-outline) 55%, transparent);
+  transition: border-color 300ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.cable--live {
+  border-left-color: var(--app-domain);
 }
 
 .schematic__hot-water-pump {

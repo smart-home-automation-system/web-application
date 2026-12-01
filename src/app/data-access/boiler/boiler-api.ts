@@ -19,8 +19,26 @@ export interface BoilerDeviceStatus {
 }
 
 /**
- * `GET /home/boiler/status`: the furnace and the two pumps it feeds. The service looks at the
- * devices once a minute.
+ * The power guard of the boiler room (boiler-service >= 1.5.0, HAS-558): a Shelly in front of the
+ * Shelly Pro 4 that drives the furnace and both pumps; cutting its power for a few seconds brings a
+ * hung Pro 4 back. Left out of the answer until the service read the guard once. The service reads
+ * it once a minute and keeps the last read when a read fails, so a `timestamp` that stops moving
+ * is a guard that does not answer.
+ */
+export interface BoilerPowerGuard {
+  /** Its relay is on - it feeds the Pro 4. */
+  readonly output?: boolean;
+  readonly lastMessage?: {
+    /** What the service last noted about the guard - its own words, in English. */
+    readonly message?: string;
+    /** House wall-clock time of the last read the guard answered. */
+    readonly timestamp?: string;
+  };
+}
+
+/**
+ * `GET /home/boiler/status`: the furnace and the two pumps it feeds, and the guard of their power.
+ * The service looks at the devices once a minute.
  */
 export interface BoilerStatus {
   readonly furnace?: BoilerDeviceStatus;
@@ -28,6 +46,7 @@ export interface BoilerStatus {
     readonly hot_water?: BoilerDeviceStatus;
     readonly heating?: BoilerDeviceStatus;
   };
+  readonly powerGuard?: BoilerPowerGuard;
 }
 
 @Injectable({ providedIn: 'root' })

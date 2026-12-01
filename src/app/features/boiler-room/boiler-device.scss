@@ -63,6 +63,30 @@
   color: var(--mat-sys-on-surface);
 }
 
+// a box that needs a look (the power guard silent or cut): the container of an error, whose own
+// text colour is checked against it - the amber of a warning is the amber of the boiler room
+:host(.device--alert) {
+  border-color: var(--mat-sys-on-error-container);
+  background-color: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+}
+
+:host(.device--alert) .device__icon,
+:host(.device--alert) .device__name,
+:host(.device--alert) .device__state,
+:host(.device--alert) .device__remark,
+:host(.device--alert) .device__message,
+:host(.device--alert) .device__age {
+  color: var(--mat-sys-on-error-container);
+}
+
+.device__remark {
+  margin: 2px 0 0;
+  font: var(--mat-sys-body-medium);
+  letter-spacing: var(--mat-sys-body-medium-tracking);
+  color: var(--mat-sys-on-surface);
+}
+
 .device__message,
 .device__age {
   margin: 4px 0 0;

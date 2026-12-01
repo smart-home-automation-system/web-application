@@ -651,6 +651,13 @@ export const pl: Messages = {
     running: 'Pracuje',
     stopped: 'Zatrzymana',
     noStatus: 'Brak stanu',
+    powerGuard: 'Zabezpieczenie zasilania',
+    guardOn: 'Zasila',
+    guardOff: 'Zasilanie odcięte',
+    guardReady: 'Odpowiada - odcięcie zasilania może zrestartować sterownik',
+    guardCut: 'Sterownik pieca i pomp jest bez zasilania',
+    guardSilent: 'Nie odpowiada - brak automatycznego restartu; stan z ostatniego odczytu',
+    guardNeverRead: 'Jeszcze nieodczytane',
   },
   weather: {
     label: 'Pogoda na zewnątrz',
