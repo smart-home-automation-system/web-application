@@ -3,9 +3,14 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { provideI18nTesting, useLanguage } from '../../../testing/i18n';
 import { ApiError } from '../../core/api/api-error';
-import { BoilerApi, BoilerDeviceStatus, BoilerStatus } from '../../data-access/boiler/boiler-api';
-import { toDeviceView } from './boiler-device';
-import { BoilerRoom } from './boiler-room';
+import {
+  BoilerApi,
+  BoilerDeviceStatus,
+  BoilerPowerGuard,
+  BoilerStatus,
+} from '../../data-access/boiler/boiler-api';
+import { toDeviceView, toGuardView } from './boiler-device';
+import { BoilerRoom, GUARD_SILENT_AFTER_MS } from './boiler-room';
 
 /** 8 October 2026, 11:05:00 on the clocks of the house (Europe/Warsaw, summer time). */
 const NOW = Date.parse('2026-10-08T09:05:00Z');
@@ -82,7 +87,7 @@ describe('BoilerRoom', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  type Part = 'furnace' | 'hot-water-pump' | 'heating-pump';
+  type Part = 'power-guard' | 'furnace' | 'hot-water-pump' | 'heating-pump';
 
   async function part(name: Part): Promise<HTMLElement> {
     return (await page()).querySelector(`[data-testid="${name}"]`)!;
@@ -106,12 +111,12 @@ describe('BoilerRoom', () => {
   });
 
   // only what the service reports: no boxes for the tank and the circuits behind the pumps
-  it('draws the furnace and its two pumps, and nothing else', async () => {
+  it('draws the power guard, the furnace and its two pumps, and nothing else', async () => {
     answer(HEATING_THE_HOUSE);
 
     const names = [...(await page()).querySelectorAll('.schematic h3')].map(words);
 
-    expect(names).toEqual(['Furnace', 'Hot-water pump', 'Heating pump']);
+    expect(names).toEqual(['Power guard', 'Furnace', 'Hot-water pump', 'Heating pump']);
     expect((await page()).querySelector('.schematic')?.getAttribute('aria-label')).toBe(
       'Schematic of the boiler room',
     );
@@ -164,6 +169,146 @@ describe('BoilerRoom', () => {
 
     expect(message.textContent).toBe('{{ message }} <b>hot</b>');
     expect(message.querySelector('b')).toBeNull();
+  });
+
+  // HAS-561: the power guard of the Pro 4, read once a minute by the service
+  describe('the power guard', () => {
+    const guarded = (powerGuard: BoilerPowerGuard | undefined): BoilerStatus => ({
+      ...HEATING_THE_HOUSE,
+      powerGuard,
+    });
+    // read 22 s before 11:05:00 on the clocks of the house
+    const READ_JUST_NOW = note('Power guard status read', '2026-10-08T11:04:38.596721');
+
+    const state = async () => words((await part('power-guard')).querySelector('.device__state'));
+    const remark = async () => words((await part('power-guard')).querySelector('.device__remark'));
+    const cableLive = async () =>
+      (await page()).querySelector('.cable')!.classList.contains('cable--live');
+
+    it('feeds and answers: the controller can be restarted', async () => {
+      answer(guarded({ output: true, lastMessage: READ_JUST_NOW }));
+
+      const guard = await part('power-guard');
+      expect(await state()).toBe('Feeding');
+      expect(await remark()).toBe('Answers - cutting its power can restart the controller');
+      expect(words(guard.querySelector('.device__message'))).toBe('Power guard status read');
+      expect(words(guard.querySelector('.device__age'))).toBe('22 sec ago');
+      expect(guard.classList).toContain('device--working');
+      expect(guard.classList).not.toContain('device--alert');
+      expect(await cableLive()).toBe(true);
+    });
+
+    it('asks for a look when its relay is off: the controller has no power', async () => {
+      answer(guarded({ output: false, lastMessage: READ_JUST_NOW }));
+
+      const guard = await part('power-guard');
+      expect(await state()).toBe('Power cut');
+      expect(await remark()).toBe('The controller of the furnace and the pumps has no power');
+      expect(guard.getAttribute('data-state')).toBe('off');
+      expect(guard.classList).toContain('device--alert');
+      expect(await cableLive()).toBe(false);
+    });
+
+    it('becomes silent once its last read is older than the bound, keeping the relay last read', async () => {
+      answer(guarded({ output: true, lastMessage: READ_JUST_NOW }));
+      expect(await remark()).toBe('Answers - cutting its power can restart the controller');
+
+      // 22 s old now: past the bound once the clock moved by the rest of it and one tick
+      vi.advanceTimersByTime(GUARD_SILENT_AFTER_MS - 22_000 + 5_000);
+
+      const guard = await part('power-guard');
+      expect(await remark()).toBe('Does not answer - no automatic restart; the state as last read');
+      expect(await state()).toBe('Feeding');
+      expect(guard.classList).toContain('device--alert');
+      expect(guard.classList).not.toContain('device--working');
+      expect(await cableLive()).toBe(false);
+    });
+
+    it('still answers exactly at the bound', async () => {
+      answer(guarded({ output: true, lastMessage: READ_JUST_NOW }));
+
+      vi.advanceTimersByTime(GUARD_SILENT_AFTER_MS - 22_000);
+
+      expect(await remark()).toBe('Answers - cutting its power can restart the controller');
+    });
+
+    // left out until the service read it once: unknown, never off and never silent
+    it.each([
+      ['left out', undefined],
+      ['an empty object', {}],
+    ])('is not read yet when %s', async (_, powerGuard) => {
+      answer(guarded(powerGuard as BoilerPowerGuard | undefined));
+
+      const guard = await part('power-guard');
+      expect(await state()).toBe('No status yet');
+      expect(await remark()).toBe('Not read yet');
+      expect(guard.classList).not.toContain('device--alert');
+      expect(await cableLive()).toBe(false);
+    });
+
+    // half an answer: what it gives is shown, nothing is concluded from what it leaves out
+    it.each([
+      ['without a relay', { lastMessage: READ_JUST_NOW }, 'No status yet'],
+      ['without the time of its read', { output: true }, 'Feeding'],
+    ])('says nothing of a restart %s', async (_, powerGuard, shown) => {
+      answer(guarded(powerGuard as BoilerPowerGuard));
+
+      const guard = await part('power-guard');
+      expect(await state()).toBe(shown);
+      expect(guard.querySelector('.device__remark')).toBeNull();
+      expect(guard.classList).not.toContain('device--alert');
+      expect(await cableLive()).toBe(false);
+    });
+
+    // the page that hears nothing from the service does not blame the guard for it
+    it('does not take a stale answer of the service for a silent guard', async () => {
+      answer(guarded({ output: true, lastMessage: READ_JUST_NOW }));
+      stale.set(true);
+      vi.advanceTimersByTime(GUARD_SILENT_AFTER_MS);
+
+      const guard = await part('power-guard');
+      expect(guard.querySelector('.device__remark')).toBeNull();
+      expect(guard.classList).not.toContain('device--alert');
+      expect(await cableLive()).toBe(false);
+    });
+
+    it('is read only: the page has no control for it', async () => {
+      answer(guarded({ output: true, lastMessage: READ_JUST_NOW }));
+
+      expect((await page()).querySelector('.installation button')).toBeNull();
+    });
+
+    it('speaks Polish, except for what the service said', async () => {
+      await useLanguage('pl');
+      answer(guarded({ output: false, lastMessage: READ_JUST_NOW }));
+
+      const guard = await part('power-guard');
+      expect(words(guard.querySelector('h3'))).toBe('Zabezpieczenie zasilania');
+      expect(await state()).toBe('Zasilanie odcięte');
+      expect(await remark()).toBe('Sterownik pieca i pomp jest bez zasilania');
+      expect(words(guard.querySelector('.device__message'))).toBe('Power guard status read');
+    });
+  });
+
+  describe('toGuardView', () => {
+    it('reads the relay of the guard as the state of a device', () => {
+      expect(
+        toGuardView({ output: false, lastMessage: { message: 'read', timestamp: 't' } }),
+      ).toEqual({
+        working: false,
+        message: 'read',
+        at: 't',
+      });
+    });
+
+    it.each([
+      ['no guard', undefined],
+      ['null', null],
+      ['a text', 'on'],
+      ['a relay that is a text', { output: 'false' }],
+    ])('does not take %s for a guard that is off', (_, guard) => {
+      expect(toGuardView(guard as BoilerPowerGuard | undefined).working).toBeUndefined();
+    });
   });
 
   describe('the pipes', () => {
@@ -302,6 +447,7 @@ describe('BoilerRoom', () => {
 
     expect(words(shown.querySelector('h1'))).toBe('Kotłownia');
     expect([...shown.querySelectorAll('.schematic h3')].map(words)).toEqual([
+      'Zabezpieczenie zasilania',
       'Piec',
       'Pompa ciepłej wody',
       'Pompa ogrzewania',

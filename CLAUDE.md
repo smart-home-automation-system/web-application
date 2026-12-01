@@ -1688,6 +1688,16 @@ e2e/              # Playwright tests
   had a box for the hot-water tank and one for the heating circuits, each repeating the state of
   the pump next to it in other words; the owner had them removed (2026-10-08): "I see no reason
   for them". Do not draw an element to complete a picture - draw it when it has data of its own.
+  **The power guard (HAS-561)** has data of its own (`powerGuard` of `boiler-service` >= 1.5.0): a box above the furnace,
+  a dashed cable down to it (live only while the guard answers and feeds). Whether it answers is judged here, from the
+  age of its last read - the service keeps the last read when a read fails - against `GUARD_SILENT_AFTER_MS` (5 min, the
+  bound of the monitor of the service) - and never while the status itself is stale or failing (`status.stale()`): a read
+  that ages because nothing reaches the page says nothing of the guard. Left out it is "not read yet", never off and never
+  silent; half an answer (no relay, or no time of the read) shows what it gives and no remark. Silent or off, the box takes the colours of an error container (`device--alert`): the
+  amber of a warning is the amber of the boiler room and did not stand out (seen in the preview). Read only - no control
+  switches the guard. A cut of HAS-560 reads `output: false` for up to 15 s and is told by notifications only, not by
+  the API, so nothing here counts the cuts. `localStorage['mock-boiler-guard']` = `off` | `silent` | `unread` switches
+  the mock guard (on by default; `silent` read 12 min ago).
 - **A card is as wide as its place allows, up to a cap** - never `width: fit-content`: sized by
   its content a card is a narrow strip while it holds only a progress bar or a failure, and
   narrower than its neighbours on a phone (the card of the boiler room was, in 0.8.0).

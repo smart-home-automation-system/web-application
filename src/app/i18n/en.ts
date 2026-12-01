@@ -658,6 +658,13 @@ export const en = {
     running: 'Running',
     stopped: 'Stopped',
     noStatus: 'No status yet',
+    powerGuard: 'Power guard',
+    guardOn: 'Feeding',
+    guardOff: 'Power cut',
+    guardReady: 'Answers - cutting its power can restart the controller',
+    guardCut: 'The controller of the furnace and the pumps has no power',
+    guardSilent: 'Does not answer - no automatic restart; the state as last read',
+    guardNeverRead: 'Not read yet',
   },
   // the weather station, as the strip of the panel shows it on every page
   weather: {

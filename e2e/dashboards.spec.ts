@@ -648,12 +648,22 @@ test.describe('the valve and the bills', () => {
     await expect(bills.getByTestId('bill')).toHaveCount(2);
 
     await bills.getByTestId('bill-add').click();
+    // both days in the month before: on the 1st of a month the 2nd is still ahead, and disabled
     await bills.getByRole('button', { name: 'Open calendar' }).first().click();
+    await page.getByRole('button', { name: 'Previous month' }).click();
     await page
       .locator('.mat-calendar-body-cell:not(.mat-calendar-body-disabled)')
       .getByText('1', { exact: true })
       .click();
     await bills.getByRole('button', { name: 'Open calendar' }).nth(1).click();
+    // the second calendar opens on the month of the first day once one is chosen
+    await expect(page.locator('mat-calendar .mat-calendar-body-cell').first()).toBeVisible();
+    const secondDisabled = page
+      .locator('.mat-calendar-body-cell.mat-calendar-body-disabled')
+      .getByText('2', { exact: true });
+    if ((await secondDisabled.count()) > 0) {
+      await page.getByRole('button', { name: 'Previous month' }).click();
+    }
     await page
       .locator('.mat-calendar-body-cell:not(.mat-calendar-body-disabled)')
       .getByText('2', { exact: true })
@@ -835,6 +845,7 @@ test.describe('boiler room', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Boiler room' })).toBeVisible();
     const schematic = page.getByRole('group', { name: 'Schematic of the boiler room' });
     await expect(schematic.getByRole('heading', { level: 3 })).toHaveText([
+      'Power guard',
       'Furnace',
       'Hot-water pump',
       'Heating pump',
@@ -938,7 +949,44 @@ test.describe('boiler room', () => {
     }
     await expect(page.locator('.pipe--flowing')).toHaveCount(0);
     await expect(page.getByRole('alert')).toHaveCount(0);
+    // the guard not read yet is left out of the answer: unknown, never off
+    await expect(page.getByTestId('power-guard')).toHaveAttribute('data-state', 'unknown');
+    await expect(page.getByTestId('power-guard')).toContainText('Not read yet');
   });
+
+  // HAS-561: read only - the page has no control that switches the guard
+  test('shows the power guard above the furnace, and whether it answers', async ({ page }) => {
+    await page.goto('/boiler');
+
+    const guard = page.getByTestId('power-guard');
+    await expect(guard).toHaveAttribute('data-state', 'on');
+    await expect(guard).toContainText('Feeding');
+    await expect(guard).toContainText('Answers - cutting its power can restart the controller');
+    await expect(guard.locator('.device__age')).toHaveText(/sec ago$/);
+    await expect(page.locator('.cable')).toHaveClass(/cable--live/);
+    await expect(page.locator('.installation').getByRole('button')).toHaveCount(0);
+
+    const box = await guard.boundingBox();
+    const furnace = await page.getByTestId('furnace').boundingBox();
+    expect(furnace!.y).toBeGreaterThan(box!.y + box!.height);
+  });
+
+  for (const [state, words, relay] of [
+    ['off', 'The controller of the furnace and the pumps has no power', 'off'],
+    ['silent', 'Does not answer - no automatic restart; the state as last read', 'on'],
+  ] as const) {
+    test(`asks for a look at a power guard that is ${state}`, async ({ page }) => {
+      await page.addInitScript((value) => localStorage.setItem('mock-boiler-guard', value), state);
+
+      await page.goto('/boiler');
+
+      const guard = page.getByTestId('power-guard');
+      await expect(guard).toHaveAttribute('data-state', relay);
+      await expect(guard).toHaveClass(/device--alert/);
+      await expect(guard).toContainText(words);
+      await expect(page.locator('.cable')).not.toHaveClass(/cable--live/);
+    });
+  }
 
   test('says that the service is failing in place of the schematic', async ({ page }) => {
     await useScenario(page, 'server-error');

@@ -285,7 +285,7 @@ for (const language of ['en', 'pl'] as const) {
           await expect(page.locator('.installation mat-progress-bar')).toHaveCount(0);
           if (scenario !== 'server-error') {
             await expect(
-              page.getByRole('heading', { name: TEXTS[language].furnace }),
+              page.getByRole('heading', { name: TEXTS[language].furnace, exact: true }),
             ).toBeVisible();
           }
           await photoIsShown(page);

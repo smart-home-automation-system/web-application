@@ -7,7 +7,18 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { BoilerApi } from '../../data-access/boiler/boiler-api';
 import { ApiErrorStrip } from '../../shared/api-error/api-error-strip';
 import { DataFreshness } from '../../shared/data-freshness/data-freshness';
-import { BoilerDevice, toDeviceView } from './boiler-device';
+import { APP_CONFIG } from '../../core/config/app-config';
+import { houseInstant, parseHouseDateTime } from '../../core/time/house-date-time';
+import { Ticker } from '../../core/time/ticker';
+import { MessageKey } from '../../i18n/messages';
+import { BoilerDevice, toDeviceView, toGuardView } from './boiler-device';
+
+/**
+ * A last read of the power guard older than this is older than a pass once a minute would leave it
+ * (a pass may take about two minutes): the guard does not answer. The same 5 min after which the
+ * service alerts that the Shelly of the furnace cannot be restarted automatically.
+ */
+export const GUARD_SILENT_AFTER_MS = 5 * 60_000;
 
 /**
  * The boiler room as a schematic: the furnace and the two pumps it feeds. Every device shows
@@ -49,5 +60,51 @@ export class BoilerRoom {
   );
   protected readonly heatingPump = computed(() =>
     toDeviceView(this.status.value()?.pumps?.heating),
+  );
+
+  private readonly zone = inject(APP_CONFIG).houseTimeZone;
+  private readonly ticker = inject(Ticker);
+
+  /** The power guard as last read; its relay state stays the last one read while it is silent. */
+  protected readonly guard = computed(() => toGuardView(this.status.value()?.powerGuard));
+
+  /**
+   * Whether the guard answers: `undefined` while the service has never read it (or the answer has
+   * no time of the read) - not knowing is not "silent". Nor while the answer of the service is
+   * itself stale or failing: a last read that ages because nothing reaches the page says nothing
+   * about the guard - the freshness and the error strip of the card say what is wrong.
+   */
+  protected readonly guardAnswers = computed((): boolean | undefined => {
+    const read = parseHouseDateTime(this.guard().at);
+    if (read === undefined || this.status.stale()) {
+      return undefined;
+    }
+    return this.ticker.now() - houseInstant(read, this.zone) <= GUARD_SILENT_AFTER_MS;
+  });
+
+  /**
+   * What the state of the guard means for a restart of the Pro 4 by its power. No remark while
+   * that cannot be told: a relay the answer does not give (beside a read it dates), or a stale
+   * answer of the service.
+   */
+  protected readonly guardRemark = computed((): MessageKey | undefined => {
+    const guard = this.guard();
+    const answers = this.guardAnswers();
+    if (guard.working === undefined && guard.at === undefined) {
+      return 'boilerRoom.guardNeverRead';
+    }
+    const working = guard.working;
+    if (working === undefined || answers === undefined) {
+      return undefined;
+    }
+    if (!answers) {
+      return 'boilerRoom.guardSilent';
+    }
+    return working ? 'boilerRoom.guardReady' : 'boilerRoom.guardCut';
+  });
+
+  /** Silent, or its relay off (the Pro 4 has no power): the box asks for a look. */
+  protected readonly guardAlert = computed(
+    () => this.guardAnswers() === false || this.guard().working === false,
   );
 }

@@ -22,6 +22,25 @@
           @let hotWater = hotWaterPump();
           @let heating = heatingPump();
           <div class="schematic" role="group" [attr.aria-label]="t('boilerRoom.schematic')">
+            <!-- The guard feeds the controller of the furnace and both pumps: drawn above the
+                 furnace, with a cable down to it. Read only - nothing here switches it. -->
+            <app-boiler-device
+              class="schematic__guard"
+              data-testid="power-guard"
+              icon="power"
+              name="boilerRoom.powerGuard"
+              onLabel="boilerRoom.guardOn"
+              offLabel="boilerRoom.guardOff"
+              [device]="guard()"
+              [remark]="guardRemark()"
+              [alert]="guardAlert()"
+            />
+            <span
+              class="cable"
+              aria-hidden="true"
+              [class.cable--live]="guard().working === true && guardAnswers() === true"
+            ></span>
+
             <app-boiler-device
               class="schematic__furnace"
               data-testid="furnace"
