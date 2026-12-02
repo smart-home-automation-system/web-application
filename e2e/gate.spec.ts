@@ -35,9 +35,12 @@ test('opens the driveway gate at once, and words a second press the service refu
   await page.goto('/gate');
   const open = page.getByTestId('gate-open');
 
+  await expect(page.getByTestId('gate-driveway-state')).toContainText('Closed since');
   await open.click();
   await expect(page.getByTestId('gate-open-sent')).toBeVisible();
   await expect(page.getByTestId('gate-last-opening')).toContainText('Aurelia');
+  // HAS-555: its sensor tells the move
+  await expect(page.getByTestId('gate-driveway-state')).toContainText('Open for under a minute');
   await open.click();
   await expect(page.getByTestId('gate-open-failure')).toHaveText(
     'The gate was commanded a moment ago - wait a few seconds.',
@@ -70,6 +73,39 @@ test('shows twenty more items of the timeline on request, and twenty again for a
   await page.getByTestId('events-more').click();
 
   await expect(page.locator('.event')).toHaveCount(40);
+});
+
+// HAS-555: the driveway gate left open - its state, its alarm (HAS-554), its row on the overview, its changes
+test('tells the driveway gate left open, its alarm, its row on the overview and its changes', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('mock-driveway', 'open'));
+  await page.goto('/gate');
+
+  await expect(page.getByTestId('gate-driveway-state')).toContainText('Open for 25 min');
+  const alarm = page.getByTestId('gate-alert').filter({ hasText: 'Driveway gate' });
+  await expect(alarm).toHaveAttribute('data-level', 'alarm');
+  await expect(alarm).toContainText('Open for long');
+  await expect(
+    page.locator('.event').filter({ hasText: 'Driveway gate Closed after 2 min' }).first(),
+  ).toBeVisible();
+
+  await page.getByRole('link', { name: 'Overview' }).first().click();
+  const row = page.getByTestId('tile-gate').getByTestId('gate-driveway');
+  await expect(row).toContainText('Driveway gate');
+  await expect(row).toContainText('25 min');
+});
+
+// a gate-service before 0.14.0, or a gate without a sensor: nothing is shown for the missing state - never closed
+test('shows no state for a driveway gate that sends none', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('mock-driveway', 'none'));
+  await page.goto('/gate');
+
+  await expect(page.getByTestId('gate-last-opening')).toContainText('from the indoor screen');
+  await expect(page.getByTestId('gate-driveway-state')).toHaveCount(0);
+  await page.goto('/overview');
+  await expect(page.getByTestId('tile-gate').getByTestId('gate-garage')).toHaveCount(2);
+  await expect(page.getByTestId('tile-gate').getByTestId('gate-driveway')).toHaveCount(0);
 });
 
 test.describe('a resident', () => {

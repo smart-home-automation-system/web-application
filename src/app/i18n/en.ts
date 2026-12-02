@@ -116,6 +116,7 @@ export const en = {
       allClosed: 'Every garage gate is closed',
       openFor: 'open for',
       lastOpening: 'Driveway gate last opened',
+      driveway: 'Driveway gate',
       never: 'not yet',
     },
     // HAS-469: the fire detectors of the house
@@ -2438,7 +2439,7 @@ export const en = {
       sources: {
         gate: 'The driveway gate and the door station',
         garages: 'The garage gates',
-        alerts: 'The alarms of the garage gates',
+        alerts: 'The alarms of the gates',
       },
     },
     driveway: {
@@ -2455,6 +2456,7 @@ export const en = {
       reachable: 'Its Shelly answers',
       notReachable: 'Its Shelly does not answer',
       notSafe: 'Its relay does not switch itself off - the gate is not commanded',
+      notReacted: 'The gate did not react - its sensor did not see it move',
     },
     station: {
       bridge: 'Door station',
@@ -2482,7 +2484,7 @@ export const en = {
     },
     alert: {
       title: 'Alarms',
-      none: 'No alarm - every garage gate is all right.',
+      none: 'No alarm - every gate is all right.',
       cold: 'Open in the cold',
       emptyHouse: 'Open while nobody is at home',
       long: 'Open for long',
@@ -2498,6 +2500,7 @@ export const en = {
       after: 'after',
       more: 'Show more',
       shown: '{{ shown }} of {{ total }}',
+      driveway: 'Driveway gate',
     },
     event: {
       ring: 'The doorbell rang',

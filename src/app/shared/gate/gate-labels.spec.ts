@@ -5,11 +5,13 @@ import {
   GATE_ERROR_TEXTS,
   alertText,
   describeGateError,
+  drivewayStateOf,
   durationText,
   eventLine,
   garageStateOf,
   gateFailureOf,
   isWarning,
+  openedFor,
   openingSourceText,
 } from './gate-labels';
 
@@ -57,6 +59,27 @@ describe('gate labels', () => {
     expect(garageStateOf(gate('unknown'))).toBe('unknown');
     expect(garageStateOf(gate())).toBe('unknown');
     expect(garageStateOf(gate('half-way'))).toBe('unknown');
+  });
+
+  // HAS-555: a driveway gate that sends no state shows none - never closed
+  it('gives the driveway gate a state only when the answer has one', () => {
+    expect(drivewayStateOf(undefined)).toBeUndefined();
+    expect(drivewayStateOf({ id: 30, reachable: true })).toBeUndefined();
+    expect(drivewayStateOf({ id: 30, state: 'open' })).toBe('open');
+    expect(drivewayStateOf({ id: 30, state: 'closed' })).toBe('closed');
+    expect(drivewayStateOf({ id: 30, state: 'unknown' })).toBe('unknown');
+    expect(drivewayStateOf({ id: 30, state: 'half-way' })).toBe('unknown');
+  });
+
+  it('counts how long a gate stands open from a time of the house, and nothing without one', () => {
+    const now = Date.parse('2026-11-19T08:35:00Z');
+
+    expect(openedFor('2026-11-19T09:00:00', now, 'Europe/Warsaw')).toEqual({
+      key: 'gate.duration.minutes',
+      params: { minutes: 35 },
+    });
+    expect(openedFor(undefined, now, 'Europe/Warsaw')).toBeUndefined();
+    expect(openedFor('yesterday', now, 'Europe/Warsaw')).toBeUndefined();
   });
 
   // the one button of a garage gate: what a pulse does from the state it is in
@@ -154,6 +177,19 @@ describe('gate labels', () => {
         what: { key: 'gate.event.garageClosed' },
         gate: 'Left',
         lasted: { key: 'gate.duration.minutes', params: { minutes: 19 } },
+      });
+    });
+
+    // HAS-553 / HAS-555: a change of the driveway gate, named in our words in the place of a garage gate's name
+    it('words the driveway gate opened, and closed with how long it stood open', () => {
+      expect(eventLine({ kind: 'driveway', state: 'open' }, names)).toEqual({
+        what: { key: 'gate.event.garageOpened' },
+        driveway: true,
+      });
+      expect(eventLine({ kind: 'driveway', state: 'closed', openForSeconds: 140 }, names)).toEqual({
+        what: { key: 'gate.event.garageClosed' },
+        driveway: true,
+        lasted: { key: 'gate.duration.minutes', params: { minutes: 2 } },
       });
     });
 

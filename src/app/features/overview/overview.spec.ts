@@ -45,6 +45,7 @@ import {
   WaterValve,
 } from '../../data-access/water/water-api';
 import { CurrentWeather, WeatherApi } from '../../data-access/weather/weather-api';
+import { GarageGate, GateApi, GateRead } from '../../data-access/gate/gate-api';
 import { Overview } from './overview';
 import { ProfileStore } from '../../core/profile/profile-store';
 import { MemberRequest, MemberRequestsApi } from '../../data-access/household/member-requests-api';
@@ -108,7 +109,8 @@ type Tile =
   | 'valve'
   | 'aircon'
   | 'requests'
-  | 'safety';
+  | 'safety'
+  | 'gate';
 
 describe('Overview', () => {
   let heating: FakeResource<HeatingStatus>;
@@ -134,6 +136,8 @@ describe('Overview', () => {
   let requests: FakeQueryResource<string | undefined, readonly MemberRequest[] | null>;
   let requestsAsked: () => string | undefined;
   let safety: FakeResource<SafetyRead | null>;
+  let garages: FakeResource<readonly GarageGate[] | null>;
+  let gateRead: FakeResource<GateRead | null>;
 
   beforeEach(() => {
     vi.useFakeTimers({ now: NOW, toFake: ['Date', 'setInterval', 'clearInterval'] });
@@ -158,6 +162,8 @@ describe('Overview', () => {
     energyCharge = fakeResource();
     requests = fakeQueryResource();
     safety = fakeResource();
+    garages = fakeResource();
+    gateRead = fakeResource();
     TestBed.configureTestingModule({
       providers: [
         provideI18nTesting(),
@@ -218,6 +224,10 @@ describe('Overview', () => {
           useFactory: () => ({ appliances: appliances }),
         },
         { provide: SafetyStore, useFactory: () => ({ safety }) },
+        {
+          provide: GateApi,
+          useValue: { watchGaragesForTile: () => garages, watchGate: () => gateRead },
+        },
       ],
     });
     fixture = TestBed.createComponent(Overview);
@@ -1062,6 +1072,49 @@ describe('Overview', () => {
   });
 
   // HAS-469: the fire detectors - the resource of the banner of the shell
+  // HAS-555: the driveway gate the first row of the gate tile while it sends a state - none, no row, never closed
+  describe('the gate tile', () => {
+    const LEFT: GarageGate = {
+      id: 31,
+      name: 'Left',
+      state: 'closed',
+      since: '2026-10-10T17:00:00',
+    };
+    // the words seen: the unseen sizer of the state column is left out
+    const rows = async () =>
+      [...(await tile('gate')).querySelectorAll('.gate-tile__row')].map((row) =>
+        [...row.querySelectorAll('dt, .gate-tile__time, .gate-tile__state > strong')]
+          .map((cell) => words(cell))
+          .filter((text) => text !== '')
+          .join(' '),
+      );
+
+    it('puts the driveway gate first, with how long it stands open, in the columns of the garage gates', async () => {
+      answer(garages, [LEFT]);
+      answer(gateRead, { gate: { id: 30, state: 'open', since: '2026-10-10T18:18:00' } });
+
+      expect(await rows()).toEqual(['Driveway gate 12 min Open', 'Left Closed']);
+      expect((await tile('gate')).querySelector('[data-testid="gate-driveway"]')).not.toBeNull();
+    });
+
+    it('says not known for a state it does not know, and shows no row for a gate that sends none', async () => {
+      answer(garages, [LEFT]);
+      answer(gateRead, { gate: { id: 30, state: 'half-way' } });
+      expect(await rows()).toEqual(['Driveway gate Not known', 'Left Closed']);
+
+      answer(gateRead, { gate: { id: 30, reachable: true } });
+      expect(await rows()).toEqual(['Left Closed']);
+    });
+
+    it('shows the driveway gate as the one row when the registry has no garage gate', async () => {
+      answer(garages, []);
+      answer(gateRead, { gate: { id: 30, state: 'closed', since: '2026-10-10T17:30:00' } });
+
+      expect(await rows()).toEqual(['Driveway gate Closed']);
+      expect(words(await tile('gate'))).not.toContain('No garage gate in the registry.');
+    });
+  });
+
   describe('the safety tile', () => {
     const SINCE = '2026-10-10T18:00:00';
     const on = { value: true, since: SINCE };

@@ -137,14 +137,19 @@ dashboards:
   ring opens; from `gate-service` >= 0.10.0): **the driveway gate** with "Open the gate" - sent at once, with no
   question, as the button of the indoor screen, the member of the profile with it -, when and from where it was last
   opened (the indoor screen, a wall panel, the entrance or the hall one - since HAS-482, the words since HAS-499 -, or the application with who), the last ring and whether the door station is connected; a
-  Shelly that does not answer or a relay that does not switch itself off is told. **The garage gates**, each with its
+  Shelly that does not answer or a relay that does not switch itself off is told. Since HAS-555 (from `gate-service`
+  >= 0.14.0) the state of the driveway gate from its opening sensor at the top of its card - "Open for 25 min",
+  "Closed since 11:29", "Not known"; a gate that sends no state shows none, never closed - and "The gate did not
+  react" while its sensor did not answer the last opening (>= 0.15.0). **The garage gates**, each with its
   state and since when - "Closed since 11:14", "Open for 35 min", "Not known" (a missing state is never read as closed)
   - and **one button** whose label follows the state: "Open", "Close" or "Run the gate", one pulse sent at once and
   never disabled after a press (a second press stops the gate half-way); "The gate did not react" while its sensor
   did not answer the last pulse. **The alarms** of the garage gates as the service judges them - open in the cold,
-  while nobody is at home (alarms), open for long (a warning). **The rings and openings** of 7 or 30 days, the newest
+  while nobody is at home (alarms), open for long (a warning) - and the alarm of the driveway gate left open
+  (>= 0.16.0). **The rings and openings** of 7 or 30 days, the newest
   twenty first and twenty more with every "Show more": the rings and ended calls, the unlocks from the screen, the
-  openings from a wall panel, the openings and pulses with who pressed, the opening and closing of a garage gate with how long it stood open. No
+  openings from a wall panel, the openings and pulses with who pressed, the opening and closing of a garage gate - and
+  of the driveway gate (>= 0.15.0) - with how long it stood open. No
   picture - the door station gives none.
 - **Safety** (HAS-469, the administrator's, `/safety` after the air conditioning; from `safety-service` >= 0.1.0 for the
   detectors, >= 0.2.0 for the alarms, >= 0.3.0 for the base, >= 0.4.0 for the commands, >= 0.5.0 for the reactions; gateway
@@ -678,12 +683,12 @@ Endpoints used today:
 | `GET` | `/home/aircon/{id}/runs?from=&to=` | The changes of a unit over the last 24 hours with who made them (air conditioning), asked only while they are open, then every minute |
 | `GET` | `/home/aircon/power` | The two plugs of the units - power now, compressor, the energy of today, 7 and 30 days (air conditioning), polled every 30 s |
 | `GET` | `/home/aircon/power/samples?plug=&from=&to=` | The draw of one plug in buckets over 24 or 48 hours (air conditioning), asked when the period changes, then every minute |
-| `GET` | `/home/gate` | The driveway gate, the door station, the last ring and the last opening (gate), polled every 5 s - every 30 s for the overview. Needs `gate-service` 0.3.0 or later |
+| `GET` | `/home/gate` | The driveway gate, the door station, the last ring and the last opening (gate), polled every 5 s - every 30 s for the overview. Needs `gate-service` 0.3.0 or later; the state of the driveway gate (`state`, `since`, HAS-555) 0.14.0, `lastCommandConfirmed` 0.15.0 - left out, nothing is shown |
 | `POST` | `/home/gate/open?source=dashboard&member=` | Opens the driveway gate at once, with no question, the member of the profile with it (gate); read back at once and 5 s later. `OPEN_TOO_SOON`, `DEVICE_FAILED`, `UNKNOWN_MEMBER` and the other codes of `GateError` worded |
 | `GET` | `/home/gate/garage` | Every garage gate with its state, since when, whether its Shelly answers and whether it reacted to the last pulse (gate, overview), polled every 5 s - every 30 s for the overview. Needs `gate-service` 0.8.0 or later |
 | `POST` | `/home/gate/garage/{id}/pulse?source=dashboard&member=` | One pulse of a garage gate - it opens, stops or closes it alike -, at once, no question, never disabled after a press (gate) |
-| `GET` | `/home/gate/garage/alerts` | The open alarms and warnings of the garage gates (gate), polled every 30 s and right after a pulse. Needs `gate-service` 0.10.0 or later |
-| `GET` | `/home/gate/events?from=&to=` | The rings, calls, unlocks, commands and garage moves of 7 or 30 days, the newest first (gate), asked when the period changes, then every 30 s |
+| `GET` | `/home/gate/garage/alerts` | The open alarms and warnings of the garage gates and the alarm of the driveway gate (gate), polled every 30 s and right after a pulse or an opening. Needs `gate-service` 0.10.0 or later, 0.16.0 for the driveway gate |
+| `GET` | `/home/gate/events?from=&to=` | The rings, calls, unlocks, commands, garage moves and - from `gate-service` 0.15.0 - the moves of the driveway gate of 7 or 30 days, the newest first (gate), asked when the period changes, then every 30 s |
 | `GET` | `/home/safety` | Every fire detector with its flags (alarm, online, battery, end of life, fault, muted, self test), model, firmware, last heard and whether its last command was confirmed, and the base stations (the banner of every page, the safety page, the overview, my room), polled every 30 s and right after a command. Needs `safety-service` 0.1.0 and `api-gateway-service` 0.13.0 or later |
 | `POST` | `/home/media/amplifier/unlock?source=dashboard&member=` | Unlocks the amplifier, after a question, the member of the profile with it (the media page - the administrator, or a member with `amplifier_unlock`); sent once, **its answer is the outcome** - 202 the amplifier took the file - since the amplifier has no state to read back. The six codes of `AmplifierError` worded. Needs `media-service` 0.3.0 and the gateway 0.14.0 or later |
 | `POST` | `/home/safety/{id}/mute?source=dashboard`, `/home/safety/{id}/self-test?source=dashboard` | Mutes a detector or starts its self test, after a question (the safety page; the mute also on the banner for the administrator and on my room); the detectors are read back at once and 2.5 s later, the answer is not used. `NOT_FOUND_DETECTOR`, `COMMAND_TOO_SOON` worded. Needs `safety-service` 0.4.0 or later |

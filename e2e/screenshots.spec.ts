@@ -704,6 +704,8 @@ for (const language of ['en', 'pl'] as const) {
       test('gate', async ({ page }, testInfo) => {
         await page.goto('/gate');
         await expect(page.getByTestId('gate-alert')).toHaveCount(1);
+        // HAS-555: the driveway gate closed by its sensor
+        await expect(page.getByTestId('gate-driveway-state')).toBeVisible();
         await expect(page.locator('.event').first()).toBeVisible();
         await page.screenshot({
           path: shot(testInfo.project.name, scheme, language, 'gate'),
@@ -716,6 +718,7 @@ for (const language of ['en', 'pl'] as const) {
         await page.goto('/overview');
         const tile = page.getByTestId('tile-gate');
         await expect(tile.getByTestId('gate-garage')).toHaveCount(2);
+        await expect(tile.getByTestId('gate-driveway')).toBeVisible();
         await tile.screenshot({
           path: shot(testInfo.project.name, scheme, language, 'overview-gate'),
         });

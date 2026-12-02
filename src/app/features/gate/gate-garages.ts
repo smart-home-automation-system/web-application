@@ -7,7 +7,6 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { DeviceCommands } from '../../core/api/device-commands';
 import { APP_CONFIG } from '../../core/config/app-config';
 import { ProfileStore } from '../../core/profile/profile-store';
-import { houseInstant, parseHouseDateTime } from '../../core/time/house-date-time';
 import { Ticker } from '../../core/time/ticker';
 import { GarageGate, GateApi } from '../../data-access/gate/gate-api';
 import { DisplayText } from '../../i18n/messages';
@@ -15,9 +14,9 @@ import { DisplayTextPipe } from '../../shared/display-text/display-text.pipe';
 import {
   GARAGE_BUTTON_LABELS,
   GARAGE_STATE_LABELS,
-  durationText,
   garageStateOf,
   gateFailureOf,
+  openedFor,
 } from '../../shared/gate/gate-labels';
 import { HouseDateTimePipe } from '../../shared/house-date-time/house-date-time.pipe';
 
@@ -139,10 +138,7 @@ export class GateGarages {
 
   /** How long an open gate has stood open, by the clock of the page; `undefined` without a time. */
   protected openFor(gate: GarageGate): DisplayText | undefined {
-    const since = parseHouseDateTime(gate.since);
-    return since === undefined
-      ? undefined
-      : durationText(Math.max(0, this.ticker.now() - houseInstant(since, this.zone)));
+    return openedFor(gate.since, this.ticker.now(), this.zone);
   }
 
   /**

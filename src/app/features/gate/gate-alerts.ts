@@ -4,6 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 
 import { GarageAlert, GarageGate } from '../../data-access/gate/gate-api';
+import { DisplayText } from '../../i18n/messages';
 import { DisplayTextPipe } from '../../shared/display-text/display-text.pipe';
 import { alertText, isWarning } from '../../shared/gate/gate-labels';
 import { HouseDateTimePipe } from '../../shared/house-date-time/house-date-time.pipe';
@@ -12,7 +13,8 @@ import { HouseDateTimePipe } from '../../shared/house-date-time/house-date-time.
  * The open alarms and warnings of the garage gates (HAS-454, `GET /gate/garage/alerts` of `gate-service` >= 0.10.0,
  * the episodes of HAS-475): cold and the empty house are alarms, open for long a warning; each with its gate, since
  * when it stands open and how often the household was told again. The service judges them - nothing is computed
- * here from the state of a gate.
+ * here from the state of a gate. Since gate-service 0.16.0 (HAS-554, shown since HAS-555) the alarm of the driveway
+ * gate left open comes in the same list, in the same shape - `long` at the level alarm.
  */
 @Component({
   selector: 'app-gate-alerts',
@@ -41,7 +43,7 @@ import { HouseDateTimePipe } from '../../shared/house-date-time/house-date-time.
                         t(isWarning(alert) ? 'gate.alert.warning' : 'gate.alert.alarm')
                       }}</span
                       >&ngsp;<span class="alert__gate" data-testid="gate-alert-gate"
-                        >– {{ nameOf(alert) }}</span
+                        >– {{ nameOf(alert) | displayText }}</span
                       >
                     </span>
                     <span class="alert__what">
@@ -82,8 +84,17 @@ export class GateAlerts {
     return Array.isArray(answer) ? answer : [];
   });
 
-  protected nameOf(alert: GarageAlert): string {
+  /** The registry id of the driveway gate, to name its alarm when the service left the name out (HAS-555). */
+  readonly driveway = input<number | undefined>(undefined);
+
+  protected nameOf(alert: GarageAlert): DisplayText {
+    if (alert.name !== undefined) {
+      return { literal: alert.name };
+    }
+    if (alert.gate !== undefined && alert.gate === this.driveway()) {
+      return { key: 'gate.driveway.title' };
+    }
     const known = (this.garages() ?? []).find((gate) => gate.id === alert.gate)?.name;
-    return alert.name ?? known ?? `#${alert.gate ?? '?'}`;
+    return { literal: known ?? `#${alert.gate ?? '?'}` };
   }
 }

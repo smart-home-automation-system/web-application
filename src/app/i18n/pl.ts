@@ -115,6 +115,7 @@ export const pl: Messages = {
       allClosed: 'Wszystkie bramy garażowe zamknięte',
       openFor: 'otwarta od',
       lastOpening: 'Brama wjazdowa ostatnio otwarta',
+      driveway: 'Brama wjazdowa',
       never: 'jeszcze nie',
     },
     // HAS-469: the fire detectors of the house
@@ -2415,7 +2416,7 @@ export const pl: Messages = {
       sources: {
         gate: 'Brama wjazdowa i domofon',
         garages: 'Bramy garażowe',
-        alerts: 'Alarmy bram garażowych',
+        alerts: 'Alarmy bram',
       },
     },
     driveway: {
@@ -2432,6 +2433,7 @@ export const pl: Messages = {
       reachable: 'Shelly odpowiada',
       notReachable: 'Shelly nie odpowiada',
       notSafe: 'Przekaźnik nie wyłącza się sam - brama nie jest sterowana',
+      notReacted: 'Brama nie zareagowała - czujnik nie widział ruchu',
     },
     station: {
       bridge: 'Domofon',
@@ -2459,7 +2461,7 @@ export const pl: Messages = {
     },
     alert: {
       title: 'Alarmy',
-      none: 'Brak alarmów - z bramami garażowymi wszystko w porządku.',
+      none: 'Brak alarmów - z bramami wszystko w porządku.',
       cold: 'Otwarta w zimnie',
       emptyHouse: 'Otwarta, gdy nikogo nie ma w domu',
       long: 'Otwarta zbyt długo',
@@ -2475,6 +2477,7 @@ export const pl: Messages = {
       after: 'po',
       more: 'Pokaż więcej',
       shown: '{{ shown }} z {{ total }}',
+      driveway: 'Brama wjazdowa',
     },
     event: {
       ring: 'Zadzwonił dzwonek',

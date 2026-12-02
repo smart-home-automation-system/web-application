@@ -1110,8 +1110,8 @@ e2e/              # Playwright tests
     hundreds of items), back to twenty with another period (`linkedSignal`); one grid for the whole list
     (`subgrid`), so the time, the words and who pressed start at one line in every row (the owner on the preview).
     The names of a gate and of a member are printed beside the words (`eventLine`), never inside a translation.
-  - **The tile of the overview** (`tile-gate`, two calls - `/gate/garage` and `/gate` every 30 s): every garage gate a
-    row of three columns shared by the tile - the name, how long an open gate stands open, the state at the right
+  - **The tile of the overview** (`tile-gate`, two calls - `/gate/garage` and `/gate` every 30 s): the driveway gate
+    with a state (HAS-555) and every garage gate a row of three columns shared by the tile - the name, how long an open gate stands open, the state at the right
     edge, the column as wide as the longest word of a state, so the time never moves (the owner on the preview); the
     last opening of the driveway gate quieter at the bottom of the tile (`domain-tile--column`, `margin-top: auto`).
   - **A wall panel** (HAS-482, epic HAS-479, `gate-service` >= 0.11.0; the words since HAS-499, epic HAS-497 - the
@@ -1125,9 +1125,27 @@ e2e/              # Playwright tests
   - **The opening sensors of a gate in the devices form** (HAS-471): `carriesOpeningSensors` - blinds and a gate, a copy
     of `checkOpeningSensors` of `DeviceRules` of `database-service` 0.27.0, changed on both sides together;
     `openingSensorUsers` keeps a sensor a gate names from being removed.
+  - **The state of the driveway gate** (HAS-555, epic HAS-548; `gate.state` / `since` of `GET /gate`, gate-service
+    >= 0.14.0, `lastCommandConfirmed` >= 0.15.0, the history >= 0.15.0, the alarm >= 0.16.0): read once by
+    `drivewayStateOf` - **`undefined` when the answer has no state** (a gate without a sensor, an older service), so
+    the card shows no strip and the tile no row, never closed; otherwise open / closed / not known as a garage gate
+    (`garageStateOf`). On the card a strip at the top (`.gate-state`, an icon and its word: tinted with the colour of the
+    gates while open, outlined while closed, dashed while not known) - "Open for 25 min", "Closed since …", "Not known";
+    the button stays "Open the gate" (owner, the preview 2026-12-02). "The gate did not react - its sensor did not see it
+    move" under the outcome of the press while `lastCommandConfirmed` is `false`. **Its alarm comes in
+    `/gate/garage/alerts`** (`long` at the level alarm) and is named by the service, or "Driveway gate" when it leaves the
+    name out (the `driveway` input of `GateAlerts`, the id of `GET /gate`); an opening reads the alarms back too. **On
+    the timeline** a change of kind `driveway` is "**Driveway gate** Opened" / "Closed after 2 min" - the gate in bold
+    in the place of a garage gate's name (`EventLine.driveway`), so it stands apart from the command "Driveway gate
+    opened". **On the tile** the driveway gate is the first row, in the columns of the garage gates (`gateRows`,
+    testId `gate-driveway`), shown once the garage gates answered (the call of the tile). "Open for" of every gate is
+    `openedFor` of `gate-labels.ts`.
   - **Mock** (`gate.fixtures.ts`): invented names - the garage gates "Left" (closed) and "Right" (open for 35 min, its
     warning), a month of visits; an opening within 15 s is refused `OPEN_TOO_SOON`, a pulse moves the gate at once;
-    `resetGate()`.
+    `resetGate()`. The driveway gate is closed since the opening of three hours ago and an opening moves it as a
+    step-by-step gate (a closed one opens, an open one closes, its sensor at once); `localStorage['mock-driveway']` =
+    `open` (25 min, with its alarm) | `unknown` | `unconfirmed` (`lastCommandConfirmed: false`) | `none` (no state - an
+    older gate-service).
 - **The fire detectors are one resource for the whole application** (HAS-469, epic HAS-455; `SafetyStore` in
   `data-access/safety/`, `GET /safety` of `safety-service` every 30 s - the pattern of `ApplianceStore`): the banner of
   the shell, the tile of the overview, the card of My room and the safety page read the same `safety`, so an alarm is

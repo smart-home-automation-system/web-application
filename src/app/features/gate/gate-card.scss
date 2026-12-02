@@ -27,6 +27,38 @@ mat-card-content {
   }
 }
 
+// HAS-555: the state of the driveway gate from its sensor, a strip with an icon and its word - tinted while open, as an
+// open garage gate; outlined while closed, dashed while not known
+.gate-state {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--app-glass-edge);
+  border-radius: 10px;
+  font: var(--mat-sys-title-small);
+  color: var(--mat-sys-on-surface);
+
+  mat-icon {
+    color: var(--app-domain-gate);
+  }
+
+  &[data-state='open'] {
+    border-color: color-mix(in srgb, var(--app-domain-gate) 55%, transparent);
+    background: color-mix(in srgb, var(--app-domain-gate) 14%, transparent);
+  }
+
+  &[data-state='unknown'] {
+    border-style: dashed;
+    color: var(--mat-sys-on-surface-variant);
+
+    mat-icon {
+      color: var(--mat-sys-on-surface-variant);
+    }
+  }
+}
+
 .facts {
   display: grid;
   gap: 6px;

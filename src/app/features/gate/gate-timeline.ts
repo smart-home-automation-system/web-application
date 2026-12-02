@@ -28,7 +28,8 @@ const PRESETS: readonly HistoryPreset[] = ['week', 'month'];
 /**
  * The rings and openings of 7 or 30 days (HAS-450, HAS-474, `GET /gate/events`): the rings and the ended calls of
  * the door station, its unlocks, the commands of the driveway gate and the pulses of the garage gates with who
- * pressed, and every opening and closing of a garage gate with how long it stood open - the newest first. The newest
+ * pressed, and every opening and closing of a garage gate - and of the driveway gate (gate-service >= 0.15.0, HAS-553:
+ * named "Driveway gate" in its place) - with how long it stood open - the newest first. The newest
  * twenty at first and twenty more with every "Show more" (owner, 2026-11-19: a month is hundreds of items).
  */
 @Component({
@@ -69,6 +70,9 @@ const PRESETS: readonly HistoryPreset[] = ['week', 'month'];
                     <span class="event__what">
                       @if (line.gate; as gate) {
                         <strong>{{ gate }}</strong
+                        >&ngsp;
+                      } @else if (line.driveway) {
+                        <strong>{{ t('gate.events.driveway') }}</strong
                         >&ngsp;
                       }
                       {{ line.what | displayText }}

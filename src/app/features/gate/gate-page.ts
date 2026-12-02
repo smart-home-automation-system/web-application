@@ -36,7 +36,11 @@ import { GateTimeline } from './gate-timeline';
             [commands]="commands"
             [refresh]="refreshGarages"
           />
-          <app-gate-alerts [alerts]="alerts.value()" [garages]="garages.value()" />
+          <app-gate-alerts
+            [alerts]="alerts.value()"
+            [garages]="garages.value()"
+            [driveway]="gate.value()?.gate?.id"
+          />
         </div>
         <app-gate-timeline class="timeline" [garages]="garages.value()" />
       </div>
@@ -76,8 +80,10 @@ export class GatePage {
 
   /** One press per gate at a time: the driveway gate by its name, a garage gate by its id. */
   protected readonly commands = new DeviceCommands<string | number>();
-  protected readonly refreshGate = gateReadBack(() => this.gate.refresh());
-  // a pulse moves the gate and, with the opening, its alarms
+  // an opening moves the driveway gate and, with it, its alarm (HAS-555); a pulse a garage gate and its alarms
+  protected readonly refreshGate = gateReadBack(async () => {
+    await Promise.all([this.gate.refresh(), this.alerts.refresh()]);
+  });
   protected readonly refreshGarages = gateReadBack(async () => {
     await Promise.all([this.garages.refresh(), this.alerts.refresh()]);
   });
