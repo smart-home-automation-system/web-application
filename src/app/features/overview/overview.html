@@ -603,21 +603,22 @@
       [resource]="garages"
       data-testid="tile-gate"
     >
-      @if (garageGates(); as gates) {
+      <!-- HAS-555: the driveway gate the first row, from its own call, while it sends a state - none, no row -->
+      @if (gateRows(); as gates) {
         @if (gates.length === 0) {
           <p class="tile__detail">{{ t('gate.garage.none') }}</p>
         } @else {
           <!-- three columns shared by every row: the name, how long an open gate stands open, and its state at the
                right edge - the time never moves when the word beside it changes -->
           <dl class="tile__rows gate-tile__rows">
-            @for (gate of gates; track gate.id) {
-              @let state = garageStateOf(gate);
+            @for (gate of gates; track gate.key) {
+              @let state = gate.state;
               <div
                 class="tile__row gate-tile__row"
                 [attr.data-state]="state === 'open' ? 'alert' : state"
-                data-testid="gate-garage"
+                [attr.data-testid]="gate.key === 'driveway' ? 'gate-driveway' : 'gate-garage'"
               >
-                <dt class="tile__name">{{ gate.name ?? '#' + gate.id }}</dt>
+                <dt class="tile__name">{{ gate.name | displayText }}</dt>
                 <dd class="gate-tile__time">
                   @if (state === 'open') {
                     @if (openFor(gate); as lasted) {

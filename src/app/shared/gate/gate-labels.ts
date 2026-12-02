@@ -1,6 +1,13 @@
 import { ApiError } from '../../core/api/api-error';
 import { CommandState } from '../../core/api/device-commands';
-import { GarageAlert, GarageGate, GarageState, GateEvent } from '../../data-access/gate/gate-api';
+import { houseInstant, parseHouseDateTime } from '../../core/time/house-date-time';
+import {
+  DrivewayGate,
+  GarageAlert,
+  GarageGate,
+  GarageState,
+  GateEvent,
+} from '../../data-access/gate/gate-api';
 import { DisplayText, MessageKey } from '../../i18n/messages';
 import { describeApiError } from '../api-error/describe-api-error';
 
@@ -34,6 +41,15 @@ export function gateFailureOf(state: CommandState<unknown>): DisplayText {
 /** Open, closed, or not known - a state the gate does not send, or a word this version does not know, is never closed. */
 export function garageStateOf(gate: GarageGate): GarageState {
   return gate.state === 'open' || gate.state === 'closed' ? gate.state : 'unknown';
+}
+
+/**
+ * The state of the driveway gate (gate-service >= 0.14.0, HAS-552): `undefined` when the answer has no state - a gate
+ * without a sensor, a service before it, the gate not read - so nothing is shown, never closed; otherwise open, closed,
+ * or not known (a word this version does not know too).
+ */
+export function drivewayStateOf(gate: DrivewayGate | undefined): GarageState | undefined {
+  return gate?.state === undefined ? undefined : garageStateOf(gate);
 }
 
 export const GARAGE_STATE_LABELS: Readonly<Record<GarageState, MessageKey>> = {
@@ -76,6 +92,19 @@ export function durationText(ms: number): DisplayText {
   };
 }
 
+/**
+ * How long a gate has stood open since `since` (a date-time of the house), by `now` of the page; `undefined` without
+ * a readable time.
+ */
+export function openedFor(
+  since: string | undefined,
+  now: number,
+  timeZone: string,
+): DisplayText | undefined {
+  const at = parseHouseDateTime(since);
+  return at === undefined ? undefined : durationText(Math.max(0, now - houseInstant(at, timeZone)));
+}
+
 /** The kinds of the alarms of a garage gate (HAS-475), the words of `gate-service`. */
 export const GARAGE_ALERT_LABELS: Readonly<Record<string, MessageKey>> = {
   cold: 'gate.alert.cold',
@@ -101,6 +130,8 @@ export function isWarning(alert: GarageAlert): boolean {
 export interface EventLine {
   readonly what: DisplayText;
   readonly gate?: string;
+  /** A change of the driveway gate (HAS-553): the gate is named in our words, in the place of a garage gate's name. */
+  readonly driveway?: true;
   readonly member?: string;
   /** How long a garage gate stood open, for a closing. */
   readonly lasted?: DisplayText;
@@ -135,6 +166,8 @@ export function eventLine(
       return commandLine(event, gate);
     case 'garage':
       return garageLine(event, gate);
+    case 'driveway':
+      return { ...garageLine(event, undefined), driveway: true };
     default:
       return { what: { literal: event.kind ?? '?' } };
   }
@@ -162,7 +195,7 @@ function commandKey(event: GateEvent): MessageKey | undefined {
   return event.outcome === undefined ? undefined : COMMAND_TEXTS[event.outcome];
 }
 
-/** A garage gate opened, or closed with how long it stood open. */
+/** A garage gate - or the driveway gate - opened, or closed with how long it stood open. */
 function garageLine(event: GateEvent, gate: string | undefined): EventLine {
   const opened = event.state === 'open';
   return {

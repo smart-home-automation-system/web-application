@@ -8,7 +8,11 @@ import { HistoryRange } from '../../core/time/history-range';
 
 /**
  * The Shelly of the driveway gate as `gate-service` last read it (HAS-449): its registry id, whether it answered,
- * whether its relay switches itself off - only then is the gate commanded -, and when it was read.
+ * whether its relay switches itself off - only then is the gate commanded -, and when it was read. Since
+ * gate-service 0.14.0 (HAS-552) what its opening sensor says - `state` open / closed / unknown, `since` when its
+ * gateway heard the reading that decides it, `sensors` the registry ids - all three left out for a gate without a
+ * sensor; since 0.15.0 (HAS-553) `lastCommandConfirmed`: `false` when the sensor did not answer the last opening
+ * within 60 s, left out without a sensor, while it is checked or with no opening since the start.
  */
 export interface DrivewayGate {
   readonly id?: number;
@@ -16,6 +20,11 @@ export interface DrivewayGate {
   readonly safe?: boolean;
   readonly autoOffSeconds?: number;
   readonly checkedAt?: string;
+  /** `open`, `closed`, `unknown` - or a word this version does not know; left out: the gate has no state. */
+  readonly state?: string;
+  readonly since?: string;
+  readonly sensors?: readonly number[];
+  readonly lastCommandConfirmed?: boolean;
 }
 
 /** The last availability the bridge of the door station published, and when it was heard. */
@@ -72,7 +81,8 @@ export interface GarageGate {
 }
 
 /**
- * An open alarm or warning of a garage gate (HAS-454, the episodes of HAS-475): `kind` cold, empty house or long,
+ * An open alarm or warning of a garage gate (HAS-454, the episodes of HAS-475) - and since gate-service 0.16.0
+ * (HAS-554) the alarm of the driveway gate, `kind` long at the `level` alarm: `kind` cold, empty house or long,
  * `level` alarm or warning, since when the gate stands open, when the household was first told, the repeats since.
  */
 export interface GarageAlert {
@@ -87,8 +97,9 @@ export interface GarageAlert {
 
 /**
  * An item of the timeline (HAS-450, HAS-474): `ring` (button), `dismissed`, `unlock` (door, unlockType, screen),
- * `command` (source, member, outcome, and `gate` for a garage gate) or `garage` (gate, state, and for a closing
- * `openForSeconds`). A field not known, or not of its kind, is left out.
+ * `command` (source, member, outcome, and `gate` for a garage gate), `garage` (gate, state, and for a closing
+ * `openForSeconds`) or since gate-service 0.15.0 (HAS-553) `driveway` (state, and `openForSeconds` of a closing - a
+ * change of the driveway gate, whatever opened it). A field not known, or not of its kind, is left out.
  */
 export interface GateEvent {
   readonly kind?: string;

@@ -173,6 +173,88 @@ describe('GatePage', () => {
     );
   });
 
+  // HAS-555: the state of its sensor as a strip - open for how long, closed since when, not known
+  it('tells the driveway gate open, closed or not known from its sensor', async () => {
+    const withState = (state: string, since?: string): GateRead => ({
+      ...READ,
+      gate: { ...READ.gate, state, ...(since === undefined ? {} : { since }), sensors: [164] },
+    });
+    await render();
+
+    answer(gate, withState('open', '2026-11-19T09:00:00'));
+    fixture.detectChanges();
+    expect(byTestId('gate-driveway-state')?.getAttribute('data-state')).toBe('open');
+    expect(words(byTestId('gate-driveway-state'))).toContain('Open for 35 min');
+
+    answer(gate, withState('closed', '2026-11-19T08:00:00'));
+    fixture.detectChanges();
+    expect(byTestId('gate-driveway-state')?.getAttribute('data-state')).toBe('closed');
+    expect(words(byTestId('gate-driveway-state'))).toContain('Closed since');
+
+    answer(gate, withState('unknown'));
+    fixture.detectChanges();
+    expect(words(byTestId('gate-driveway-state'))).toContain('Not known');
+
+    answer(gate, withState('half-way'));
+    fixture.detectChanges();
+    expect(byTestId('gate-driveway-state')?.getAttribute('data-state')).toBe('unknown');
+  });
+
+  // a gate-service before 0.14.0, or a gate without a sensor: no strip - never closed
+  it('shows no state for a driveway gate that sends none', async () => {
+    await render();
+
+    expect(byTestId('gate-driveway-state')).toBeNull();
+    expect(byTestId('gate-not-reacted')).toBeNull();
+  });
+
+  it('tells a driveway gate whose sensor did not answer the last opening', async () => {
+    answer(gate, { ...READ, gate: { ...READ.gate, state: 'closed', lastCommandConfirmed: false } });
+    answer(garages, GARAGES);
+    answer(alerts, []);
+    fixture.detectChanges();
+
+    expect(words(byTestId('gate-not-reacted'))).toBe(
+      'The gate did not react - its sensor did not see it move',
+    );
+  });
+
+  // HAS-554: an opening moves the driveway gate and with it its alarm
+  it('reads the alarms again after an opening of the driveway gate', async () => {
+    await render();
+
+    byTestId('gate-open')!.click();
+    await fixture.whenStable();
+
+    expect(alerts.refresh).toHaveBeenCalled();
+  });
+
+  it('names the alarm of the driveway gate in its own words when the service leaves its name out', async () => {
+    await render();
+    answer(alerts, [
+      { gate: 30, kind: 'long', level: 'alarm', openSince: '2026-11-19T09:00:00', reminders: 0 },
+    ]);
+    fixture.detectChanges();
+
+    const listed = byTestId('gate-alert')!;
+    expect(listed.getAttribute('data-level')).toBe('alarm');
+    expect(words(listed)).toContain('Alarm – Driveway gate');
+    expect(words(listed)).toContain('Open for long');
+  });
+
+  it('names a change of the driveway gate on the timeline', async () => {
+    await render();
+    answerQuery(events, eventsRange(), [
+      { kind: 'driveway', at: '2026-11-19T09:02:20', state: 'closed', openForSeconds: 140 },
+      { kind: 'driveway', at: '2026-11-19T09:00:00', state: 'open' },
+    ]);
+    fixture.detectChanges();
+
+    const lines = [...page().querySelectorAll('.event')].map((line) => words(line));
+    expect(lines[0]).toContain('Driveway gate Closed after 2 min');
+    expect(lines[1]).toContain('Driveway gate Opened');
+  });
+
   it('tells a Shelly that does not answer, and a relay that does not switch itself off', async () => {
     answer(gate, { ...READ, gate: { id: 30, reachable: false } });
     fixture.detectChanges();

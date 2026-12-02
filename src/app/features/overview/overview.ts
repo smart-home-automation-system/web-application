@@ -3,7 +3,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 
 import { APP_CONFIG } from '../../core/config/app-config';
-import { houseDay, houseInstant, parseHouseDateTime } from '../../core/time/house-date-time';
+import { houseDay } from '../../core/time/house-date-time';
 import { Ticker } from '../../core/time/ticker';
 import { ApplianceStore } from '../../data-access/appliance/appliance-store';
 import { MemberRequestsApi } from '../../data-access/household/member-requests-api';
@@ -42,8 +42,8 @@ import { LightApi } from '../../data-access/light/light-api';
 import { AirconApi } from '../../data-access/aircon/aircon-api';
 import { modeText } from '../../shared/aircon/aircon-labels';
 import { summariseAircon } from '../../shared/aircon/aircon-summary';
-import { GateApi, GarageGate } from '../../data-access/gate/gate-api';
-import { durationText, garageStateOf } from '../../shared/gate/gate-labels';
+import { GateApi, GarageState } from '../../data-access/gate/gate-api';
+import { drivewayStateOf, garageStateOf, openedFor } from '../../shared/gate/gate-labels';
 import { SafetyStore } from '../../data-access/safety/safety-store';
 import { describeSafetyError, summariseSafety } from '../../shared/safety/safety-labels';
 import {
@@ -78,6 +78,14 @@ interface DeviceLine {
   readonly name: MessageKey;
   readonly state: MessageKey;
   readonly working: boolean | undefined;
+}
+
+/** A row of the gate tile (HAS-555): the driveway gate or a garage gate, its name, state and since when. */
+interface GateTileRow {
+  readonly key: string;
+  readonly name: DisplayText;
+  readonly state: GarageState;
+  readonly since: string | undefined;
 }
 
 /** The way the grid flows in the words of `GridDirection` of energy-service. */
@@ -179,14 +187,43 @@ export class Overview {
       ? answer.filter((gate) => gate.id !== undefined).sort((a, b) => (a.id ?? 0) - (b.id ?? 0))
       : [];
   });
-  protected readonly garageStateOf = garageStateOf;
+  /**
+   * The rows of the tile (HAS-555): the driveway gate first while `GET /gate` gives it a state (gate-service >= 0.14.0;
+   * none, no row - never closed), then the garage gates by id; `undefined` until the garage gates, the call of the
+   * tile, answered.
+   */
+  protected readonly gateRows = computed((): readonly GateTileRow[] | undefined => {
+    const garages = this.garageGates();
+    if (garages === undefined) {
+      return undefined;
+    }
+    const driveway = this.gateRead.value()?.gate;
+    const drivewayState = drivewayStateOf(driveway);
+    const drivewayRow: readonly GateTileRow[] =
+      drivewayState === undefined
+        ? []
+        : [
+            {
+              key: 'driveway',
+              name: { key: 'overview.gate.driveway' },
+              state: drivewayState,
+              since: driveway?.since,
+            },
+          ];
+    return [
+      ...drivewayRow,
+      ...garages.map((gate): GateTileRow => ({
+        key: `garage-${gate.id}`,
+        name: { literal: gate.name ?? `#${gate.id}` },
+        state: garageStateOf(gate),
+        since: gate.since,
+      })),
+    ];
+  });
 
-  /** How long a garage gate has stood open, by the clock of the page; `undefined` without a time. */
-  protected openFor(gate: GarageGate): DisplayText | undefined {
-    const since = parseHouseDateTime(gate.since);
-    return since === undefined
-      ? undefined
-      : durationText(Math.max(0, this.ticker.now() - houseInstant(since, this.zone)));
+  /** How long a gate has stood open, by the clock of the page; `undefined` without a time. */
+  protected openFor(gate: GateTileRow): DisplayText | undefined {
+    return openedFor(gate.since, this.ticker.now(), this.zone);
   }
   // HAS-469: the fire detectors - the resource of the banner of the shell, one poller
   protected readonly safety = inject(SafetyStore).safety;
