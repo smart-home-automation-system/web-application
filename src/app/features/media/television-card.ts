@@ -69,9 +69,9 @@ const TIME: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
  * (`MediaApi.watchTelevisionSessions`), told by its history frame. A state the service leaves out is "not known",
  * never off.
  *
- * **What a later task adds goes between the state and the sessions**, as projected content: the switch of the rule of
- * the treadmill on the card of the LG (HAS-539) is given by `TelevisionCards`, which would hold the read of the
- * treadmill.
+ * **What a later task adds to a television goes between the state and the sessions**, as projected content - nothing
+ * does yet: the rule of the treadmill became a card of its own beside the chart of the LG (`TreadmillRule`, owner, the
+ * preview of HAS-539).
  */
 @Component({
   selector: 'app-television-card',

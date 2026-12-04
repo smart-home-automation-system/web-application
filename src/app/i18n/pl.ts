@@ -3040,6 +3040,31 @@ export const pl: Messages = {
       invalidPeriod: 'Usługa odrzuciła okres historii.',
     },
   },
+  treadmill: {
+    title: 'Bieżnia',
+    loading: 'Wczytywanie bieżni',
+    rule: {
+      idle: 'Czeka na włączenie bieżni.',
+      idleOff: 'Wyłączone – bieżnia nie steruje telewizorem.',
+      idleNotKnown: 'Bieżnia nie steruje teraz telewizorem.',
+      waking: 'Bieżnia włączona – telewizor się budzi.',
+      switchingInput: 'Telewizor przełącza się na wejście bieżni.',
+      following: 'Telewizor włączyła bieżnia.',
+      inputFailed: 'Telewizor włączyła bieżnia, ale nie przełączył się na jej wejście.',
+      notKnown: 'Stan reguły bieżni nie jest znany.',
+      other: 'Reguła bieżni jest w stanie:',
+    },
+    since: 'Bieżnia włączona o {{ time }}',
+    offAt: 'Telewizor wyłączy się o {{ time }}, jeśli taśma nie ruszy.',
+    switch: 'Telewizor sterowany bieżnią',
+    explain:
+      'Włączenie bieżni budzi telewizor na jej wejściu, a gdy taśma stoi dłuższą chwilę, telewizor się wyłącza.',
+    saveFailed: 'Nie udało się przełączyć reguły bieżni.',
+    noAnswer: 'Przełączenie nie dostało odpowiedzi i mogło zostać wykonane.',
+    error: {
+      invalidAutomation: 'Usługa odrzuciła przełączenie reguły.',
+    },
+  },
   amplifier: {
     title: 'Wzmacniacz Harman Kardon',
     lead: 'Po zaniku prądu wzmacniacz zawiesza się i nie reaguje ani na pilota, ani na przyciski. Odblokowanie wysyła mu plik, który przywraca go do działania.',

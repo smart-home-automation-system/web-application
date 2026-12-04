@@ -28,9 +28,13 @@ export function drawChart<T>(
   const failed = signal(false);
   let gone = false;
   let observer: ResizeObserver | undefined;
+  let frame: number | undefined;
   inject(DestroyRef).onDestroy(() => {
     gone = true;
     observer?.disconnect();
+    if (frame !== undefined) {
+      cancelAnimationFrame(frame);
+    }
     chart()?.dispose();
   });
 
@@ -52,7 +56,16 @@ export function drawChart<T>(
           return;
         }
         if (typeof ResizeObserver !== 'undefined') {
-          observer = new ResizeObserver(() => created.resize());
+          // resized in the next frame, once for every change in it: a chart that fills its card (HAS-539) grows
+          // with the row, and resizing inside the notification reported a ResizeObserver loop
+          observer = new ResizeObserver(() => {
+            frame ??= requestAnimationFrame(() => {
+              frame = undefined;
+              if (!gone) {
+                created.resize();
+              }
+            });
+          });
           observer.observe(host);
         }
         failed.set(false);

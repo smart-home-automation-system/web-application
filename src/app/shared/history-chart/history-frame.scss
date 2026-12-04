@@ -18,6 +18,19 @@
   min-height: var(--app-frame-body-min-height, 0);
 }
 
+// with `fill`: as tall as the parent gives, the body taking what the head leaves - a chart with `fill` grows into it
+:host(.frame--fill) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+
+  .frame__body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+  }
+}
+
 .frame__freshness {
   font: var(--mat-sys-body-small);
   color: var(--mat-sys-on-surface-variant);

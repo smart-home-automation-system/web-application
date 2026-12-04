@@ -3021,6 +3021,31 @@ export const en = {
     },
   },
   // HAS-517: the unlock of the amplifier, on its own page for a member with amplifier_unlock
+  treadmill: {
+    title: 'Treadmill',
+    loading: 'Loading the treadmill',
+    rule: {
+      idle: 'Waits for the treadmill to be switched on.',
+      idleOff: 'Switched off - the treadmill does not control the television.',
+      idleNotKnown: 'The treadmill does not hold the television now.',
+      waking: 'The treadmill was switched on - waking the television.',
+      switchingInput: 'Switching the television to the input of the treadmill.',
+      following: 'The television was switched on by the treadmill.',
+      inputFailed: 'The television was switched on by the treadmill, but did not take its input.',
+      notKnown: 'The rule of the treadmill is not known.',
+      other: 'The rule of the treadmill is at:',
+    },
+    since: 'Treadmill switched on at {{ time }}',
+    offAt: 'The television goes off at {{ time }} unless the belt runs again.',
+    switch: 'Television with the treadmill',
+    explain:
+      'Switching the treadmill on wakes the television on its input; once the belt has stopped for a while, the television goes off.',
+    saveFailed: 'The rule of the treadmill was not switched.',
+    noAnswer: 'The switch got no answer and may have been carried out.',
+    error: {
+      invalidAutomation: 'The service refused the switch of the rule.',
+    },
+  },
   amplifier: {
     title: 'Harman Kardon amplifier',
     lead: 'After a power cut the amplifier hangs and answers neither its remote nor its buttons. The unlock sends it the file that brings it back.',

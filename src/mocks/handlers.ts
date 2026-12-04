@@ -29,7 +29,14 @@ import { pushConfig, removePushSubscription, storePushSubscription } from './pus
 import { addRequest, markRequestDone, memberRequests, removeRequest } from './requests.fixtures';
 import { blindsByRoom, moveBlind, moveBlindTo, moveRoom, pauseBlind } from './blinds.fixtures';
 import { calendarDays } from './calendar.fixtures';
-import { televisionDays, televisionSessions, televisions, unlockAmplifier } from './media.fixtures';
+import {
+  saveTreadmillAutomation,
+  televisionDays,
+  televisionSessions,
+  televisions,
+  treadmill,
+  unlockAmplifier,
+} from './media.fixtures';
 import { BOILER_STATUS_BEFORE_FIRST_LOOK, boilerStatus } from './boiler.fixtures';
 import {
   addDevice as addRegisteredDevice,
@@ -641,6 +648,17 @@ export const MOCK_HANDLERS: readonly MockHandler[] = [
     method: 'GET',
     path: /^\/home\/media\/televisions\/(\d+)\/days$/,
     reply: (request, fresh, [id]) => televisionDays(id, from(request), to(request), fresh),
+  },
+  // HAS-539: the treadmill of media-service with its television rule, and the switch of the rule
+  {
+    method: 'GET',
+    path: '/home/media/treadmill',
+    reply: (_request, fresh) => treadmill(fresh),
+  },
+  {
+    method: 'PUT',
+    path: '/home/media/treadmill/automation',
+    reply: (request) => saveTreadmillAutomation(request.body),
   },
   // HAS-469: the fire detectors of safety-service - the detectors, the monitor, the alarms, the switches, the commands
   {

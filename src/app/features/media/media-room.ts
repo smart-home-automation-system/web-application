@@ -20,9 +20,11 @@ import { MatCardModule } from '@angular/material/card';
   `,
   styles: `
     :host {
+      container: media-room / inline-size;
       display: grid;
-      // the strip and at most two cards of a row and the gaps between them (.card-row: 480 px a card, 12 px a gap)
-      grid-template-columns: 44px minmax(0, calc(2 * 480px + 12px));
+      // the strip and at most two cards of a row and the narrow card of the treadmill beside them (owner, the preview of
+      // HAS-539), and the gaps between them (.card-row: 480 px a card, 12 px a gap; the treadmill 360 px at most)
+      grid-template-columns: 44px minmax(0, calc(2 * 480px + 360px + 2 * 12px));
       justify-content: center;
       gap: 12px;
     }
@@ -46,9 +48,25 @@ import { MatCardModule } from '@angular/material/card';
       white-space: nowrap;
     }
 
-    // the cards start beside the strip, so the cards of every room stand under one another
+    // the cards start beside the strip in columns shared by every room, so the cards of all rooms stand under one
+    // another (owner, the preview of HAS-539): two cards of a television and the narrow card of the treadmill in a row
+    // where they fit, two columns, then one
     .cards {
-      justify-content: flex-start;
+      display: grid;
+      grid-template-columns: minmax(0, 480px);
+      justify-content: start;
+    }
+
+    @container media-room (min-width: 788px) {
+      .cards {
+        grid-template-columns: repeat(2, minmax(0, 480px));
+      }
+    }
+
+    @container media-room (min-width: 1060px) {
+      .cards {
+        grid-template-columns: repeat(2, minmax(360px, 480px)) minmax(260px, 360px);
+      }
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

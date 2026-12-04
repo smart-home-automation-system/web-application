@@ -44,6 +44,7 @@ describe('MediaPage', () => {
             },
             watchTelevisionSessions: () => fakeQueryResource(),
             watchTelevisionDays: () => fakeQueryResource(),
+            watchTreadmill: () => fakeResource(),
           },
         },
       ],

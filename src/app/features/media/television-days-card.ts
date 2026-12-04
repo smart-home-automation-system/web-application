@@ -50,8 +50,9 @@ import {
           <div mat-card-avatar class="domain-badge"><mat-icon>bar_chart</mat-icon></div>
           <mat-card-title>{{ t('television.days.title', { vendor: vendor() }) }}</mat-card-title>
         </mat-card-header>
-        <mat-card-content>
+        <mat-card-content class="days__content">
           <app-history-frame
+            [fill]="true"
             [(preset)]="period.preset"
             [presets]="presets"
             [waiting]="shown.waiting()"
@@ -63,6 +64,7 @@ import {
           >
             <ng-template>
               <app-bars-chart
+                [fill]="true"
                 [categories]="categories()"
                 [series]="series()"
                 unit="h"
@@ -95,6 +97,14 @@ import {
       --app-domain: var(--app-domain-household);
       height: 100%;
       box-sizing: border-box;
+    }
+
+    // the chart down to the bottom of the card, as tall as the card of the television beside it (owner, the preview of
+    // HAS-539)
+    .days__content {
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
     }
 
     .total {

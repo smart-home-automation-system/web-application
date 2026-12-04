@@ -1110,12 +1110,25 @@ e2e/              # Playwright tests
       as dates of the house both included (`usageDays`: a history range ends at the midnight after its last day); the
       newest five, five more with every "Show more", the one going on "still on". The codes `UNKNOWN_TELEVISION` and
       `INVALID_PERIOD` are worded in `TELEVISION_ERROR_TEXTS` (its spec lists them).
-    - **HAS-539 hooks in through `<ng-content>` of `TelevisionCard`** (between the facts and the sessions): the switch of
-      the treadmill rule on the card of the LG, given by `TelevisionCards`, which would hold the read of the treadmill.
+    - **The television rule of the treadmill is a card of its own** (`TreadmillRule`, HAS-539, media-service >= 0.9.0;
+      owner on the preview: a separate card standing beside the LG and its chart, never under them, never inside the
+      card of the LG). `TelevisionCards` holds `GET /media/treadmill` every 15 s and puts the card after the chart of
+      the television `TREADMILL_TELEVISION_ID` (1 - a copy of `media.treadmill.television`). It tells why the
+      television is on (the phase: idle by its switch, waking, switching input, following, input failed; a phase this
+      version does not know as it came), the switch-on of the plug and when the television goes off, and the switch
+      `PUT /media/treadmill/automation {"enabled"}` - sent once, read back, never flipped by itself
+      (`disableToggleValue`); no rule in the answer (a service before 0.9.0) is "not known" with no switch.
+      `INVALID_AUTOMATION` is worded in `TREADMILL_ERROR_TEXTS`, a write without an answer "may have been carried out".
+    - **The rows of all rooms share columns** (`MediaRoom` is a container: one column below 788 px, two cards of 480 px
+      up to 1060 px, then two cards and the narrow third column of the treadmill, 260-360 px), so the cards of the LG
+      and the Samsung stand one above the other. **The chart reaches the bottom of its card**: `fill` of `HistoryFrame`
+      and `BarsChart` (opt-in, the other charts keep their fixed height) stretches the plot to the height of the row.
     - Mock (`media.fixtures.ts`): the LG of the bedroom on for 65 min on HDMI 2, the Samsung of sanctum off for two
       hours, 40 days of sessions from a routine (split at midnight for the days); `localStorage['mock-televisions']` =
       `old` (the 404 of a service before 0.10.0, Spring's body without a code) | `unknown` (no state, last answer 12 min
-      ago); `no-readings` is the service just started.
+      ago); `no-readings` is the service just started. The treadmill (`localStorage['mock-treadmill']`): following by
+      default (the switch is kept by the mock until a reload), `idle` | `waking` | `input-failed` | `old` (no rule) |
+      `unknown` (no reading of the plug).
 - **The gate page** (HAS-454, `features/gate/`, route `/gate` of every member - owner 2026-11-19: a page in the menu
   of everyone right after My room, not a card on My room, whose cards belong to the room; the target of the push of a
   ring; from `gate-service` >= 0.10.0). Three calls in the strip of sources (`GET /gate`, `/gate/garage` every 5 s,

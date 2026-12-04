@@ -12,6 +12,20 @@ export const TELEVISION_ERROR_TEXTS: Readonly<Record<string, MessageKey>> = {
 };
 
 /**
+ * The named refusals of the treadmill (`TreadmillError` of media-service, HAS-538): the switch of its television rule
+ * without `enabled`. A new code needs a text here - the test of this file lists them.
+ */
+export const TREADMILL_ERROR_TEXTS: Readonly<Record<string, MessageKey>> = {
+  INVALID_AUTOMATION: 'treadmill.error.invalidAutomation',
+};
+
+/** A failed read or switch of the treadmill in words, the rest as `describeApiError` says. */
+export function describeTreadmillError(error: ApiError): DisplayText {
+  const named = Object.entries(TREADMILL_ERROR_TEXTS).find(([code]) => error.hasCode(code));
+  return named ? { key: named[1] } : describeApiError(error);
+}
+
+/**
  * A failed read of the televisions in words: a named refusal has its sentence, anything else what `describeApiError`
  * says - a media-service older than 0.10.0 answers the 404 of a path it does not have, told as it is.
  */
