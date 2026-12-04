@@ -307,6 +307,18 @@ function treadmillRule(now: Date): Record<string, unknown> {
   };
 }
 
+/** The fields of the plug: none while it does not answer, off while idle, on otherwise. */
+function treadmillPlug(mode: string | undefined, now: Date): Record<string, unknown> {
+  if (mode === 'unknown') {
+    return {};
+  }
+  if (mode === 'idle') {
+    return { powered: false, working: false, power: 0, readAt: houseTime(now, 6) };
+  }
+  const waking = mode === 'waking';
+  return { powered: true, working: waking, power: waking ? 412.6 : 3.1, readAt: houseTime(now, 6) };
+}
+
 /** `GET /home/media/treadmill`. */
 export function treadmill(fresh: boolean, now = new Date()): MockReply {
   const mode = readText('mock-treadmill');
@@ -316,17 +328,7 @@ export function treadmill(fresh: boolean, now = new Date()): MockReply {
       body: { todaySeconds: 0, rule: { automation: treadmillAutomation, phase: 'idle' } },
     };
   }
-  const plug =
-    mode === 'unknown'
-      ? {}
-      : mode === 'idle'
-        ? { powered: false, working: false, power: 0, readAt: houseTime(now, 6) }
-        : {
-            powered: true,
-            working: mode === 'waking',
-            power: mode === 'waking' ? 412.6 : 3.1,
-            readAt: houseTime(now, 6),
-          };
+  const plug = treadmillPlug(mode, now);
   const rule = treadmillRule(now);
   return {
     status: 200,
