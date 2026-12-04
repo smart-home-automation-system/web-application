@@ -73,6 +73,12 @@ describe('translations', () => {
       'devices.vendor.blebox',
       'devices.vendor.hikvision',
       'devices.vendor.xsense',
+      // HAS-536: the vendors of the televisions, HDMI, minutes and the dash of no input
+      'television.vendor.lg',
+      'television.vendor.samsung',
+      'television.inputNone',
+      'television.hdmi',
+      'television.duration.minutes',
       // HAS-394: a temperature, and the words of the remote of a Gree unit both languages use
       'aircon.target',
       'aircon.mode.auto',

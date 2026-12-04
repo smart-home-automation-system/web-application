@@ -124,6 +124,9 @@ test.describe('a resident granted the switch of the house', () => {
     const card = page.getByTestId('amplifier');
 
     await expect(page.getByRole('heading', { level: 1, name: 'Media' })).toBeVisible();
+    // HAS-536: the televisions are the administrator's
+    await expect(card).toBeVisible();
+    await expect(page.locator('app-television-cards')).toHaveCount(0);
     await card.getByRole('button', { name: 'Unlock the amplifier' }).click();
     const question = page.getByRole('dialog');
     await expect(question.getByTestId('confirm-cancel')).toBeFocused();

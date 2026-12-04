@@ -3022,7 +3022,7 @@ export const en = {
   },
   // HAS-517: the unlock of the amplifier, on its own page for a member with amplifier_unlock
   amplifier: {
-    title: 'Amplifier',
+    title: 'Harman Kardon amplifier',
     lead: 'After a power cut the amplifier hangs and answers neither its remote nor its buttons. The unlock sends it the file that brings it back.',
     unlock: 'Unlock the amplifier',
     sending: 'Unlocking the amplifier…',
@@ -3045,6 +3045,58 @@ export const en = {
         'The person of this profile is not a household member any more. Open your personal link again.',
       registryUnavailable:
         'The household registry cannot be read now, so nothing was sent to the amplifier. Try again in a minute.',
+    },
+  },
+  // HAS-536: a card per television on the media page - its state, its time today, its days and sessions
+  television: {
+    title: '{{ vendor }} television',
+    generic: 'Televisions',
+    unknown: 'not known',
+    loading: 'Loading the televisions',
+    none: 'The service lists no television.',
+    notKnown: 'The televisions are not known yet.',
+    vendor: {
+      lg: 'LG',
+      samsung: 'Samsung',
+    },
+    state: {
+      on: 'On',
+      off: 'Off',
+      unknown: 'State not known',
+    },
+    since: 'since {{ time }}',
+    checkedAt: 'Last answered',
+    neverChecked: 'never yet',
+    input: 'Input',
+    inputNone: '-',
+    today: 'On today',
+    hdmi: 'HDMI {{ port }}',
+    duration: {
+      underMinute: 'under a minute',
+      minutes: '{{ minutes }} min',
+      hoursMinutes: '{{ hours }} h {{ minutes }} min',
+    },
+    days: {
+      title: '{{ vendor }} television chart',
+      label: 'Hours the television was on, day by day',
+      total: 'In the period',
+      none: 'Not on in this period.',
+    },
+    sessions: {
+      title: 'Sessions',
+      caption: 'The sessions of the television, newest first',
+      started: 'From',
+      ended: 'To',
+      length: 'Length',
+      ongoing: 'still on',
+      none: 'No session in this period.',
+      notKnown: 'The sessions of this period are not known.',
+      shown: 'Shown {{ shown }} of {{ total }}',
+      more: 'Show more',
+    },
+    error: {
+      unknownTelevision: 'The service does not know this television any more.',
+      invalidPeriod: 'The service refused the period of the history.',
     },
   },
   settings: {
