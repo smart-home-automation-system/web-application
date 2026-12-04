@@ -265,3 +265,87 @@ export function televisionDays(
   }
   return { status: 200, body };
 }
+
+/**
+ * The treadmill of `media-service` (HAS-540) with its television rule (HAS-538), for the card of the LG of HAS-539,
+ * invented: the treadmill was switched on as the LG went on (65 min ago), the belt stopped 4 minutes ago, so the rule
+ * follows it and the television goes off in 6 minutes. The switch of the rule is kept for the load of the page - on,
+ * as the service starts; switched off, the rule ends at once (the service leaves the television as it is).
+ *
+ * `localStorage['mock-treadmill']` puts the rule elsewhere: `idle` - the plug off, nothing followed; `waking` - just
+ * switched on, the wake on its way; `input-failed` - the television did not take the input; `old` - the answer of a
+ * media-service before 0.9.0, without `rule`; `unknown` - the plug not answering (its fields left out; the rule is the stored one).
+ */
+let treadmillAutomation = true;
+
+/** The mock rule anew, for a unit test that switched it. */
+export function resetTreadmill(): void {
+  treadmillAutomation = true;
+}
+
+const TREADMILL_STOPPED_FOR_S = 4 * 60;
+const TREADMILL_OFF_AFTER_S = 10 * 60;
+
+function treadmillRule(now: Date): Record<string, unknown> {
+  const mode = readText('mock-treadmill');
+  if (!treadmillAutomation || mode === 'idle') {
+    return { automation: treadmillAutomation, phase: 'idle' };
+  }
+  if (mode === 'waking') {
+    return {
+      automation: true,
+      phase: 'waking',
+      since: houseTime(now, 5),
+      offAt: houseTime(now, 5 - TREADMILL_OFF_AFTER_S),
+    };
+  }
+  return {
+    automation: true,
+    phase: mode === 'input-failed' ? 'input failed' : 'following',
+    since: houseTime(now, LG_ON_FOR_S + 20),
+    offAt: houseTime(now, TREADMILL_STOPPED_FOR_S - TREADMILL_OFF_AFTER_S),
+  };
+}
+
+/** The fields of the plug: none while it does not answer, off while idle, on otherwise. */
+function treadmillPlug(mode: string | undefined, now: Date): Record<string, unknown> {
+  if (mode === 'unknown') {
+    return {};
+  }
+  if (mode === 'idle') {
+    return { powered: false, working: false, power: 0, readAt: houseTime(now, 6) };
+  }
+  const waking = mode === 'waking';
+  return { powered: true, working: waking, power: waking ? 412.6 : 3.1, readAt: houseTime(now, 6) };
+}
+
+/** `GET /home/media/treadmill`. */
+export function treadmill(fresh: boolean, now = new Date()): MockReply {
+  const mode = readText('mock-treadmill');
+  if (fresh) {
+    return {
+      status: 200,
+      body: { todaySeconds: 0, rule: { automation: treadmillAutomation, phase: 'idle' } },
+    };
+  }
+  const plug = treadmillPlug(mode, now);
+  const rule = treadmillRule(now);
+  return {
+    status: 200,
+    body: {
+      ...plug,
+      todaySeconds: 61 * 60,
+      ...(mode === 'old' ? {} : { rule }),
+    },
+  };
+}
+
+/** `PUT /home/media/treadmill/automation` `{"enabled": bool}` - 400 `INVALID_AUTOMATION` without it; answers the rule. */
+export function saveTreadmillAutomation(body: unknown, now = new Date()): MockReply {
+  const enabled = (body as { enabled?: unknown } | null)?.enabled;
+  if (typeof enabled !== 'boolean') {
+    return refusal(400, 'enabled is required', 'INVALID_AUTOMATION');
+  }
+  treadmillAutomation = enabled;
+  return { status: 200, body: treadmillRule(now) };
+}

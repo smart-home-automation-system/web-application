@@ -1,0 +1,39 @@
+// The television rule of the treadmill (HAS-539): a domain card of its own in the row of the bedroom, in the colour of
+// the household as the televisions.
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.treadmill {
+  --app-domain: var(--app-domain-household);
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.treadmill__content {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding-top: 4px;
+}
+
+.treadmill__lead {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+  color: var(--mat-sys-on-surface);
+}
+
+.treadmill__detail {
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.treadmill__switch {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--app-glass-edge);
+}

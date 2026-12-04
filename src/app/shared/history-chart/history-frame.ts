@@ -87,6 +87,7 @@ const PRESET_LABELS: Readonly<Record<HistoryPreset, MessageKey>> = {
   `,
   styleUrl: './history-frame.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.frame--fill]': 'fill()' },
 })
 export class HistoryFrame<P extends string = HistoryPreset> {
   readonly preset = model.required<P>();
@@ -99,6 +100,11 @@ export class HistoryFrame<P extends string = HistoryPreset> {
   readonly stale = input.required<boolean>();
   /** How a failure of the call is worded - a service whose refusals have codes of its own words them. */
   readonly describeWith = input<(error: ApiError) => DisplayText>(describeApiError);
+  /**
+   * The frame takes the height its parent gives it and passes it to its content (HAS-539, owner: a chart card beside a
+   * taller card is drawn down to its bottom) - the parent a flex column, the content a chart with `fill`.
+   */
+  readonly fill = input(false);
 
   /** What is shown once there is something to draw; made then, and removed when there is not. */
   protected readonly content = contentChild.required(TemplateRef);

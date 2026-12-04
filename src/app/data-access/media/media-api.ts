@@ -45,6 +45,33 @@ export interface TelevisionDay {
   readonly seconds?: number;
 }
 
+/**
+ * The television rule of the treadmill (HAS-538, media-service >= 0.9.0), `rule` of `GET /media/treadmill`: its switch
+ * and where it is - `idle`, `waking`, `switching input`, `following`, `input failed` (a word this version does not know
+ * is printed as it came). `since` (the switch-on of the plug the rule follows) and `offAt` (when the television goes off
+ * unless the belt works before) only while a television follows the treadmill.
+ */
+export interface TreadmillRule {
+  readonly automation?: boolean;
+  readonly phase?: string;
+  readonly since?: string;
+  readonly offAt?: string;
+}
+
+/**
+ * The treadmill as `GET /media/treadmill` gives it (HAS-540, media-service >= 0.8.0). `powered`, `working`, `power` and
+ * `readAt` only while the latest reading of its plug answered - never off; `rule` since 0.9.0.
+ */
+export interface TreadmillStatus {
+  readonly powered?: boolean;
+  readonly working?: boolean;
+  readonly power?: number;
+  readonly readAt?: string;
+  readonly since?: string;
+  readonly todaySeconds?: number;
+  readonly rule?: TreadmillRule;
+}
+
 /** The dates of the house a period is asked for, both included. */
 export interface UsageDays {
   readonly from: string;
@@ -56,6 +83,9 @@ const POLL_TELEVISIONS_EVERY_MS = 30_000;
 
 /** Their days and sessions: a minute is enough for a history whose today grows by the reading. */
 const POLL_USAGE_EVERY_MS = 60_000;
+
+/** The treadmill: its rule makes a pass every 15 s on a plug read every 10 s. */
+const POLL_TREADMILL_EVERY_MS = 15_000;
 
 const DAY_MS = 24 * 60 * 60 * 1_000;
 
@@ -70,8 +100,8 @@ export function usageDays(range: HistoryRange): UsageDays {
 
 /**
  * The audio and video equipment of `media-service` (epic HAS-508, the service >= 0.2.0 behind the gateway >= 0.14.0):
- * the unlock of the amplifier that hangs after every loss of the grid, and since HAS-536 the usage of the televisions
- * (media-service >= 0.10.0). The amplifier has no state the service could ask for (HAS-515), so it has no `watch`.
+ * the unlock of the amplifier that hangs after every loss of the grid, since HAS-536 the usage of the televisions
+ * (media-service >= 0.10.0) and since HAS-539 the television rule of the treadmill (media-service >= 0.9.0). The amplifier has no state the service could ask for (HAS-515), so it has no `watch`.
  */
 @Injectable({ providedIn: 'root' })
 export class MediaApi {
@@ -123,6 +153,24 @@ export class MediaApi {
     return queryResource(range, (asked) => this.daysOf(id(), usageDays(asked)), {
       intervalMs: POLL_USAGE_EVERY_MS,
     });
+  }
+
+  /** `GET /media/treadmill` every 15 s: its plug and the television rule with its switch (HAS-539). */
+  watchTreadmill(): PollingResource<TreadmillStatus | null> {
+    return pollingResource(() => this.api.get<TreadmillStatus | null>('/media/treadmill'), {
+      intervalMs: POLL_TREADMILL_EVERY_MS,
+    });
+  }
+
+  /**
+   * `PUT /media/treadmill/automation` `{"enabled": bool}`: the switch of the television rule (media-service >= 0.9.0);
+   * switched off, a rule in progress ends and the television is left as it is. 400 `INVALID_AUTOMATION` without
+   * `enabled`. The answer - the rule after the switch - is not used: the card reads again.
+   */
+  saveTreadmillAutomation(enabled: boolean): Observable<void> {
+    return this.api
+      .put<unknown>('/media/treadmill/automation', { enabled })
+      .pipe(map(() => undefined));
   }
 
   private sessionsOf(id: number, days: UsageDays): Observable<readonly TelevisionSession[] | null> {

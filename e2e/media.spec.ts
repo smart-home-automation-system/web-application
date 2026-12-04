@@ -123,3 +123,96 @@ test('names the televisions in Polish', async ({ page }) => {
     'Wzmacniacz Harman Kardon',
   );
 });
+
+// HAS-539, owner on the preview: the television rule of the treadmill is a card of its own beside the LG and its chart,
+// the chart drawn down to the bottom of its card, the columns of every room the same
+test('puts the card of the treadmill beside the LG and its chart, all of one height', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/media');
+  const bedroom = page.locator('app-media-room[data-room="bedroom"]');
+  await expect(bedroom.getByTestId('treadmill-rule')).toBeVisible();
+  for (const chart of await page.getByTestId('television-days').all()) {
+    await expect(chart.locator('svg').first()).toBeVisible();
+  }
+
+  const boxes = await page.evaluate(() => {
+    const box = (selector: string) => {
+      const rect = document.querySelector(selector)!.getBoundingClientRect();
+      return {
+        left: Math.round(rect.left),
+        top: Math.round(rect.top),
+        bottom: Math.round(rect.bottom),
+      };
+    };
+    return {
+      lg: box('[data-testid="television"][data-television="1"]'),
+      chart: box('[data-testid="television-days"][data-television="1"]'),
+      total: box(
+        '[data-testid="television-days"][data-television="1"] [data-testid="television-total"]',
+      ),
+      treadmill: box('[data-testid="treadmill-rule"]'),
+      samsung: box('[data-testid="television"][data-television="2"]'),
+      samsungChart: box('[data-testid="television-days"][data-television="2"]'),
+    };
+  });
+  expect(boxes.treadmill.top).toBe(boxes.lg.top);
+  expect(boxes.treadmill.bottom).toBe(boxes.lg.bottom);
+  expect(boxes.treadmill.left).toBeGreaterThan(boxes.chart.left);
+  // the chart down to the bottom of its card: no more than the padding of the card under its total
+  expect(boxes.chart.bottom - boxes.total.bottom).toBeLessThan(40);
+  // the rooms share their columns
+  expect(boxes.samsung.left).toBe(boxes.lg.left);
+  expect(boxes.samsungChart.left).toBe(boxes.chart.left);
+});
+
+test('tells why the television is on and switches the rule of the treadmill, read back', async ({
+  page,
+}) => {
+  await page.goto('/media');
+  const card = page.getByTestId('treadmill-rule');
+  await expect(card).toHaveAttribute('data-phase', 'following');
+  await expect(card.getByTestId('treadmill-lead')).toHaveText(
+    'The television was switched on by the treadmill.',
+  );
+  await expect(card.getByTestId('treadmill-off-at')).toContainText('unless the belt runs again');
+  const toggle = card.getByRole('switch', { name: 'Television with the treadmill' });
+  await expect(toggle).toBeChecked();
+
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  await expect(card).toHaveAttribute('data-phase', 'idle');
+  await expect(card.getByTestId('treadmill-lead')).toHaveText(
+    'Switched off - the treadmill does not control the television.',
+  );
+  await expect(card.getByTestId('treadmill-off-at')).toHaveCount(0);
+
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+});
+
+// a media-service before 0.9.0 answers the treadmill without its rule: no switch, never off
+test('offers no switch of the treadmill against a service without the rule', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('mock-treadmill', 'old'));
+  await page.goto('/media');
+  const card = page.getByTestId('treadmill-rule');
+
+  await expect(card.getByTestId('treadmill-lead')).toHaveText(
+    'The rule of the treadmill is not known.',
+  );
+  await expect(card.getByTestId('treadmill-switch')).toHaveCount(0);
+});
+
+test('words the treadmill in Polish', async ({ page }) => {
+  await startIn(page, 'pl');
+  await page.addInitScript(() => localStorage.setItem('mock-treadmill', 'input-failed'));
+  await page.goto('/media');
+  const card = page.getByTestId('treadmill-rule');
+
+  await expect(card.locator('mat-card-title')).toHaveText('Bieżnia');
+  await expect(card.getByTestId('treadmill-lead')).toHaveText(
+    'Telewizor włączyła bieżnia, ale nie przełączył się na jej wejście.',
+  );
+  await expect(card.getByRole('switch', { name: 'Telewizor sterowany bieżnią' })).toBeChecked();
+});

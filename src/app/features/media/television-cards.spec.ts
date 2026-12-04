@@ -19,6 +19,7 @@ import {
   Television,
   TelevisionDay,
   TelevisionSession,
+  TreadmillStatus,
 } from '../../data-access/media/media-api';
 import { TelevisionCards } from './television-cards';
 
@@ -60,6 +61,7 @@ const SESSIONS: readonly TelevisionSession[] = [
 describe('TelevisionCards', () => {
   let fixture: ComponentFixture<TelevisionCards>;
   let televisions: FakeResource<readonly Television[] | null>;
+  let treadmill: FakeResource<TreadmillStatus | null>;
   let sessions: Map<number, FakeQueryResource<HistoryRange, readonly TelevisionSession[] | null>>;
   let sessionRanges: Map<number, () => HistoryRange>;
   let days: Map<number, FakeQueryResource<HistoryRange, readonly TelevisionDay[] | null>>;
@@ -69,6 +71,7 @@ describe('TelevisionCards', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: Date.parse('2026-12-04T09:00:00Z'), toFake: ['Date'] });
     televisions = fakeResource();
+    treadmill = fakeResource();
     sessions = new Map();
     sessionRanges = new Map();
     days = new Map();
@@ -83,6 +86,7 @@ describe('TelevisionCards', () => {
           provide: MediaApi,
           useValue: {
             watchTelevisions: () => televisions,
+            watchTreadmill: () => treadmill,
             // the id is read lazily, as the real resource reads it when the call is made
             watchTelevisionSessions: (id: () => number, range: () => HistoryRange) => {
               const resource = fakeQueryResource<
@@ -172,6 +176,24 @@ describe('TelevisionCards', () => {
     );
     expect(words((await card(2)).querySelector('[data-testid="television-title"]'))).toBe(
       'Samsung television',
+    );
+  });
+
+  // HAS-539, owner on the preview: the rule of the treadmill is a card of its own beside the LG and its chart
+  it('puts the card of the treadmill rule in the row of the LG alone', async () => {
+    answer(televisions, TELEVISIONS);
+    answer(treadmill, { rule: { automation: true, phase: 'idle' } });
+    const rows = [...(await page()).querySelectorAll('app-media-room')].map((row) => [
+      row.getAttribute('data-room'),
+      [...row.querySelectorAll('.cards > *')].map((element) => element.tagName.toLowerCase()),
+    ]);
+
+    expect(rows).toEqual([
+      ['bedroom', ['app-television-card', 'app-television-days-card', 'app-treadmill-rule']],
+      ['sanctum', ['app-television-card', 'app-television-days-card']],
+    ]);
+    expect(words((await page()).querySelector('[data-testid="treadmill-lead"]'))).toBe(
+      'Waits for the treadmill to be switched on.',
     );
   });
 

@@ -12,6 +12,8 @@ import { TelevisionDaysCard } from './television-days-card';
 import { MediaRoom } from './media-room';
 import { describeTelevisionError } from './television-labels';
 import { televisionRooms, toTelevisionViews } from './television-views';
+import { TreadmillRule } from './treadmill-rule';
+import { TREADMILL_TELEVISION_ID } from './treadmill-rule-views';
 
 /**
  * The televisions of the house (HAS-536): **a row per room** (`MediaRoom`, its name in a strip on the left - owner, the
@@ -23,8 +25,8 @@ import { televisionRooms, toTelevisionViews } from './television-views';
  * answered - a media-service older than 0.10.0 answers 404 - that card tells it and the rest of the page works. Once
  * there is a list, the cards stay with their last state when a later call fails, each telling the failure.
  *
- * HAS-539 adds here the read of the treadmill and gives the card of the LG the switch of its rule (`<ng-content>` of
- * `TelevisionCard`).
+ * Holds also the read of the treadmill (`GET /media/treadmill` every 15 s, HAS-539) and puts its television rule with
+ * the switch of it - a card of its own, `TreadmillRule` - in the row of the television the rule follows, after its chart.
  */
 @Component({
   selector: 'app-television-cards',
@@ -38,6 +40,7 @@ import { televisionRooms, toTelevisionViews } from './television-views';
     MediaRoom,
     TelevisionCard,
     TelevisionDaysCard,
+    TreadmillRule,
   ],
   template: `
     <ng-container *transloco="let t">
@@ -51,6 +54,9 @@ import { televisionRooms, toTelevisionViews } from './television-views';
             @for (television of room.televisions; track television.id) {
               <app-television-card [television]="television" [televisions]="televisions" />
               <app-television-days-card [television]="television" />
+              @if (television.id === treadmillTelevision) {
+                <app-treadmill-rule [treadmill]="treadmill" />
+              }
             }
           </app-media-room>
         }
@@ -96,6 +102,8 @@ import { televisionRooms, toTelevisionViews } from './television-views';
 })
 export class TelevisionCards {
   protected readonly televisions = inject(MediaApi).watchTelevisions();
+  protected readonly treadmill = inject(MediaApi).watchTreadmill();
+  protected readonly treadmillTelevision = TREADMILL_TELEVISION_ID;
   protected readonly describe = describeTelevisionError;
 
   /** `undefined` before the first answer, and for a 200 without a body: which televisions there are is not known. */

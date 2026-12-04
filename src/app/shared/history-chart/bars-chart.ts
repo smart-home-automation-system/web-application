@@ -140,8 +140,11 @@ export function barsOption(input: BarsInput, colors: ChartColors): EChartsCoreOp
   `,
   styleUrl: './history-chart.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.chart--fill]': 'fill()' },
 })
 export class BarsChart {
+  /** The drawing takes the height its parent gives it, its own height the least (HAS-539: in a `HistoryFrame` with `fill`). */
+  readonly fill = input(false);
   readonly categories = input.required<readonly string[]>();
   readonly series = input.required<readonly BarSeries[]>();
   readonly unit = input.required<string>();
