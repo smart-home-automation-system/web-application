@@ -79,11 +79,26 @@ describe('TreadmillRule', () => {
     expect(words(byId('treadmill-lead'))).toBe('The television was switched on by the treadmill.');
     expect(words(byId('treadmill-since'))).toBe('Treadmill switched on at 09:02');
     expect(words(byId('treadmill-off-at'))).toBe(
-      'The television goes off at 10:06 unless the belt runs again.',
+      'The television goes off at 10:06 unless the belt runs again - and the plug of the treadmill right after it.',
     );
     expect(byId('treadmill-switch')!.querySelector('button')!.getAttribute('aria-checked')).toBe(
       'true',
     );
+  });
+
+  // HAS-585 (media-service >= 0.11.0): the television is off, the plug of the treadmill is next - no off time left
+  it('tells that the plug of the treadmill goes off after its television', async () => {
+    answer(treadmill, {
+      rule: { automation: true, phase: 'switching plug off', since: '2026-12-04T09:02:00' },
+    });
+    await settle();
+
+    expect(byId('treadmill-rule')?.getAttribute('data-phase')).toBe('switchingPlugOff');
+    expect(words(byId('treadmill-lead'))).toBe(
+      'The television is off - the plug of the treadmill goes off in a moment.',
+    );
+    expect(words(byId('treadmill-since'))).toBe('Treadmill switched on at 09:02');
+    expect(byId('treadmill-off-at')).toBeNull();
   });
 
   it('says the rule is switched off, with no times', async () => {

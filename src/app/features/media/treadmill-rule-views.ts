@@ -8,9 +8,20 @@ import { MessageKey } from '../../i18n/messages';
  */
 export const TREADMILL_TELEVISION_ID = 1;
 
-/** Where the rule is, by the words of `RulePhase` of media-service (HAS-538) - `other` for a word this version does not know. */
+/**
+ * Where the rule is, by the words of `RulePhase` of media-service (HAS-538) - `other` for a word this version does
+ * not know. `switchingPlugOff` (HAS-585, media-service >= 0.11.0): the television is off and the plug of the
+ * treadmill goes off with the next pass of the rule.
+ */
 export type TreadmillRuleKind =
-  'idle' | 'waking' | 'switchingInput' | 'following' | 'inputFailed' | 'other' | 'unknown';
+  | 'idle'
+  | 'waking'
+  | 'switchingInput'
+  | 'following'
+  | 'inputFailed'
+  | 'switchingPlugOff'
+  | 'other'
+  | 'unknown';
 
 const KINDS: Readonly<Record<string, TreadmillRuleKind>> = {
   idle: 'idle',
@@ -18,6 +29,7 @@ const KINDS: Readonly<Record<string, TreadmillRuleKind>> = {
   'switching input': 'switchingInput',
   following: 'following',
   'input failed': 'inputFailed',
+  'switching plug off': 'switchingPlugOff',
 };
 
 /** The rule as the card shows it. Missing is never off: `automation` is `undefined` while the answer does not say. */
@@ -34,8 +46,8 @@ export interface TreadmillRuleView {
 
 /**
  * The rule of `GET /media/treadmill` read once: no answer, an answer without `rule` (media-service before 0.9.0) or a
- * rule without its phase is `unknown`; `since` and `offAt` only while a television follows the treadmill, as the
- * service sends them.
+ * rule without its phase is `unknown`; `since` only while the rule is in progress and `offAt` only while a television
+ * follows the treadmill (not once it is off and the plug is next), as the service sends them.
  */
 export function toTreadmillRuleView(status: TreadmillStatus | null | undefined): TreadmillRuleView {
   const rule = status?.rule;
@@ -58,6 +70,7 @@ const LEADS: Readonly<Record<Exclude<TreadmillRuleKind, 'idle' | 'other'>, Messa
   switchingInput: 'treadmill.rule.switchingInput',
   following: 'treadmill.rule.following',
   inputFailed: 'treadmill.rule.inputFailed',
+  switchingPlugOff: 'treadmill.rule.switchingPlugOff',
   unknown: 'treadmill.rule.notKnown',
 };
 

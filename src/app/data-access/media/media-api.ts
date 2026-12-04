@@ -47,9 +47,10 @@ export interface TelevisionDay {
 
 /**
  * The television rule of the treadmill (HAS-538, media-service >= 0.9.0), `rule` of `GET /media/treadmill`: its switch
- * and where it is - `idle`, `waking`, `switching input`, `following`, `input failed` (a word this version does not know
- * is printed as it came). `since` (the switch-on of the plug the rule follows) and `offAt` (when the television goes off
- * unless the belt works before) only while a television follows the treadmill.
+ * and where it is - `idle`, `waking`, `switching input`, `following`, `input failed`, and since media-service 0.11.0
+ * `switching plug off`: the television is off and the plug of the treadmill goes off next (a word this version does not
+ * know is printed as it came). `since` (the switch-on of the plug the rule follows) while the rule is in progress;
+ * `offAt` (when the television goes off unless the belt works before) only while a television follows the treadmill.
  */
 export interface TreadmillRule {
   readonly automation?: boolean;

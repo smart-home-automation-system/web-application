@@ -3051,14 +3051,15 @@ export const pl: Messages = {
       switchingInput: 'Telewizor przełącza się na wejście bieżni.',
       following: 'Telewizor włączyła bieżnia.',
       inputFailed: 'Telewizor włączyła bieżnia, ale nie przełączył się na jej wejście.',
+      switchingPlugOff: 'Telewizor wyłączony – za chwilę wyłączy się wtyczka bieżni.',
       notKnown: 'Stan reguły bieżni nie jest znany.',
       other: 'Reguła bieżni jest w stanie:',
     },
     since: 'Bieżnia włączona o {{ time }}',
-    offAt: 'Telewizor wyłączy się o {{ time }}, jeśli taśma nie ruszy.',
+    offAt: 'Telewizor wyłączy się o {{ time }}, jeśli taśma nie ruszy – a zaraz po nim wtyczka bieżni.',
     switch: 'Telewizor sterowany bieżnią',
     explain:
-      'Włączenie bieżni budzi telewizor na jej wejściu, a gdy taśma stoi dłuższą chwilę, telewizor się wyłącza.',
+      'Włączenie bieżni budzi telewizor na jej wejściu. Gdy taśma stoi dłuższą chwilę, wyłącza się telewizor, a zaraz po nim wtyczka bieżni.',
     saveFailed: 'Nie udało się przełączyć reguły bieżni.',
     noAnswer: 'Przełączenie nie dostało odpowiedzi i mogło zostać wykonane.',
     error: {

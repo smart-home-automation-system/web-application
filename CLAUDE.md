@@ -1115,7 +1115,11 @@ e2e/              # Playwright tests
       card of the LG). `TelevisionCards` holds `GET /media/treadmill` every 15 s and puts the card after the chart of
       the television `TREADMILL_TELEVISION_ID` (1 - a copy of `media.treadmill.television`). It tells why the
       television is on (the phase: idle by its switch, waking, switching input, following, input failed; a phase this
-      version does not know as it came), the switch-on of the plug and when the television goes off, and the switch
+      version does not know as it came), the switch-on of the plug and when the television goes off - **and that the
+      plug of the treadmill goes off right after it** (HAS-585, media-service >= 0.11.0: the off-time line and the
+      explanation say so, and the phase `switching plug off` - the television off, the plug next - has a lead of its
+      own with the switch-on of the plug and no off time; against an older service the phase never comes). **No text
+      names the minutes**: how long the belt may stand is a setting of the service. Then the switch
       `PUT /media/treadmill/automation {"enabled"}` - sent once, read back, never flipped by itself
       (`disableToggleValue`); no rule in the answer (a service before 0.9.0) is "not known" with no switch.
       `INVALID_AUTOMATION` is worded in `TREADMILL_ERROR_TEXTS`, a write without an answer "may have been carried out".
@@ -1127,8 +1131,8 @@ e2e/              # Playwright tests
       hours, 40 days of sessions from a routine (split at midnight for the days); `localStorage['mock-televisions']` =
       `old` (the 404 of a service before 0.10.0, Spring's body without a code) | `unknown` (no state, last answer 12 min
       ago); `no-readings` is the service just started. The treadmill (`localStorage['mock-treadmill']`): following by
-      default (the switch is kept by the mock until a reload), `idle` | `waking` | `input-failed` | `old` (no rule) |
-      `unknown` (no reading of the plug).
+      default (the switch is kept by the mock until a reload), `idle` | `waking` | `input-failed` | `plug-off` (the
+      television off, the plug next) | `old` (no rule) | `unknown` (no reading of the plug).
 - **The gate page** (HAS-454, `features/gate/`, route `/gate` of every member - owner 2026-11-19: a page in the menu
   of everyone right after My room, not a card on My room, whose cards belong to the room; the target of the push of a
   ring; from `gate-service` >= 0.10.0). Three calls in the strip of sources (`GET /gate`, `/gate/garage` every 5 s,

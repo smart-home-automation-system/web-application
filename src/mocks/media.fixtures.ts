@@ -269,12 +269,15 @@ export function televisionDays(
 /**
  * The treadmill of `media-service` (HAS-540) with its television rule (HAS-538), for the card of the LG of HAS-539,
  * invented: the treadmill was switched on as the LG went on (65 min ago), the belt stopped 4 minutes ago, so the rule
- * follows it and the television goes off in 6 minutes. The switch of the rule is kept for the load of the page - on,
- * as the service starts; switched off, the rule ends at once (the service leaves the television as it is).
+ * follows it and the television goes off in a minute (5 minutes without the belt, media-service 0.11.0). The switch
+ * of the rule is kept for the load of the page - on, as the service starts; switched off, the rule ends at once (the
+ * service leaves the television as it is).
  *
  * `localStorage['mock-treadmill']` puts the rule elsewhere: `idle` - the plug off, nothing followed; `waking` - just
  * switched on, the wake on its way; `input-failed` - the television did not take the input; `old` - the answer of a
- * media-service before 0.9.0, without `rule`; `unknown` - the plug not answering (its fields left out; the rule is the stored one).
+ * media-service before 0.9.0, without `rule`; `unknown` - the plug not answering (its fields left out; the rule is the
+ * stored one); `plug-off` - the television was switched off and the plug of the treadmill is next (HAS-585,
+ * media-service >= 0.11.0).
  */
 let treadmillAutomation = true;
 
@@ -284,7 +287,7 @@ export function resetTreadmill(): void {
 }
 
 const TREADMILL_STOPPED_FOR_S = 4 * 60;
-const TREADMILL_OFF_AFTER_S = 10 * 60;
+const TREADMILL_OFF_AFTER_S = 5 * 60;
 
 function treadmillRule(now: Date): Record<string, unknown> {
   const mode = readText('mock-treadmill');
@@ -297,6 +300,13 @@ function treadmillRule(now: Date): Record<string, unknown> {
       phase: 'waking',
       since: houseTime(now, 5),
       offAt: houseTime(now, 5 - TREADMILL_OFF_AFTER_S),
+    };
+  }
+  if (mode === 'plug-off') {
+    return {
+      automation: true,
+      phase: 'switching plug off',
+      since: houseTime(now, LG_ON_FOR_S + 20),
     };
   }
   return {

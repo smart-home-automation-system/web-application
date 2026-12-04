@@ -176,7 +176,9 @@ test('tells why the television is on and switches the rule of the treadmill, rea
   await expect(card.getByTestId('treadmill-lead')).toHaveText(
     'The television was switched on by the treadmill.',
   );
-  await expect(card.getByTestId('treadmill-off-at')).toContainText('unless the belt runs again');
+  await expect(card.getByTestId('treadmill-off-at')).toContainText(
+    'unless the belt runs again - and the plug of the treadmill right after it',
+  );
   const toggle = card.getByRole('switch', { name: 'Television with the treadmill' });
   await expect(toggle).toBeChecked();
 
@@ -190,6 +192,21 @@ test('tells why the television is on and switches the rule of the treadmill, rea
 
   await toggle.click();
   await expect(toggle).toBeChecked();
+});
+
+// HAS-585 (media-service >= 0.11.0): the television is off and the plug of the treadmill goes off next
+test('tells that the plug of the treadmill goes off after its television', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('mock-treadmill', 'plug-off'));
+  await page.goto('/media');
+  const card = page.getByTestId('treadmill-rule');
+
+  await expect(card).toHaveAttribute('data-phase', 'switchingPlugOff');
+  await expect(card.getByTestId('treadmill-lead')).toHaveText(
+    'The television is off - the plug of the treadmill goes off in a moment.',
+  );
+  await expect(card.getByTestId('treadmill-since')).toContainText('Treadmill switched on at');
+  await expect(card.getByTestId('treadmill-off-at')).toHaveCount(0);
+  await expect(card.getByRole('switch', { name: 'Television with the treadmill' })).toBeChecked();
 });
 
 // a media-service before 0.9.0 answers the treadmill without its rule: no switch, never off
