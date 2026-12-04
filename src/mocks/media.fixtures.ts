@@ -149,6 +149,13 @@ function olderService(path: string): MockReply {
   return { status: 404, body: { path, status: 404, error: 'Not Found' } };
 }
 
+/** The state the mock gives a television: the LG on HDMI 2, the Samsung off. */
+function stateOf(id: number, now: Date): Record<string, string> {
+  return id === 1
+    ? { state: 'on', since: houseTime(now, LG_ON_FOR_S), input: 'HDMI_2' }
+    : { state: 'off', since: houseTime(now, SAMSUNG_OFF_FOR_S) };
+}
+
 /** `GET /home/media/televisions`. */
 export function televisions(fresh: boolean, now = new Date()): MockReply {
   if (trouble() === 'old') {
@@ -164,12 +171,7 @@ export function televisions(fresh: boolean, now = new Date()): MockReply {
       (sum, session) => sum + overlap(session, midnight, nowWall, nowWall),
       0,
     );
-    const known =
-      trouble() === 'unknown'
-        ? {}
-        : television.id === 1
-          ? { state: 'on', since: houseTime(now, LG_ON_FOR_S), input: 'HDMI_2' }
-          : { state: 'off', since: houseTime(now, SAMSUNG_OFF_FOR_S) };
+    const known = trouble() === 'unknown' ? {} : stateOf(television.id, now);
     const checkedAt = houseTime(now, trouble() === 'unknown' ? 12 * 60 + 5 : 14);
     return { ...television, ...known, checkedAt, todaySeconds: Math.round(today / 1_000) };
   });

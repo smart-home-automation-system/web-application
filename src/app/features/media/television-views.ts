@@ -182,11 +182,10 @@ export type Translate = (
 /** The vendor of a television in words - "LG"; one this version does not know as it came. */
 export function vendorWord(view: TelevisionView, translate: Translate): string {
   const vendor = view.vendor;
-  return vendor === undefined
-    ? '?'
-    : vendor.key === undefined
-      ? vendor.literal
-      : translate(vendor.key);
+  if (vendor === undefined) {
+    return '?';
+  }
+  return vendor.key === undefined ? vendor.literal : translate(vendor.key);
 }
 
 /**

@@ -50,18 +50,20 @@ test('tells the state of each television, its input, today and its sessions', as
 // the sessions of both cards start at one height whatever a card says (owner, the preview of HAS-536)
 test('keeps the sessions of the two televisions level', async ({ page }) => {
   await page.goto('/media');
-  const titles = page.locator('.sessions__title');
-  await expect(titles).toHaveCount(2);
+  await expect(page.locator('.sessions__title')).toHaveCount(2);
+  // the charts load their library later and grow their rows: measured once they are drawn, in one step
+  for (const chart of await page.getByTestId('television-days').all()) {
+    await expect(chart.locator('svg').first()).toBeVisible();
+  }
 
-  const [lg, samsung] = await Promise.all([
-    titles.nth(0).boundingBox(),
-    titles.nth(1).boundingBox(),
-  ]);
-  expect(
-    Math.round(lg!.y - (await page.locator('[data-television="1"]').first().boundingBox())!.y),
-  ).toBe(
-    Math.round(samsung!.y - (await page.locator('[data-television="2"]').first().boundingBox())!.y),
+  const offsets = await page.evaluate(() =>
+    [1, 2].map((id) => {
+      const card = document.querySelector(`[data-testid="television"][data-television="${id}"]`)!;
+      const title = card.querySelector('.sessions__title')!;
+      return Math.round(title.getBoundingClientRect().top - card.getBoundingClientRect().top);
+    }),
   );
+  expect(offsets[0]).toBe(offsets[1]);
 });
 
 test('asks for the sessions of another period', async ({ page }) => {
