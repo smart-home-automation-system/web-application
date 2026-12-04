@@ -29,7 +29,7 @@ import { pushConfig, removePushSubscription, storePushSubscription } from './pus
 import { addRequest, markRequestDone, memberRequests, removeRequest } from './requests.fixtures';
 import { blindsByRoom, moveBlind, moveBlindTo, moveRoom, pauseBlind } from './blinds.fixtures';
 import { calendarDays } from './calendar.fixtures';
-import { unlockAmplifier } from './media.fixtures';
+import { televisionDays, televisionSessions, televisions, unlockAmplifier } from './media.fixtures';
 import { BOILER_STATUS_BEFORE_FIRST_LOOK, boilerStatus } from './boiler.fixtures';
 import {
   addDevice as addRegisteredDevice,
@@ -625,6 +625,22 @@ export const MOCK_HANDLERS: readonly MockHandler[] = [
     method: 'POST',
     path: '/home/media/amplifier/unlock',
     reply: (request) => unlockAmplifier(request.params.get('source'), request.params.get('member')),
+  },
+  // HAS-536: the televisions of media-service - their state, their sessions and their days
+  {
+    method: 'GET',
+    path: '/home/media/televisions',
+    reply: (_request, fresh) => televisions(fresh),
+  },
+  {
+    method: 'GET',
+    path: /^\/home\/media\/televisions\/(\d+)\/sessions$/,
+    reply: (request, fresh, [id]) => televisionSessions(id, from(request), to(request), fresh),
+  },
+  {
+    method: 'GET',
+    path: /^\/home\/media\/televisions\/(\d+)\/days$/,
+    reply: (request, fresh, [id]) => televisionDays(id, from(request), to(request), fresh),
   },
   // HAS-469: the fire detectors of safety-service - the detectors, the monitor, the alarms, the switches, the commands
   {

@@ -350,7 +350,11 @@ dashboards:
     switch of the heating). "Unlock the amplifier" asks first, then sends the unlock
     once with the member of the profile; what it came to is the answer of that call - the amplifier has no state to
     read, so nothing is shown of it otherwise. Needs `media-service` 0.3.0 (which checks no role or permission) and
-    the gateway 0.14.0 or later.
+    the gateway 0.14.0 or later. **The televisions** (HAS-536, the administrator alone): a row per room - its name
+    written upwards in a narrow card on the left, the amplifier in the row of the cinema - with a card per television
+    (on / off / not known and since when, the time on today, the input, the last answer, the sessions of 7 or 30 days,
+    five at a time) and a card of its hours per day beside it. Needs `media-service` 0.10.0; against an older one the
+    one card "Televisions" shows the 404 and the amplifier works.
 - **The fire alarm** (HAS-469): above every page, for every member with a profile, a red strip for each detector in
   alarm - the room and the detector, "muted" once it is - with no close: it goes when the service no longer reports
   the alarm. The administrator alone gets **Mute** on it, after a question, and a strip for a base station of the

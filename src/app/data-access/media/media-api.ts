@@ -2,11 +2,76 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
 import { ApiClient } from '../../core/api/api-client';
+import { PollingResource, pollingResource } from '../../core/api/polling-resource';
+import { QueryResource, queryResource } from '../../core/api/query-resource';
+import { HistoryRange } from '../../core/time/history-range';
+
+/**
+ * A television as `GET /media/televisions` gives it (HAS-535, media-service >= 0.10.0). The service leaves `state`,
+ * `since` and `input` out before its first reading and while its latest reading is older than 5 minutes - **never
+ * off**; `checkedAt` is the latest reading that answered, left out before the first. `input` only while on, the LG
+ * only (`HDMI_2` or the id of an application). Times are local date-times of the house.
+ */
+export interface Television {
+  readonly id: number;
+  /** `lg` or `samsung` - the name of the card; a word this version does not know is printed as it came. */
+  readonly vendor?: string;
+  /** `bedroom` or `sanctum` - a room of the registry. */
+  readonly room?: string;
+  /** `on` or `off`; left out while it is not known. */
+  readonly state?: string;
+  /** While on the start of the session, while off the reading that saw the change. */
+  readonly since?: string;
+  readonly checkedAt?: string;
+  readonly input?: string;
+  /** The time it has been on since the midnight of the house. */
+  readonly todaySeconds?: number;
+}
+
+/** A session of a television with time in the period asked for: on from `startedAt` to `endedAt`. */
+export interface TelevisionSession {
+  readonly id: number;
+  readonly startedAt?: string;
+  /** Left out while the session lasts. */
+  readonly endedAt?: string;
+  /** The whole session, also the part outside the period; while it lasts, up to its latest reading. */
+  readonly seconds?: number;
+}
+
+/** A day of the house in a period: how many sessions had time in it and how long it was on - split at midnight. */
+export interface TelevisionDay {
+  readonly date?: string;
+  readonly sessions?: number;
+  readonly seconds?: number;
+}
+
+/** The dates of the house a period is asked for, both included. */
+export interface UsageDays {
+  readonly from: string;
+  readonly to: string;
+}
+
+/** The state of the televisions: media-service reads them every 30 s. */
+const POLL_TELEVISIONS_EVERY_MS = 30_000;
+
+/** Their days and sessions: a minute is enough for a history whose today grows by the reading. */
+const POLL_USAGE_EVERY_MS = 60_000;
+
+const DAY_MS = 24 * 60 * 60 * 1_000;
+
+/**
+ * The days a range of a history covers, as media-service asks for them: dates of the house, both included. A history
+ * range ends at the midnight after its last day (not included), so `to` is the day before it.
+ */
+export function usageDays(range: HistoryRange): UsageDays {
+  const end = Date.parse(`${range.to.slice(0, 10)}T00:00:00Z`) - DAY_MS;
+  return { from: range.from.slice(0, 10), to: new Date(end).toISOString().slice(0, 10) };
+}
 
 /**
  * The audio and video equipment of `media-service` (epic HAS-508, the service >= 0.2.0 behind the gateway >= 0.14.0):
- * today the unlock of the amplifier that hangs after every loss of the grid. Nothing here is read - the amplifier has
- * no state the service could ask for (HAS-515), so there is no `watch` and nothing to read back.
+ * the unlock of the amplifier that hangs after every loss of the grid, and since HAS-536 the usage of the televisions
+ * (media-service >= 0.10.0). The amplifier has no state the service could ask for (HAS-515), so it has no `watch`.
  */
 @Injectable({ providedIn: 'root' })
 export class MediaApi {
@@ -21,5 +86,54 @@ export class MediaApi {
     return this.api
       .post<unknown>('/media/amplifier/unlock', undefined, { source: 'dashboard', member })
       .pipe(map(() => undefined));
+  }
+
+  /**
+   * `GET /media/televisions` every 30 s: every television with its state and its time today, in the order of the
+   * configuration of the service. One call for every card: the page holds it and gives each card its television.
+   */
+  watchTelevisions(): PollingResource<readonly Television[] | null> {
+    return pollingResource(() => this.api.get<readonly Television[] | null>('/media/televisions'), {
+      intervalMs: POLL_TELEVISIONS_EVERY_MS,
+    });
+  }
+
+  /**
+   * `GET /media/televisions/{id}/sessions` for the days of the range `range()` gives - asked again when it changes.
+   * `id` is read when the call is made (an input of the card, set after its fields). 404 `UNKNOWN_TELEVISION`, 400
+   * `INVALID_PERIOD` (more than 92 days).
+   */
+  watchTelevisionSessions(
+    id: () => number,
+    range: () => HistoryRange,
+  ): QueryResource<HistoryRange, readonly TelevisionSession[] | null> {
+    return queryResource(range, (asked) => this.sessionsOf(id(), usageDays(asked)), {
+      intervalMs: POLL_USAGE_EVERY_MS,
+    });
+  }
+
+  /**
+   * `GET /media/televisions/{id}/days` for the days of the range `range()` gives - every day, a session split at
+   * midnight; asked again when the range changes. `id` is read when the call is made.
+   */
+  watchTelevisionDays(
+    id: () => number,
+    range: () => HistoryRange,
+  ): QueryResource<HistoryRange, readonly TelevisionDay[] | null> {
+    return queryResource(range, (asked) => this.daysOf(id(), usageDays(asked)), {
+      intervalMs: POLL_USAGE_EVERY_MS,
+    });
+  }
+
+  private sessionsOf(id: number, days: UsageDays): Observable<readonly TelevisionSession[] | null> {
+    return this.api.get<readonly TelevisionSession[] | null>(`/media/televisions/${id}/sessions`, {
+      ...days,
+    });
+  }
+
+  private daysOf(id: number, days: UsageDays): Observable<readonly TelevisionDay[] | null> {
+    return this.api.get<readonly TelevisionDay[] | null>(`/media/televisions/${id}/days`, {
+      ...days,
+    });
   }
 }

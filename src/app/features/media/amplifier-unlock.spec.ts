@@ -69,7 +69,7 @@ describe('AmplifierUnlock', () => {
   }
 
   it('says what the unlock is for and offers it', async () => {
-    expect(words((await card()).querySelector('mat-card-title'))).toBe('Amplifier');
+    expect(words((await card()).querySelector('mat-card-title'))).toBe('Harman Kardon amplifier');
     expect(words(await card())).toContain('After a power cut the amplifier hangs');
     expect(words(await button())).toContain('Unlock the amplifier');
     // nothing is read: the amplifier has no state

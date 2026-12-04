@@ -713,6 +713,18 @@ for (const language of ['en', 'pl'] as const) {
         });
       });
 
+      // the media page of the administrator (HAS-536): a row per room - the LG on, the Samsung off, the amplifier
+      test('media', async ({ page }, testInfo) => {
+        await page.goto('/media');
+        await expect(page.getByTestId('session').first()).toBeVisible();
+        await expect(page.getByTestId('television-total')).toHaveCount(2);
+        await expect(page.getByTestId('amplifier')).toBeVisible();
+        await page.screenshot({
+          path: shot(testInfo.project.name, scheme, language, 'media'),
+          fullPage: true,
+        });
+      });
+
       // the gate tile of the overview (HAS-454)
       test('overview, the gate tile', async ({ page }, testInfo) => {
         await page.goto('/overview');

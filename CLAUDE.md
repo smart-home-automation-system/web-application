@@ -1086,6 +1086,36 @@ e2e/              # Playwright tests
   - Mock (`media.fixtures.ts`): Celina holds `amplifier_unlock`, Aurelia reaches the page by her role; the service's
     checks of the source and the member; `localStorage['mock-amplifier']` = `off` | `refused` | `slow` | `busy` answers 503 / 502 / 504 /
     409 with its code.
+  - **The televisions** (HAS-536, epic HAS-531; `media-service` >= 0.10.0, HAS-535; `MediaApi.watchTelevisions` /
+    `watchTelevisionSessions` / `watchTelevisionDays`): **the administrator's alone** (owner, the preview) - the page
+    renders `TelevisionCards` under `administrator()`, so a member with `amplifier_unlock` never even asks for them.
+    What the owner set on the preview, each easy to undo by accident:
+    - **A row is a room** (`MediaRoom`): a narrow card on the left with the room written upwards (`writing-mode`,
+      the identifier of the registry as everywhere), the cards of the room beside it - no heading over a row. **The
+      amplifier is the row `cinema`** (media-service names no room of it; the page sets it).
+    - **No room in a card**: "LG television" / "Telewizor LG", its chart "LG television chart" / "Wykres telewizora LG"
+      - televisions, never monitors; the amplifier is "Harman Kardon amplifier" / "Wzmacniacz Harman Kardon".
+    - **The chart is a card of its own** (`TelevisionDaysCard`) beside the card of its television (`TelevisionCard`).
+    - **The sessions of both cards start at one height**: the card always has three lines of facts - on today, the
+      input (on: the input or "not known"; off or not known: "-") and the last answer - whatever it says (e2e pins it).
+    - **One call, a card per television - an exception to "one resource, one card" the owner accepted with the look**:
+      `GET /media/televisions` every 30 s is held by `TelevisionCards` and given to every card, each telling its
+      freshness and its failure (the rule of the two hot-water cards: a card has to be true read by itself). Until the
+      first answer one card "Televisions" with a progress bar; a failure before any answer (the 404 of a service older
+      than 0.10.0) is told there and the amplifier works.
+    - **Missing is never off** (`television-views.ts`): a state left out is "not known" with no since; the input only
+      while on (`HDMI_2` is "HDMI 2", an application id as it came); a vendor this version does not know as it came; a
+      day the service does not list is no bar, a missing list of sessions "not known", not "none".
+    - **The sessions**: a `queryResource` per card, 7 or 30 days (`TELEVISION_PRESETS`, shared with the chart), asked
+      as dates of the house both included (`usageDays`: a history range ends at the midnight after its last day); the
+      newest five, five more with every "Show more", the one going on "still on". The codes `UNKNOWN_TELEVISION` and
+      `INVALID_PERIOD` are worded in `TELEVISION_ERROR_TEXTS` (its spec lists them).
+    - **HAS-539 hooks in through `<ng-content>` of `TelevisionCard`** (between the facts and the sessions): the switch of
+      the treadmill rule on the card of the LG, given by `TelevisionCards`, which would hold the read of the treadmill.
+    - Mock (`media.fixtures.ts`): the LG of the bedroom on for 65 min on HDMI 2, the Samsung of sanctum off for two
+      hours, 40 days of sessions from a routine (split at midnight for the days); `localStorage['mock-televisions']` =
+      `old` (the 404 of a service before 0.10.0, Spring's body without a code) | `unknown` (no state, last answer 12 min
+      ago); `no-readings` is the service just started.
 - **The gate page** (HAS-454, `features/gate/`, route `/gate` of every member - owner 2026-11-19: a page in the menu
   of everyone right after My room, not a card on My room, whose cards belong to the room; the target of the push of a
   ring; from `gate-service` >= 0.10.0). Three calls in the strip of sources (`GET /gate`, `/gate/garage` every 5 s,

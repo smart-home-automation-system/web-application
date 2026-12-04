@@ -1,0 +1,135 @@
+<ng-container *transloco="let t">
+  @let view = television();
+  <mat-card
+    appearance="outlined"
+    class="television card--domain"
+    data-testid="television"
+    [attr.data-television]="view.id"
+  >
+    <mat-card-header>
+      <div mat-card-avatar class="domain-badge"><mat-icon>tv</mat-icon></div>
+      <mat-card-title data-testid="television-title">
+        {{ name() }}
+      </mat-card-title>
+      <mat-card-subtitle>
+        <app-data-freshness
+          [lastUpdated]="televisions().lastUpdated()"
+          [stale]="televisions().stale()"
+        />
+      </mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content class="television__content">
+      <!-- the state in words and by its icon, never by the colour alone; not known is never off -->
+      <div class="state" data-testid="television-state" [attr.data-state]="view.state">
+        <mat-icon class="state__icon" aria-hidden="true">{{ stateIcon() }}</mat-icon>
+        <span class="state__word">{{ t(stateKey()) }}</span>
+        @if (view.since; as since) {
+          <span class="state__since" data-testid="television-since">{{
+            t('television.since', { time: since | houseDateTime: sinceFormat() })
+          }}</span>
+        }
+      </div>
+
+      <!-- the same three lines on every television, so the sessions of the cards start at one height (owner, the
+           preview of HAS-536); "last answered" says why a state is not known -->
+      <dl class="facts">
+        <div>
+          <dt>{{ t('television.today') }}</dt>
+          <dd data-testid="television-today">
+            @if (view.todaySeconds !== undefined) {
+              {{ durationText(view.todaySeconds) | displayText }}
+            } @else {
+              {{ t('television.unknown') }}
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>{{ t('television.input') }}</dt>
+          <dd data-testid="television-input">
+            @if (view.input; as input) {
+              {{ input | displayText }}
+            } @else if (view.state === 'on') {
+              {{ t('television.unknown') }}
+            } @else {
+              {{ t('television.inputNone') }}
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>{{ t('television.checkedAt') }}</dt>
+          <dd data-testid="television-checked">
+            @if (view.checkedAt; as checked) {
+              {{ checked | houseAge }}
+            } @else {
+              {{ t('television.neverChecked') }}
+            }
+          </dd>
+        </div>
+      </dl>
+      <app-api-error-strip [error]="televisions().error()" [describeWith]="describe" />
+
+      <!-- what a later task adds to a television (HAS-539: the rule of the treadmill on the LG) -->
+      <ng-content />
+
+      <h3 class="sessions__title">{{ t('television.sessions.title') }}</h3>
+      <app-history-frame
+        class="television__history"
+        [(preset)]="period.preset"
+        [presets]="presets"
+        [waiting]="shown.waiting()"
+        [empty]="shown.answer() === undefined"
+        [error]="sessionsResource.error()"
+        [describeWith]="describe"
+        [lastUpdated]="sessionsResource.lastUpdated()"
+        [stale]="sessionsResource.stale()"
+      >
+        <ng-template>
+          <div class="history-box">
+            @let rows = sessions();
+            @if (rows === undefined) {
+              <p class="note" data-testid="sessions-unknown">
+                {{ t('television.sessions.notKnown') }}
+              </p>
+            } @else if (rows.length === 0) {
+              <p class="note" data-testid="sessions-none">{{ t('television.sessions.none') }}</p>
+            } @else {
+              <ol class="history" [attr.aria-label]="t('television.sessions.caption')">
+                @for (row of visible(); track row.startedAt) {
+                  <li class="history__item" data-testid="session">
+                    <span class="history__time">
+                      {{ row.startedAt | houseDateTime: start }} –
+                      @if (row.endedAt; as ended) {
+                        {{ ended | houseDateTime: endFormat(row) }}
+                      } @else {
+                        <span class="history__ongoing">{{ t('television.sessions.ongoing') }}</span>
+                      }
+                    </span>
+                    <span class="history__state">
+                      @if (row.seconds !== undefined) {
+                        {{ durationText(row.seconds) | displayText }}
+                      } @else {
+                        {{ t('television.unknown') }}
+                      }
+                    </span>
+                  </li>
+                }
+              </ol>
+              <!-- the newest five, five more with every press; the row is always there, so the card keeps its height -->
+              <div class="history__more">
+                @if (rows.length > visible().length) {
+                  <span class="note">{{
+                    t('television.sessions.shown', { shown: visible().length, total: rows.length })
+                  }}</span>
+                  <button mat-button type="button" data-testid="sessions-more" (click)="showMore()">
+                    {{ t('television.sessions.more') }}
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        </ng-template>
+      </app-history-frame>
+    </mat-card-content>
+  </mat-card>
+</ng-container>

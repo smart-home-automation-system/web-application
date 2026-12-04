@@ -3,9 +3,11 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { WritableSignal, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { fakeQueryResource, fakeResource } from '../../../testing/fake-resource';
 import { provideI18nTesting } from '../../../testing/i18n';
 import { Profile } from '../../core/profile/profile';
 import { ProfileStore } from '../../core/profile/profile-store';
+import { MediaApi } from '../../data-access/media/media-api';
 import { MediaPage } from './media-page';
 
 const granted: Profile = {
@@ -20,16 +22,30 @@ const granted: Profile = {
 describe('MediaPage', () => {
   let profile: WritableSignal<Profile | undefined>;
   let fixture: ComponentFixture<MediaPage> | undefined;
+  /** How many times the televisions were asked for: they are, once rendered. */
+  let watched: number;
 
   beforeEach(() => {
     profile = signal<Profile | undefined>(granted);
     fixture = undefined;
+    watched = 0;
     TestBed.configureTestingModule({
       providers: [
         provideI18nTesting(),
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: ProfileStore, useValue: { profile, members: signal(undefined) } },
+        {
+          provide: MediaApi,
+          useValue: {
+            watchTelevisions: () => {
+              watched++;
+              return fakeResource();
+            },
+            watchTelevisionSessions: () => fakeQueryResource(),
+            watchTelevisionDays: () => fakeQueryResource(),
+          },
+        },
       ],
     });
   });
@@ -73,5 +89,26 @@ describe('MediaPage', () => {
     profile.set(without);
 
     expect(await card()).toBeNull();
+  });
+
+  // HAS-536 (owner, the preview): the televisions are the administrator's - a row per room, the amplifier in cinema
+  it('shows the televisions to the administrator, above the amplifier in the row of the cinema', async () => {
+    profile.set({ name: 'Aurelia', role: 'admin', rooms: ['office'] });
+    const shown = await page();
+
+    expect(shown.querySelector('app-television-cards')).toBeTruthy();
+    expect(watched).toBe(1);
+    const cinema = shown.querySelector('app-media-room[data-room="cinema"]');
+    expect(cinema?.querySelector('[data-testid="amplifier"]')).toBeTruthy();
+    expect(cinema?.querySelector('.strip__name')?.textContent?.trim()).toBe('cinema');
+  });
+
+  // a member granted amplifier_unlock sees the unlock alone - the televisions are not even asked for
+  it('neither shows nor asks for the televisions for a resident with the permission', async () => {
+    const shown = await page();
+
+    expect(shown.querySelector('app-television-cards')).toBeNull();
+    expect(shown.querySelector('[data-testid="televisions"]')).toBeNull();
+    expect(watched).toBe(0);
   });
 });
