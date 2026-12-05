@@ -53,4 +53,26 @@ describe('the bars of a chart', () => {
     ]);
     expect(tooltip).toBe('2 Nov<br>&lt;b&gt;Returned&lt;/b&gt;: <strong>0.0 kWh</strong>');
   });
+
+  // HAS-541: a line of our own under the bars of a category - the energy of a day of the treadmill - escaped too
+  it('puts the note of a category under its bars, none where it has none', () => {
+    const option = barsOption(
+      {
+        categories: ['1 Nov', '2 Nov'],
+        series: [{ key: 'treadmill', name: 'Treadmill', color: 2, values: [42, 0] }],
+        unit: 'min',
+        decimals: 0,
+        locale: 'en-GB',
+        notes: ['Energy: <285> Wh', undefined],
+      },
+      COLORS,
+    ) as unknown as Drawn;
+
+    expect(option.tooltip.formatter([{ seriesIndex: 0, dataIndex: 0, marker: '' }])).toBe(
+      '1 Nov<br>Treadmill: <strong>42 min</strong><br>Energy: &lt;285&gt; Wh',
+    );
+    expect(option.tooltip.formatter([{ seriesIndex: 0, dataIndex: 1, marker: '' }])).toBe(
+      '2 Nov<br>Treadmill: <strong>0 min</strong>',
+    );
+  });
 });

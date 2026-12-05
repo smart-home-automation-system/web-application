@@ -360,6 +360,11 @@ dashboards:
     read back. Needs `media-service` 0.9.0; an older one answers without the rule, shown as not known with no switch.
     Since HAS-585 the card also tells that the plug of the treadmill goes off right after its television, and words the
     moment between the two (`media-service` 0.11.0; an older one never sends that phase).
+    **The use of the treadmill** (HAS-541, the administrator alone): two more cards in the row of the LG, before the
+    rule card, which stands last - whether the belt runs now (running / belt stopped / plug off / not known, never off)
+    and since when, the time today, the draw of its plug and its last reading, its sessions of 7 or 30 days five at a
+    time with their length and energy, and a chart of its minutes per day with the energy of a day in the tooltip and
+    the totals of the period. Needs `media-service` 0.8.0; against an older one the two cards show the 404.
 - **The fire alarm** (HAS-469): above every page, for every member with a profile, a red strip for each detector in
   alarm - the room and the detector, "muted" once it is - with no close: it goes when the service no longer reports
   the alarm. The administrator alone gets **Mute** on it, after a question, and a strip for a base station of the
@@ -702,6 +707,8 @@ Endpoints used today:
 | `POST` | `/home/media/amplifier/unlock?source=dashboard&member=` | Unlocks the amplifier, after a question, the member of the profile with it (the media page - the administrator, or a member with `amplifier_unlock`); sent once, **its answer is the outcome** - 202 the amplifier took the file - since the amplifier has no state to read back. The six codes of `AmplifierError` worded. Needs `media-service` 0.3.0 and the gateway 0.14.0 or later |
 | `GET` | `/home/media/treadmill` | The plug of the treadmill and its television rule with the switch (the treadmill card of the media page, the administrator alone), polled every 15 s; an answer without `rule` is not known, never off. Needs `media-service` 0.9.0 |
 | `PUT` | `/home/media/treadmill/automation` | The switch of the television rule of the treadmill, `{"enabled": bool}`, sent once with no question and read back; its answer is not used. `INVALID_AUTOMATION` worded. Needs `media-service` 0.9.0 |
+| `GET` | `/home/media/treadmill/sessions?from=&to=` | The sessions of the treadmill of 7 or 30 days with their length and energy, the newest first (the use of the treadmill on the media page, the administrator alone), asked when the period changes, then every minute; an energy left out is shown as unknown. Needs `media-service` 0.8.0 |
+| `GET` | `/home/media/treadmill/days?from=&to=` | The minutes, sessions and energy of the treadmill per day of 7 or 30 days (its chart on the media page), asked when the period changes, then every minute; a day not listed is no bar, never 0. Needs `media-service` 0.8.0 |
 | `POST` | `/home/safety/{id}/mute?source=dashboard`, `/home/safety/{id}/self-test?source=dashboard` | Mutes a detector or starts its self test, after a question (the safety page; the mute also on the banner for the administrator and on my room); the detectors are read back at once and 2.5 s later, the answer is not used. `NOT_FOUND_DETECTOR`, `COMMAND_TOO_SOON` worded. Needs `safety-service` 0.4.0 or later |
 | `GET` | `/home/safety/status` | The technical monitor - the bases (reachable, last heard, signal, silent) and the open alerts (the safety page, the banner of the administrator), polled every 30 s for the administrator alone. Needs `safety-service` 0.3.0 or later |
 | `GET` | `/home/safety/alarms?from=&to=` | The alarm episodes of 7 or 30 days, the newest first (safety), asked when the period changes, then every minute; `INVALID_RANGE` worded. Needs `safety-service` 0.2.0 or later |

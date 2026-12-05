@@ -1,0 +1,19 @@
+// The use of the treadmill (HAS-541): the look of the card of a television (television-card.scss, loaded before this
+// file) - the state, the three lines of facts, the sessions - with a column more in the list, the energy of a session.
+.history {
+  grid-template-columns: minmax(0, 1fr) max-content max-content;
+}
+
+.history__energy {
+  color: var(--mat-sys-on-surface-variant);
+  white-space: nowrap;
+  text-align: end;
+}
+
+// working: the word and the icon in the colour of the domain, as a television that is on
+.state[data-state='working'] {
+  .state__icon,
+  .state__word {
+    color: var(--app-domain);
+  }
+}

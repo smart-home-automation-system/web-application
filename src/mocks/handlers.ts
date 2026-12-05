@@ -35,6 +35,8 @@ import {
   televisionSessions,
   televisions,
   treadmill,
+  treadmillDays,
+  treadmillSessions,
   unlockAmplifier,
 } from './media.fixtures';
 import { BOILER_STATUS_BEFORE_FIRST_LOOK, boilerStatus } from './boiler.fixtures';
@@ -654,6 +656,17 @@ export const MOCK_HANDLERS: readonly MockHandler[] = [
     method: 'GET',
     path: '/home/media/treadmill',
     reply: (_request, fresh) => treadmill(fresh),
+  },
+  // HAS-541: the use of the treadmill - its sessions and its days
+  {
+    method: 'GET',
+    path: '/home/media/treadmill/sessions',
+    reply: (request, fresh) => treadmillSessions(from(request), to(request), fresh),
+  },
+  {
+    method: 'GET',
+    path: '/home/media/treadmill/days',
+    reply: (request, fresh) => treadmillDays(from(request), to(request), fresh),
   },
   {
     method: 'PUT',
