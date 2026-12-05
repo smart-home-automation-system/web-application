@@ -50,7 +50,8 @@ test('tells the state of each television, its input, today and its sessions', as
 // the sessions of both cards start at one height whatever a card says (owner, the preview of HAS-536)
 test('keeps the sessions of the two televisions level', async ({ page }) => {
   await page.goto('/media');
-  await expect(page.locator('.sessions__title')).toHaveCount(2);
+  // the cards of the televisions only - the use of the treadmill has its sessions too (HAS-541)
+  await expect(page.locator('[data-testid="television"] .sessions__title')).toHaveCount(2);
   // the charts load their library later and grow their rows: measured once they are drawn, in one step
   for (const chart of await page.getByTestId('television-days').all()) {
     await expect(chart.locator('svg').first()).toBeVisible();
@@ -124,16 +125,17 @@ test('names the televisions in Polish', async ({ page }) => {
   );
 });
 
-// HAS-539, owner on the preview: the television rule of the treadmill is a card of its own beside the LG and its chart,
-// the chart drawn down to the bottom of its card, the columns of every room the same
-test('puts the card of the treadmill beside the LG and its chart, all of one height', async ({
+// HAS-539 / HAS-541, owner on the preview: every card of the bedroom in one row of one height on a wide screen - the
+// LG, its chart, the use of the treadmill, its chart and the rule of the treadmill last - the charts drawn down to the
+// bottom of their cards, and the cards of the other rooms in the middle of their rows
+test('puts every card of the bedroom in one row, the rule last, the other rooms centred', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto('/media');
   const bedroom = page.locator('app-media-room[data-room="bedroom"]');
   await expect(bedroom.getByTestId('treadmill-rule')).toBeVisible();
-  for (const chart of await page.getByTestId('television-days').all()) {
+  for (const chart of await page.locator('[data-testid$="-days"]').all()) {
     await expect(chart.locator('svg').first()).toBeVisible();
   }
 
@@ -142,29 +144,40 @@ test('puts the card of the treadmill beside the LG and its chart, all of one hei
       const rect = document.querySelector(selector)!.getBoundingClientRect();
       return {
         left: Math.round(rect.left),
+        right: Math.round(rect.right),
         top: Math.round(rect.top),
         bottom: Math.round(rect.bottom),
       };
     };
     return {
-      lg: box('[data-testid="television"][data-television="1"]'),
+      bedroom: [
+        '[data-testid="television"][data-television="1"]',
+        '[data-testid="television-days"][data-television="1"]',
+        '[data-testid="treadmill-usage"]',
+        '[data-testid="treadmill-days"]',
+        '[data-testid="treadmill-rule"]',
+      ].map(box),
       chart: box('[data-testid="television-days"][data-television="1"]'),
       total: box(
         '[data-testid="television-days"][data-television="1"] [data-testid="television-total"]',
       ),
-      treadmill: box('[data-testid="treadmill-rule"]'),
+      bedroomRow: box('app-media-room[data-room="bedroom"] .cards'),
       samsung: box('[data-testid="television"][data-television="2"]'),
       samsungChart: box('[data-testid="television-days"][data-television="2"]'),
+      sanctumRow: box('app-media-room[data-room="sanctum"] .cards'),
     };
   });
-  expect(boxes.treadmill.top).toBe(boxes.lg.top);
-  expect(boxes.treadmill.bottom).toBe(boxes.lg.bottom);
-  expect(boxes.treadmill.left).toBeGreaterThan(boxes.chart.left);
+  const [lg, ...others] = boxes.bedroom;
+  for (const [index, card] of others.entries()) {
+    expect(card.top).toBe(lg.top);
+    expect(card.bottom).toBe(lg.bottom);
+    expect(card.left).toBeGreaterThan(boxes.bedroom[index].left);
+  }
   // the chart down to the bottom of its card: no more than the padding of the card under its total
   expect(boxes.chart.bottom - boxes.total.bottom).toBeLessThan(40);
-  // the rooms share their columns
-  expect(boxes.samsung.left).toBe(boxes.lg.left);
-  expect(boxes.samsungChart.left).toBe(boxes.chart.left);
+  // the two cards of sanctum in the middle of their row
+  const middle = (boxes.sanctumRow.left + boxes.sanctumRow.right) / 2;
+  expect(Math.abs((boxes.samsung.left + boxes.samsungChart.right) / 2 - middle)).toBeLessThan(2);
 });
 
 test('tells why the television is on and switches the rule of the treadmill, read back', async ({
@@ -232,4 +245,55 @@ test('words the treadmill in Polish', async ({ page }) => {
     'Telewizor włączyła bieżnia, ale nie przełączył się na jej wejście.',
   );
   await expect(card.getByRole('switch', { name: 'Telewizor sterowany bieżnią' })).toBeChecked();
+});
+
+// HAS-541: the use of the treadmill - whether it works now, today, its sessions with their energy and its chart
+test('tells the use of the treadmill: now, today, its sessions and the totals of its chart', async ({
+  page,
+}) => {
+  await page.goto('/media');
+  const usage = page.getByTestId('treadmill-usage');
+
+  await expect(usage.getByTestId('treadmill-state')).toHaveAttribute('data-state', 'standing');
+  // a pattern, not the 61 min of the mock: after house midnight only a part of its run is today's
+  await expect(usage.getByTestId('treadmill-today')).toHaveText(/\d+ min/);
+  await expect(usage.getByTestId('treadmill-power')).toHaveText('3.1 W');
+  await expect(usage.getByTestId('treadmill-session')).toHaveCount(5);
+  await expect(usage.getByTestId('treadmill-session').first()).toContainText('Wh');
+  await usage.getByTestId('treadmill-sessions-more').click();
+  await expect.poll(() => usage.getByTestId('treadmill-session').count()).toBeGreaterThan(5);
+
+  const chart = page.getByTestId('treadmill-days');
+  await expect(chart.locator('svg').first()).toBeVisible();
+  await expect(chart.getByTestId('treadmill-total-energy')).toContainText('kWh');
+  await expect(chart.getByTestId('treadmill-total-sessions')).not.toHaveText('not known');
+});
+
+// the plug not answering: its state not known, never off; the energy left out is "–", never 0 Wh
+test('reads a treadmill whose plug does not answer as not known, an energy left out as unknown', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('mock-treadmill', 'unknown');
+    localStorage.setItem('mock-treadmill-usage', 'no-energy');
+  });
+  await page.goto('/media');
+  const usage = page.getByTestId('treadmill-usage');
+
+  await expect(usage.getByTestId('treadmill-state')).toHaveAttribute('data-state', 'unknown');
+  await expect(usage.getByTestId('treadmill-power')).toHaveText('not known');
+  await expect(usage.getByTestId('treadmill-session').first()).not.toContainText('Wh');
+  await expect(page.getByTestId('treadmill-total-energy')).toHaveText('not known');
+});
+
+test('names the cards of the treadmill in Polish', async ({ page }) => {
+  await startIn(page, 'pl');
+  await page.goto('/media');
+
+  await expect(page.getByTestId('treadmill-usage').locator('mat-card-title')).toHaveText(
+    'Korzystanie z bieżni',
+  );
+  await expect(page.getByTestId('treadmill-days').locator('mat-card-title')).toHaveText(
+    'Wykres bieżni',
+  );
 });

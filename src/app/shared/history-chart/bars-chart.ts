@@ -31,6 +31,11 @@ export interface BarsInput {
   readonly unit: string;
   readonly decimals: number;
   readonly locale: string;
+  /**
+   * A line of our own under the bars of a category in the tooltip - the energy of a day of the treadmill (HAS-541);
+   * none where it is `undefined` or the list is shorter. Escaped like every name in the tooltip.
+   */
+  readonly notes?: readonly (string | undefined)[];
 }
 
 /**
@@ -87,7 +92,8 @@ export function barsOption(input: BarsInput, colors: ChartColors): EChartsCoreOp
                 `${row.marker ?? ''}${escapeHtml(series.name)}: <strong>${value.format(amount)} ${unit}</strong>`,
               ];
         });
-        return [head, ...lines].join('<br>');
+        const note = index === undefined ? undefined : input.notes?.[index];
+        return [head, ...lines, ...(note === undefined ? [] : [escapeHtml(note)])].join('<br>');
       },
     },
     xAxis: {
@@ -149,6 +155,8 @@ export class BarsChart {
   readonly series = input.required<readonly BarSeries[]>();
   readonly unit = input.required<string>();
   readonly decimals = input(1);
+  /** A line under the bars of each category in the tooltip, by the index of the category (`BarsInput.notes`). */
+  readonly notes = input<readonly (string | undefined)[]>([]);
   /** What the picture shows, for whoever cannot see it. */
   readonly label = input.required<string>();
 
@@ -162,6 +170,7 @@ export class BarsChart {
       unit: this.unit(),
       decimals: this.decimals(),
       locale: this.locale(),
+      notes: this.notes(),
     }),
     barsOption,
   );

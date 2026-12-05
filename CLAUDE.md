@@ -1111,9 +1111,10 @@ e2e/              # Playwright tests
       newest five, five more with every "Show more", the one going on "still on". The codes `UNKNOWN_TELEVISION` and
       `INVALID_PERIOD` are worded in `TELEVISION_ERROR_TEXTS` (its spec lists them).
     - **The television rule of the treadmill is a card of its own** (`TreadmillRule`, HAS-539, media-service >= 0.9.0;
-      owner on the preview: a separate card standing beside the LG and its chart, never under them, never inside the
-      card of the LG). `TelevisionCards` holds `GET /media/treadmill` every 15 s and puts the card after the chart of
-      the television `TREADMILL_TELEVISION_ID` (1 - a copy of `media.treadmill.television`). It tells why the
+      owner on the preview: a separate card in the row of the LG, never inside the card of the LG; **the last card of
+      that row** since HAS-541). `TelevisionCards` holds `GET /media/treadmill` every 15 s and puts the card after the
+      cards of the use of the treadmill in the row of the television `TREADMILL_TELEVISION_ID` (1 - a copy of
+      `media.treadmill.television`). It tells why the
       television is on (the phase: idle by its switch, waking, switching input, following, input failed; a phase this
       version does not know as it came), the switch-on of the plug and when the television goes off - **and that the
       plug of the treadmill goes off right after it** (HAS-585, media-service >= 0.11.0: the off-time line and the
@@ -1123,16 +1124,32 @@ e2e/              # Playwright tests
       `PUT /media/treadmill/automation {"enabled"}` - sent once, read back, never flipped by itself
       (`disableToggleValue`); no rule in the answer (a service before 0.9.0) is "not known" with no switch.
       `INVALID_AUTOMATION` is worded in `TREADMILL_ERROR_TEXTS`, a write without an answer "may have been carried out".
-    - **The rows of all rooms share columns** (`MediaRoom` is a container: one column below 788 px, two cards of 480 px
-      up to 1060 px, then two cards and the narrow third column of the treadmill, 260-360 px), so the cards of the LG
-      and the Samsung stand one above the other. **The chart reaches the bottom of its card**: `fill` of `HistoryFrame`
-      and `BarsChart` (opt-in, the other charts keep their fixed height) stretches the plot to the height of the row.
+    - **The use of the treadmill** (HAS-541, media-service >= 0.8.0, HAS-540): two cards after the chart of the LG -
+      `TreadmillUsage` ("Treadmill use", in the look of the card of a television: running / belt stopped / plug off /
+      not known - never off for a reading that did not answer - with the start of the session in progress, today, the
+      draw, the last reading; given the read of `TelevisionCards`, so it tells its freshness and failure too; then the
+      sessions of `GET /media/treadmill/sessions`, 7 or 30 days, the newest five, each with its length and energy -
+      "–" for an energy left out) and `TreadmillDaysCard` ("Treadmill chart": the minutes of every day of
+      `GET /media/treadmill/days`, a day not listed no bar, **the energy of a day a line of the tooltip** - `notes` of
+      `BarsChart`, opt-in, escaped - and under it the time, the energy and the sessions of the period, each "not known"
+      when no day says it). A session belongs to the day it started on (never split at midnight). An energy is "85 Wh"
+      below a kilowatt-hour and "1.24 kWh" from it, the number in the language of the interface (`energyText`).
+    - **Every card of a room in one row, the rows centred** (owner, the preview of HAS-541 - it replaced the shared
+      columns of HAS-539): `MediaRoom` puts its cards in the global `.card-row` (wrapping, centred), so sanctum and
+      cinema stand in the middle of their rows; from a container of 1300 px it sets `--app-card-basis` (a variable of
+      `.card-row`, 360 px by default - every other page unchanged) to 240 px, so the five cards of the bedroom fit one
+      line; below that they wrap, centred. `TreadmillRule` keeps the narrow card (`max-width: 360px`). **The chart reaches
+      the bottom of its card**: `fill` of `HistoryFrame` and `BarsChart` (opt-in, the other charts keep their fixed
+      height) stretches the plot to the height of the row.
     - Mock (`media.fixtures.ts`): the LG of the bedroom on for 65 min on HDMI 2, the Samsung of sanctum off for two
       hours, 40 days of sessions from a routine (split at midnight for the days); `localStorage['mock-televisions']` =
       `old` (the 404 of a service before 0.10.0, Spring's body without a code) | `unknown` (no state, last answer 12 min
       ago); `no-readings` is the service just started. The treadmill (`localStorage['mock-treadmill']`): following by
       default (the switch is kept by the mock until a reload), `idle` | `waking` | `input-failed` | `plug-off` (the
-      television off, the plug next) | `old` (no rule) | `unknown` (no reading of the plug).
+      television off, the plug next) | `old` (no rule) | `unknown` (no reading of the plug). Its sessions (HAS-541): a
+      morning run on two days of three and now and then an evening walk, 40 days, today the run of 61 min that ended 4
+      minutes ago (`waking` adds one going on); `localStorage['mock-treadmill-usage']` = `no-energy` (no energy in any
+      session or day) | `empty` (no session).
 - **The gate page** (HAS-454, `features/gate/`, route `/gate` of every member - owner 2026-11-19: a page in the menu
   of everyone right after My room, not a card on My room, whose cards belong to the room; the target of the push of a
   ring; from `gate-service` >= 0.10.0). Three calls in the strip of sources (`GET /gate`, `/gate/garage` every 5 s,

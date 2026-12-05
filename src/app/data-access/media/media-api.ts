@@ -73,6 +73,32 @@ export interface TreadmillStatus {
   readonly rule?: TreadmillRule;
 }
 
+/**
+ * A session of the treadmill (`GET /media/treadmill/sessions`, HAS-540, media-service >= 0.8.0): the belt worked from
+ * `startedAt` to `endedAt` - a pause up to 3 minutes does not split one. Times are local date-times of the house.
+ */
+export interface TreadmillSession {
+  readonly id: number;
+  readonly startedAt?: string;
+  /** Left out while the session lasts. */
+  readonly endedAt?: string;
+  /** From the start to the end, or to its last sight while it lasts - its pauses included. */
+  readonly seconds?: number;
+  /** What the plug counted during the session (Wh, one decimal). */
+  readonly energyWh?: number;
+}
+
+/**
+ * A day of the house of `GET /media/treadmill/days` (HAS-540) - every day of the period, one without a session
+ * included; a session belongs to the day it started on (never split at midnight, unlike a television).
+ */
+export interface TreadmillDay {
+  readonly date?: string;
+  readonly sessions?: number;
+  readonly seconds?: number;
+  readonly energyWh?: number;
+}
+
 /** The dates of the house a period is asked for, both included. */
 export interface UsageDays {
   readonly from: string;
@@ -102,7 +128,8 @@ export function usageDays(range: HistoryRange): UsageDays {
 /**
  * The audio and video equipment of `media-service` (epic HAS-508, the service >= 0.2.0 behind the gateway >= 0.14.0):
  * the unlock of the amplifier that hangs after every loss of the grid, since HAS-536 the usage of the televisions
- * (media-service >= 0.10.0) and since HAS-539 the television rule of the treadmill (media-service >= 0.9.0). The amplifier has no state the service could ask for (HAS-515), so it has no `watch`.
+ * (media-service >= 0.10.0), since HAS-539 the television rule of the treadmill (media-service >= 0.9.0) and since
+ * HAS-541 the use of the treadmill - its sessions and days (media-service >= 0.8.0). The amplifier has no state the service could ask for (HAS-515), so it has no `watch`.
  */
 @Injectable({ providedIn: 'root' })
 export class MediaApi {
@@ -172,6 +199,37 @@ export class MediaApi {
     return this.api
       .put<unknown>('/media/treadmill/automation', { enabled })
       .pipe(map(() => undefined));
+  }
+
+  /**
+   * `GET /media/treadmill/sessions` for the days of the range `range()` gives (HAS-541, media-service >= 0.8.0) - a
+   * session by the day it started on; asked again when the range changes. 400 `INVALID_PERIOD` (more than 92 days).
+   */
+  watchTreadmillSessions(
+    range: () => HistoryRange,
+  ): QueryResource<HistoryRange, readonly TreadmillSession[] | null> {
+    return queryResource(
+      range,
+      (asked) =>
+        this.api.get<readonly TreadmillSession[] | null>('/media/treadmill/sessions', {
+          ...usageDays(asked),
+        }),
+      { intervalMs: POLL_USAGE_EVERY_MS },
+    );
+  }
+
+  /** `GET /media/treadmill/days` for the days of the range `range()` gives - every day, its time and its energy. */
+  watchTreadmillDays(
+    range: () => HistoryRange,
+  ): QueryResource<HistoryRange, readonly TreadmillDay[] | null> {
+    return queryResource(
+      range,
+      (asked) =>
+        this.api.get<readonly TreadmillDay[] | null>('/media/treadmill/days', {
+          ...usageDays(asked),
+        }),
+      { intervalMs: POLL_USAGE_EVERY_MS },
+    );
   }
 
   private sessionsOf(id: number, days: UsageDays): Observable<readonly TelevisionSession[] | null> {

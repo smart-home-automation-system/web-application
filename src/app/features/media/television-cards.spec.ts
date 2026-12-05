@@ -19,6 +19,8 @@ import {
   Television,
   TelevisionDay,
   TelevisionSession,
+  TreadmillDay,
+  TreadmillSession,
   TreadmillStatus,
 } from '../../data-access/media/media-api';
 import { TelevisionCards } from './television-cards';
@@ -67,6 +69,10 @@ describe('TelevisionCards', () => {
   let days: Map<number, FakeQueryResource<HistoryRange, readonly TelevisionDay[] | null>>;
   let dayRanges: Map<number, () => HistoryRange>;
   let charts: RecordedCharts;
+  let treadmillSessions: FakeQueryResource<HistoryRange, readonly TreadmillSession[] | null>;
+  let treadmillSessionRange: () => HistoryRange;
+  let treadmillDays: FakeQueryResource<HistoryRange, readonly TreadmillDay[] | null>;
+  let treadmillDayRange: () => HistoryRange;
 
   beforeEach(() => {
     vi.useFakeTimers({ now: Date.parse('2026-12-04T09:00:00Z'), toFake: ['Date'] });
@@ -87,6 +93,16 @@ describe('TelevisionCards', () => {
           useValue: {
             watchTelevisions: () => televisions,
             watchTreadmill: () => treadmill,
+            watchTreadmillSessions: (range: () => HistoryRange) => {
+              treadmillSessions = fakeQueryResource();
+              treadmillSessionRange = range;
+              return treadmillSessions;
+            },
+            watchTreadmillDays: (range: () => HistoryRange) => {
+              treadmillDays = fakeQueryResource();
+              treadmillDayRange = range;
+              return treadmillDays;
+            },
             // the id is read lazily, as the real resource reads it when the call is made
             watchTelevisionSessions: (id: () => number, range: () => HistoryRange) => {
               const resource = fakeQueryResource<
@@ -180,7 +196,8 @@ describe('TelevisionCards', () => {
   });
 
   // HAS-539, owner on the preview: the rule of the treadmill is a card of its own beside the LG and its chart
-  it('puts the card of the treadmill rule in the row of the LG alone', async () => {
+  // HAS-541, owner on the preview: every card of the bedroom in one row, the rule of the treadmill last
+  it('puts the cards of the treadmill in the row of the LG alone, its rule last', async () => {
     answer(televisions, TELEVISIONS);
     answer(treadmill, { rule: { automation: true, phase: 'idle' } });
     const rows = [...(await page()).querySelectorAll('app-media-room')].map((row) => [
@@ -189,7 +206,16 @@ describe('TelevisionCards', () => {
     ]);
 
     expect(rows).toEqual([
-      ['bedroom', ['app-television-card', 'app-television-days-card', 'app-treadmill-rule']],
+      [
+        'bedroom',
+        [
+          'app-television-card',
+          'app-television-days-card',
+          'app-treadmill-usage',
+          'app-treadmill-days-card',
+          'app-treadmill-rule',
+        ],
+      ],
       ['sanctum', ['app-television-card', 'app-television-days-card']],
     ]);
     expect(words((await page()).querySelector('[data-testid="treadmill-lead"]'))).toBe(
@@ -312,5 +338,170 @@ describe('TelevisionCards', () => {
     expect(
       words(shown.querySelector('[data-television="2"] [data-testid="television-total"]')),
     ).toContain('not known');
+  });
+
+  // HAS-541: the use of the treadmill - now, today, the draw and the last reading, from the read the rule card has too
+  describe('the use of the treadmill', () => {
+    async function usage(): Promise<HTMLElement> {
+      answer(televisions, TELEVISIONS);
+      await page();
+      return (await page()).querySelector<HTMLElement>('[data-testid="treadmill-usage"]')!;
+    }
+
+    function treadmillChart(): number {
+      return charts.drawn.findIndex((_, index) =>
+        charts.lines(index).some((line) => line.name === 'Treadmill'),
+      );
+    }
+
+    it('tells that the belt runs, since when, today, its draw and its last reading', async () => {
+      answer(treadmill, {
+        powered: true,
+        working: true,
+        power: 412.6,
+        readAt: '2026-12-04T09:59:50',
+        since: '2026-12-04T09:40:00',
+        todaySeconds: 1_260,
+      });
+      const card = await usage();
+
+      const state = card.querySelector('[data-testid="treadmill-state"]');
+      expect(state?.getAttribute('data-state')).toBe('working');
+      expect(words(state)).toContain('Running');
+      expect(words(card.querySelector('[data-testid="treadmill-session-since"]'))).toBe(
+        'session since 09:40',
+      );
+      expect(words(card.querySelector('[data-testid="treadmill-today"]'))).toBe('21 min');
+      expect(words(card.querySelector('[data-testid="treadmill-power"]'))).toBe('413 W');
+      expect(words(card.querySelector('[data-testid="treadmill-read"]'))).not.toBe('');
+    });
+
+    it('tells a stopped belt and a plug that is off apart', async () => {
+      answer(treadmill, { powered: true, working: false, power: 3.1, todaySeconds: 0 });
+      const card = await usage();
+      expect(words(card.querySelector('[data-testid="treadmill-state"]'))).toContain(
+        'Belt stopped',
+      );
+      expect(words(card.querySelector('[data-testid="treadmill-power"]'))).toBe('3.1 W');
+
+      answer(treadmill, { powered: false, working: false, power: 0, todaySeconds: 0 });
+      await page();
+      expect(words(card.querySelector('[data-testid="treadmill-state"]'))).toContain('Plug off');
+      expect(words(card.querySelector('[data-testid="treadmill-today"]'))).toBe('0 min');
+    });
+
+    // the plug not answering: media-service leaves its fields out - not known, never off
+    it('reads a reading that did not answer as not known, never off', async () => {
+      answer(treadmill, { todaySeconds: 600, rule: { automation: true, phase: 'idle' } });
+      const card = await usage();
+
+      expect(
+        card.querySelector('[data-testid="treadmill-state"]')?.getAttribute('data-state'),
+      ).toBe('unknown');
+      expect(words(card.querySelector('[data-testid="treadmill-power"]'))).toBe('not known');
+      expect(words(card.querySelector('[data-testid="treadmill-read"]'))).toBe('not read yet');
+      expect(words(card.querySelector('[data-testid="treadmill-today"]'))).toBe('10 min');
+    });
+
+    it('lists the sessions the newest first, each with its length and energy', async () => {
+      answer(treadmill, { powered: false, working: false, todaySeconds: 0 });
+      await usage();
+      answerQuery(treadmillSessions, treadmillSessionRange(), [
+        {
+          id: 1,
+          startedAt: '2026-12-02T06:40:00',
+          endedAt: '2026-12-02T07:22:00',
+          seconds: 2_520,
+          energyWh: 285.4,
+        },
+        { id: 2, startedAt: '2026-12-04T06:40:00', seconds: 600 },
+        {
+          id: 3,
+          startedAt: '2026-12-03T06:40:00',
+          endedAt: '2026-12-03T07:40:00',
+          seconds: 3_600,
+          energyWh: 1_240,
+        },
+      ]);
+      const card = (await page()).querySelector('[data-testid="treadmill-usage"]')!;
+
+      const rows = [...card.querySelectorAll('[data-testid="treadmill-session"]')].map((row) =>
+        words(row),
+      );
+      expect(rows).toHaveLength(3);
+      expect(rows[0]).toContain('still running');
+      expect(rows[0]).toContain('–');
+      expect(rows[1]).toContain('1.24 kWh');
+      expect(rows[1]).toContain('1 h 0 min');
+      expect(rows[2]).toContain('285 Wh');
+      expect(rows[2]).toContain('42 min');
+    });
+
+    it('tells no session apart from sessions not known', async () => {
+      answer(treadmill, { todaySeconds: 0 });
+      await usage();
+      answerQuery(treadmillSessions, treadmillSessionRange(), []);
+      expect((await page()).querySelector('[data-testid="treadmill-sessions-none"]')).toBeTruthy();
+
+      answerQuery(treadmillSessions, treadmillSessionRange(), null);
+      expect(
+        (await page()).querySelector('[data-testid="treadmill-sessions-unknown"]'),
+      ).toBeTruthy();
+    });
+
+    // a day the service does not list is no bar - not known, never 0; the energy of a day in its tooltip
+    it('draws the minutes of every day, the energy in the tooltip and the totals under it', async () => {
+      answer(treadmill, { todaySeconds: 0 });
+      await usage();
+      answerQuery(treadmillDays, treadmillDayRange(), [
+        { date: '2026-12-02', sessions: 1, seconds: 2_520, energyWh: 285.4 },
+        { date: '2026-12-03', sessions: 0, seconds: 0, energyWh: 0 },
+        { date: '2026-12-04', sessions: 2, seconds: 3_690, energyWh: 960 },
+      ]);
+      await page();
+      await page();
+      const shown = await page();
+
+      const index = treadmillChart();
+      const bars = charts.lines(index).find((line) => line.name === 'Treadmill');
+      expect(bars?.data).toHaveLength(7);
+      expect(bars?.data.slice(-3)).toEqual([42, 0, 61.5]);
+      expect(bars?.data[0]).toBeNull();
+      const tooltip = charts.drawn[index]?.['tooltip'] as {
+        readonly formatter: (hovered: unknown) => string;
+      };
+      expect(tooltip.formatter([{ seriesIndex: 0, dataIndex: 6, marker: '' }])).toContain(
+        'Energy: 960 Wh',
+      );
+
+      const totals = shown.querySelector('[data-testid="treadmill-totals"]');
+      expect(words(totals?.querySelector('[data-testid="treadmill-total-time"]'))).toBe(
+        '1 h 43 min',
+      );
+      expect(words(totals?.querySelector('[data-testid="treadmill-total-energy"]'))).toBe(
+        '1.25 kWh',
+      );
+      expect(words(totals?.querySelector('[data-testid="treadmill-total-sessions"]'))).toBe('3');
+    });
+
+    it('says the period had no use, and not known for days without their seconds or energy', async () => {
+      answer(treadmill, { todaySeconds: 0 });
+      await usage();
+      answerQuery(treadmillDays, treadmillDayRange(), [{ date: '2026-12-03', sessions: 1 }]);
+      const totals = (await page()).querySelector('[data-testid="treadmill-totals"]');
+      expect(words(totals?.querySelector('[data-testid="treadmill-total-time"]'))).toBe(
+        'not known',
+      );
+      expect(words(totals?.querySelector('[data-testid="treadmill-total-energy"]'))).toBe(
+        'not known',
+      );
+
+      answerQuery(treadmillDays, treadmillDayRange(), [
+        { date: '2026-12-03', sessions: 0, seconds: 0, energyWh: 0 },
+      ]);
+      expect(words((await page()).querySelector('[data-testid="treadmill-total-time"]'))).toBe(
+        'not used',
+      );
+    });
   });
 });
