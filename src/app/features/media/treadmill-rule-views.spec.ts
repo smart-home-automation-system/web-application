@@ -3,11 +3,23 @@ import { ruleLead, toTreadmillRuleView } from './treadmill-rule-views';
 // HAS-539: the television rule of the treadmill (media-service >= 0.9.0) - missing is never off
 describe('treadmill rule views', () => {
   it('reads every phase media-service sends by its word', () => {
-    const kinds = ['idle', 'waking', 'switching input', 'following', 'input failed'].map(
-      (phase) => toTreadmillRuleView({ rule: { automation: true, phase } }).kind,
-    );
+    const kinds = [
+      'idle',
+      'waking',
+      'switching input',
+      'following',
+      'input failed',
+      'switching plug off',
+    ].map((phase) => toTreadmillRuleView({ rule: { automation: true, phase } }).kind);
 
-    expect(kinds).toEqual(['idle', 'waking', 'switchingInput', 'following', 'inputFailed']);
+    expect(kinds).toEqual([
+      'idle',
+      'waking',
+      'switchingInput',
+      'following',
+      'inputFailed',
+      'switchingPlugOff',
+    ]);
   });
 
   it('keeps the since and the off time of a rule that follows the treadmill', () => {
@@ -66,6 +78,7 @@ describe('treadmill rule views', () => {
     expect(lead('switching input')).toBe('treadmill.rule.switchingInput');
     expect(lead('following')).toBe('treadmill.rule.following');
     expect(lead('input failed')).toBe('treadmill.rule.inputFailed');
+    expect(lead('switching plug off')).toBe('treadmill.rule.switchingPlugOff');
     expect(ruleLead(toTreadmillRuleView(null))).toBe('treadmill.rule.notKnown');
   });
 });

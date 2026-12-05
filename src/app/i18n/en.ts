@@ -3032,14 +3032,15 @@ export const en = {
       switchingInput: 'Switching the television to the input of the treadmill.',
       following: 'The television was switched on by the treadmill.',
       inputFailed: 'The television was switched on by the treadmill, but did not take its input.',
+      switchingPlugOff: 'The television is off - the plug of the treadmill goes off in a moment.',
       notKnown: 'The rule of the treadmill is not known.',
       other: 'The rule of the treadmill is at:',
     },
     since: 'Treadmill switched on at {{ time }}',
-    offAt: 'The television goes off at {{ time }} unless the belt runs again.',
+    offAt: 'The television goes off at {{ time }} unless the belt runs again - and the plug of the treadmill right after it.',
     switch: 'Television with the treadmill',
     explain:
-      'Switching the treadmill on wakes the television on its input; once the belt has stopped for a while, the television goes off.',
+      'Switching the treadmill on wakes the television on its input. Once the belt has stopped for a while, the television goes off, and the plug of the treadmill right after it.',
     saveFailed: 'The rule of the treadmill was not switched.',
     noAnswer: 'The switch got no answer and may have been carried out.',
     error: {

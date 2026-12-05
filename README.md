@@ -358,6 +358,8 @@ dashboards:
     card of its own beside the LG and its chart - why the television is on (woken by the treadmill, switched to its
     input, when it goes off unless the belt runs again) and the switch "Television with the treadmill", sent once and
     read back. Needs `media-service` 0.9.0; an older one answers without the rule, shown as not known with no switch.
+    Since HAS-585 the card also tells that the plug of the treadmill goes off right after its television, and words the
+    moment between the two (`media-service` 0.11.0; an older one never sends that phase).
 - **The fire alarm** (HAS-469): above every page, for every member with a profile, a red strip for each detector in
   alarm - the room and the detector, "muted" once it is - with no close: it goes when the service no longer reports
   the alarm. The administrator alone gets **Mute** on it, after a question, and a strip for a base station of the
