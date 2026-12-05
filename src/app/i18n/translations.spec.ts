@@ -118,6 +118,11 @@ describe('translations', () => {
       'safety.base.wifi',
       // the name of a work mode of the SOLAX and of its setting, the same in both languages (HAS-519)
       'energy.workMode.real.backUp',
+      // the units of the draw and the energy of the treadmill and the dash of an energy not known (HAS-541)
+      'treadmill.usage.watts',
+      'treadmill.usage.wh',
+      'treadmill.usage.kwh',
+      'treadmill.usage.energyUnknown',
     ];
     const untranslated = Object.keys(texts['en']).filter(
       (key) => texts['en'][key] === texts['pl'][key] && !sameOnPurpose.includes(key),

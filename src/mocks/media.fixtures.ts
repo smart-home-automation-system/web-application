@@ -340,14 +340,145 @@ export function treadmill(fresh: boolean, now = new Date()): MockReply {
   }
   const plug = treadmillPlug(mode, now);
   const rule = treadmillRule(now);
+  const nowWall = wallClock(houseTime(now, 0));
+  const midnight = Date.parse(`${houseTime(now, 0).slice(0, 10)}T00:00:00Z`);
+  const today = treadmillSessionsOf(now).filter((session) => session.start >= midnight);
+  const ongoing = today.find((session) => session.end === undefined);
   return {
     status: 200,
     body: {
       ...plug,
-      todaySeconds: 61 * 60,
+      ...(ongoing === undefined ? {} : { since: asText(ongoing.start) }),
+      todaySeconds: Math.round(
+        today.reduce((sum, session) => sum + (session.end ?? nowWall) - session.start, 0) / 1_000,
+      ),
       ...(mode === 'old' ? {} : { rule }),
     },
   };
+}
+
+/**
+ * The sessions of the treadmill (HAS-541), invented: a morning run on two days of three, now and then a short evening
+ * walk, 40 days of them; today the run that ended as the belt stopped 4 minutes ago (61 min, the switch-on of the plug
+ * 65 min ago) and with `mock-treadmill` = `waking` one going on since a moment. About 380 W while the belt runs, a
+ * little more on a steeper day. `mock-treadmill-usage` = `no-energy` leaves the energy out of every session and day,
+ * `empty` answers no session at all.
+ */
+interface MockRun extends MockSession {
+  readonly whPerSecond: number;
+}
+
+const TREADMILL_RUNS: readonly Routine[] = [
+  { at: '06:40', minutes: 42, on: (daysAgo) => daysAgo % 3 !== 2 },
+  { at: '18:10', minutes: 18, on: (daysAgo) => daysAgo % 5 === 1 },
+];
+
+function treadmillSessionsOf(now: Date): readonly MockRun[] {
+  if (readText('mock-treadmill-usage') === 'empty') {
+    return [];
+  }
+  const today = Date.parse(`${houseTime(now, 0).slice(0, 10)}T00:00:00Z`);
+  const runs: MockRun[] = [];
+  for (let daysAgo = 40; daysAgo >= 1; daysAgo--) {
+    for (const routine of TREADMILL_RUNS) {
+      if (!routine.on(daysAgo)) {
+        continue;
+      }
+      const [hours, minutes] = routine.at.split(':').map(Number);
+      const start = today - daysAgo * DAY_MS + (hours * 60 + minutes) * MINUTE_MS;
+      const length = (routine.minutes + (daysAgo % 7) * 2) * MINUTE_MS;
+      runs.push({
+        id: runs.length + 1,
+        start,
+        end: start + length,
+        whPerSecond: 0.1 + (daysAgo % 4) * 0.008,
+      });
+    }
+  }
+  const stopped = wallClock(houseTime(now, TREADMILL_STOPPED_FOR_S));
+  runs.push({ id: 900, start: stopped - 61 * MINUTE_MS, end: stopped, whPerSecond: 0.106 });
+  if (readText('mock-treadmill') === 'waking') {
+    runs.push({ id: 901, start: wallClock(houseTime(now, 5)), whPerSecond: 0.11 });
+  }
+  return runs;
+}
+
+/** The dates of a period of the treadmill, as the service checks them (`400 INVALID_PERIOD`). */
+function treadmillPeriod(
+  from: string | null,
+  to: string | null,
+): { readonly from: number; readonly to: number } | MockReply {
+  const date = /^\d{4}-\d{2}-\d{2}$/;
+  if (from === null || to === null || !date.test(from) || !date.test(to)) {
+    return { status: 400, body: { errors: [{ message: 'from and to must be dates' }] } };
+  }
+  const start = Date.parse(`${from}T00:00:00Z`);
+  const end = Date.parse(`${to}T00:00:00Z`) + DAY_MS;
+  if (start >= end || (end - start) / DAY_MS > 92) {
+    return refusal(400, 'The period must be at most 92 days, from not after to', 'INVALID_PERIOD');
+  }
+  return { from: start, to: end };
+}
+
+/** The seconds and the energy of a run, the one going on up to now. */
+function runAmounts(run: MockRun, nowWall: number): { seconds: number; energyWh?: number } {
+  const seconds = Math.round(((run.end ?? nowWall) - run.start) / 1_000);
+  return readText('mock-treadmill-usage') === 'no-energy'
+    ? { seconds }
+    : { seconds, energyWh: Math.round(seconds * run.whPerSecond * 10) / 10 };
+}
+
+/** `GET /home/media/treadmill/sessions?from=&to=` - the sessions that started in the period, earliest first. */
+export function treadmillSessions(
+  from: string | null,
+  to: string | null,
+  fresh: boolean,
+  now = new Date(),
+): MockReply {
+  const asked = treadmillPeriod(from, to);
+  if (isReply(asked)) {
+    return asked;
+  }
+  const nowWall = wallClock(houseTime(now, 0));
+  const body = (fresh ? [] : treadmillSessionsOf(now))
+    .filter((run) => run.start >= asked.from && run.start < asked.to)
+    .map((run) => ({
+      id: run.id,
+      startedAt: asText(run.start),
+      ...(run.end === undefined ? {} : { endedAt: asText(run.end) }),
+      ...runAmounts(run, nowWall),
+    }));
+  return { status: 200, body };
+}
+
+/** `GET /home/media/treadmill/days?from=&to=` - every day of the period, a session on the day it started. */
+export function treadmillDays(
+  from: string | null,
+  to: string | null,
+  fresh: boolean,
+  now = new Date(),
+): MockReply {
+  const asked = treadmillPeriod(from, to);
+  if (isReply(asked)) {
+    return asked;
+  }
+  const nowWall = wallClock(houseTime(now, 0));
+  const runs = fresh ? [] : treadmillSessionsOf(now);
+  const noEnergy = readText('mock-treadmill-usage') === 'no-energy';
+  const body = [];
+  for (let day = asked.from; day < asked.to; day += DAY_MS) {
+    const of = runs
+      .filter((run) => run.start >= day && run.start < day + DAY_MS)
+      .map((run) => runAmounts(run, nowWall));
+    const energyWh = of.reduce((sum, run) => sum + (run.energyWh ?? 0), 0);
+    body.push({
+      date: asText(day).slice(0, 10),
+      sessions: of.length,
+      seconds: of.reduce((sum, run) => sum + run.seconds, 0),
+      ...(noEnergy ? {} : { energyWh: Math.round(energyWh * 10) / 10 }),
+    });
+  }
+  return { status: 200, body };
 }
 
 /** `PUT /home/media/treadmill/automation` `{"enabled": bool}` - 400 `INVALID_AUTOMATION` without it; answers the rule. */

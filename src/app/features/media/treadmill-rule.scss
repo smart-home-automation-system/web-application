@@ -3,6 +3,8 @@
 :host {
   display: block;
   min-width: 0;
+  // the narrow card of its row (owner, the preview of HAS-539) - over the 480 px of .card-row
+  max-width: 360px;
 }
 
 .treadmill {

@@ -12,7 +12,9 @@ import { TelevisionDaysCard } from './television-days-card';
 import { MediaRoom } from './media-room';
 import { describeTelevisionError } from './television-labels';
 import { televisionRooms, toTelevisionViews } from './television-views';
+import { TreadmillDaysCard } from './treadmill-days-card';
 import { TreadmillRule } from './treadmill-rule';
+import { TreadmillUsage } from './treadmill-usage';
 import { TREADMILL_TELEVISION_ID } from './treadmill-rule-views';
 
 /**
@@ -26,7 +28,8 @@ import { TREADMILL_TELEVISION_ID } from './treadmill-rule-views';
  * there is a list, the cards stay with their last state when a later call fails, each telling the failure.
  *
  * Holds also the read of the treadmill (`GET /media/treadmill` every 15 s, HAS-539) and puts its television rule with
- * the switch of it - a card of its own, `TreadmillRule` - in the row of the television the rule follows, after its chart.
+ * the switch of it - a card of its own, `TreadmillRule` - in the row of the television the rule follows, after its chart;
+ * after it the use of the treadmill (HAS-541): `TreadmillUsage`, given the same read, and its chart `TreadmillDaysCard`.
  */
 @Component({
   selector: 'app-television-cards',
@@ -41,6 +44,8 @@ import { TREADMILL_TELEVISION_ID } from './treadmill-rule-views';
     TelevisionCard,
     TelevisionDaysCard,
     TreadmillRule,
+    TreadmillUsage,
+    TreadmillDaysCard,
   ],
   template: `
     <ng-container *transloco="let t">
@@ -55,6 +60,9 @@ import { TREADMILL_TELEVISION_ID } from './treadmill-rule-views';
               <app-television-card [television]="television" [televisions]="televisions" />
               <app-television-days-card [television]="television" />
               @if (television.id === treadmillTelevision) {
+                <app-treadmill-usage [treadmill]="treadmill" />
+                <app-treadmill-days-card />
+                <!-- the rule of the treadmill last in its row (owner, the preview of HAS-541) -->
                 <app-treadmill-rule [treadmill]="treadmill" />
               }
             }
