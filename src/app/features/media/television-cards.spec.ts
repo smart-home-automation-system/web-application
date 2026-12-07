@@ -1,5 +1,7 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
+import { Observable, Subject } from 'rxjs';
 
 import { RecordedCharts, provideChartTesting } from '../../../testing/chart';
 import {
@@ -13,8 +15,12 @@ import {
 } from '../../../testing/fake-resource';
 import { provideI18nTesting } from '../../../testing/i18n';
 import { ApiError } from '../../core/api/api-error';
+import { Profile } from '../../core/profile/profile';
+import { ProfileStore } from '../../core/profile/profile-store';
 import { HistoryRange } from '../../core/time/history-range';
+import { Ticker } from '../../core/time/ticker';
 import {
+  Amplifier,
   MediaApi,
   Television,
   TelevisionDay,
@@ -48,6 +54,8 @@ const TELEVISIONS: readonly Television[] = [
   },
 ];
 
+const AURELIA: Profile = { name: 'Aurelia', role: 'admin', rooms: [], permissions: [] };
+
 /** Seven sessions of the LG, the last one still going on. */
 const SESSIONS: readonly TelevisionSession[] = [
   ...Array.from({ length: 6 }, (_, day) => ({
@@ -73,11 +81,24 @@ describe('TelevisionCards', () => {
   let treadmillSessionRange: () => HistoryRange;
   let treadmillDays: FakeQueryResource<HistoryRange, readonly TreadmillDay[] | null>;
   let treadmillDayRange: () => HistoryRange;
+  let amplifiers: FakeResource<readonly Amplifier[] | null>;
+  // the power commands sent, each answered by the test through its subject
+  let powered: { readonly target: string; readonly answer: Subject<void> }[];
+
+  const command =
+    (kind: string) =>
+    (id: number, on: boolean, member: string): Observable<void> => {
+      const reply = new Subject<void>();
+      powered.push({ target: `${kind} ${id} ${on ? 'on' : 'off'} ${member}`, answer: reply });
+      return reply;
+    };
 
   beforeEach(() => {
     vi.useFakeTimers({ now: Date.parse('2026-12-04T09:00:00Z'), toFake: ['Date'] });
     televisions = fakeResource();
     treadmill = fakeResource();
+    amplifiers = fakeResource();
+    powered = [];
     sessions = new Map();
     sessionRanges = new Map();
     days = new Map();
@@ -89,9 +110,17 @@ describe('TelevisionCards', () => {
         provideChartTesting(charts),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         {
+          provide: ProfileStore,
+          useValue: { profile: signal(AURELIA), members: signal(undefined) },
+        },
+        { provide: Ticker, useValue: { now: signal(Date.now()) } },
+        {
           provide: MediaApi,
           useValue: {
             watchTelevisions: () => televisions,
+            watchAmplifiers: () => amplifiers,
+            televisionPower: command('television'),
+            amplifierPower: command('amplifier'),
             watchTreadmill: () => treadmill,
             watchTreadmillSessions: (range: () => HistoryRange) => {
               treadmillSessions = fakeQueryResource();
@@ -216,7 +245,8 @@ describe('TelevisionCards', () => {
           'app-treadmill-rule',
         ],
       ],
-      ['sanctum', ['app-television-card', 'app-television-days-card']],
+      // the card of the amplifiers waits for their first answer in the row of sanctum (HAS-580)
+      ['sanctum', ['app-television-card', 'app-television-days-card', 'app-amplifier-card']],
     ]);
     expect(words((await page()).querySelector('[data-testid="treadmill-lead"]'))).toBe(
       'Waits for the treadmill to be switched on.',
@@ -338,6 +368,144 @@ describe('TelevisionCards', () => {
     expect(
       words(shown.querySelector('[data-television="2"] [data-testid="television-total"]')),
     ).toContain('not known');
+  });
+
+  // HAS-580: on and off of the televisions and of the Denon AV receiver (media-service >= 0.13.0)
+  describe('the power', () => {
+    const DENON: readonly Amplifier[] = [{ id: 1, vendor: 'denon', state: 'off' }];
+
+    const pressed = (root: Element | null, id: string) =>
+      root?.querySelector(`[data-testid="${id}"]`)?.getAttribute('aria-pressed');
+
+    it('puts the Denon in the row of sanctum, its state as the service read it', async () => {
+      answer(televisions, TELEVISIONS);
+      answer(amplifiers, DENON);
+      const sanctum = (await page()).querySelector('app-media-room[data-room="sanctum"]');
+      const denon = sanctum?.querySelector('[data-testid="amplifier-power"]') ?? null;
+
+      expect(words(denon?.querySelector('[data-testid="amplifier-power-title"]'))).toBe(
+        'Denon receiver',
+      );
+      expect(
+        denon?.querySelector('[data-testid="amplifier-state"]')?.getAttribute('data-state'),
+      ).toBe('off');
+      expect(pressed(denon, 'power-off')).toBe('true');
+      expect(pressed(denon, 'power-on')).toBe('false');
+    });
+
+    // missing is never off: a state left out presses neither
+    it('reads a receiver the service could not ask as not known', async () => {
+      answer(televisions, TELEVISIONS);
+      answer(amplifiers, [{ id: 1, vendor: 'denon' }]);
+      const denon = (await page()).querySelector('[data-testid="amplifier-power"]');
+
+      expect(words(denon?.querySelector('.state__word'))).toBe('State not known');
+      expect(pressed(denon, 'power-off')).toBe('false');
+      expect(pressed(denon, 'power-on')).toBe('false');
+    });
+
+    // a media-service older than 0.13.0 answers 404 - told on the card of the receivers, the televisions work
+    it('tells a failure of the receivers before any answer on their card', async () => {
+      answer(televisions, TELEVISIONS);
+      fail(amplifiers, new ApiError('client', 404));
+      const shown = await page();
+
+      expect(words(shown.querySelector('[data-testid="amplifier-power"]'))).toContain('404');
+      expect(
+        shown.querySelector('[data-testid="amplifier-power"] [data-testid="power-on"]'),
+      ).toBeNull();
+      expect(shown.querySelector('[data-television="1"] [data-testid="power-on"]')).toBeTruthy();
+    });
+
+    it('sends the power of a television once with the member of the profile, then reads the televisions', async () => {
+      answer(televisions, TELEVISIONS);
+      const refresh = vi.spyOn(televisions, 'refresh');
+      const lg = await card(1);
+      expect(pressed(lg, 'power-on')).toBe('true');
+
+      lg.querySelector<HTMLButtonElement>('[data-testid="power-off"]')!.click();
+      expect(powered.map((sent) => sent.target)).toEqual(['television 1 off Aurelia']);
+      // one command at a time: the buttons wait for the answer
+      expect(
+        (await card(1)).querySelector<HTMLButtonElement>('[data-testid="power-off"]')!.disabled,
+      ).toBe(true);
+
+      powered[0].answer.complete();
+      await page();
+      expect(refresh).toHaveBeenCalled();
+      expect(words((await card(1)).querySelector('[data-testid="power-sent"]'))).toContain(
+        'the state follows with the next reading',
+      );
+      // the answer of the POST moves nothing: the television is on until a read says otherwise
+      expect(pressed(await card(1), 'power-on')).toBe('true');
+    });
+
+    it('tells a refused television in its own words', async () => {
+      answer(televisions, TELEVISIONS);
+      (await card(2)).querySelector<HTMLButtonElement>('[data-testid="power-on"]')!.click();
+      powered[0].answer.error(
+        new ApiError('server', 502, [
+          { message: 'Television pairing lost', code: 'TELEVISION_PAIRING_LOST' },
+        ]),
+      );
+
+      expect(words((await card(2)).querySelector('[data-testid="power-failure"]'))).toContain(
+        'has to be paired again',
+      );
+    });
+
+    it('sends the power of the Denon and reads the receivers again', async () => {
+      answer(televisions, TELEVISIONS);
+      answer(amplifiers, DENON);
+      const refresh = vi.spyOn(amplifiers, 'refresh');
+      (await page())
+        .querySelector<HTMLButtonElement>(
+          '[data-testid="amplifier-power"] [data-testid="power-on"]',
+        )!
+        .click();
+      expect(powered.map((sent) => sent.target)).toEqual(['amplifier 1 on Aurelia']);
+
+      powered[0].answer.error(new ApiError('network', 0));
+      const denon = (await page()).querySelector('[data-testid="amplifier-power"]');
+      expect(refresh).toHaveBeenCalled();
+      expect(words(denon?.querySelector('[data-testid="power-failure"]'))).toContain(
+        'may have been carried out',
+      );
+
+      // the notice goes once the receiver reads as asked - it was carried out after all
+      answer(amplifiers, [{ id: 1, vendor: 'denon', state: 'on' }]);
+      expect(
+        words(
+          (await page()).querySelector(
+            '[data-testid="amplifier-power"] [data-testid="power-failure"]',
+          ),
+        ),
+      ).toBe('');
+    });
+
+    // a refusal that says nothing was switched stays, whatever the state reads
+    it('keeps a refusal of the receiver after the read-back', async () => {
+      answer(televisions, TELEVISIONS);
+      answer(amplifiers, [{ id: 1, vendor: 'denon', state: 'on' }]);
+      (await page())
+        .querySelector<HTMLButtonElement>(
+          '[data-testid="amplifier-power"] [data-testid="power-on"]',
+        )!
+        .click();
+      powered[0].answer.error(
+        new ApiError('server', 503, [
+          { message: 'Amplifier unavailable', code: 'AMPLIFIER_UNAVAILABLE' },
+        ]),
+      );
+
+      expect(
+        words(
+          (await page()).querySelector(
+            '[data-testid="amplifier-power"] [data-testid="power-failure"]',
+          ),
+        ),
+      ).toContain('cannot be reached');
+    });
   });
 
   // HAS-541: the use of the treadmill - now, today, the draw and the last reading, from the read the rule card has too

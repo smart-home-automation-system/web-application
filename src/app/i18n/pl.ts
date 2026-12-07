@@ -3056,7 +3056,8 @@ export const pl: Messages = {
       other: 'Reguła bieżni jest w stanie:',
     },
     since: 'Bieżnia włączona o {{ time }}',
-    offAt: 'Telewizor wyłączy się o {{ time }}, jeśli taśma nie ruszy – a zaraz po nim wtyczka bieżni.',
+    offAt:
+      'Telewizor wyłączy się o {{ time }}, jeśli taśma nie ruszy – a zaraz po nim wtyczka bieżni.',
     switch: 'Telewizor sterowany bieżnią',
     explain:
       'Włączenie bieżni budzi telewizor na jej wejściu. Gdy taśma stoi dłuższą chwilę, wyłącza się telewizor, a zaraz po nim wtyczka bieżni.',
@@ -3099,6 +3100,54 @@ export const pl: Messages = {
     },
     error: {
       invalidAutomation: 'Usługa odrzuciła przełączenie reguły.',
+    },
+  },
+  amplifiers: {
+    title: 'Amplituner {{ vendor }}',
+    generic: 'Amplitunery',
+    loading: 'Wczytywanie amplitunerów',
+    none: 'Usługa nie zgłasza żadnego amplitunera.',
+    vendor: {
+      denon: 'Denon',
+    },
+    state: {
+      on: 'Włączony',
+      off: 'Wyłączony',
+      unknown: 'Stan nieznany',
+    },
+  },
+  power: {
+    on: 'Włącz',
+    off: 'Wyłącz',
+    sending: 'Wysyłam…',
+    sent: 'Gotowe.',
+    sentTelevision: 'Wysłano - stan pokaże następny odczyt, w ciągu minuty.',
+    noAnswer:
+      'Brak odpowiedzi z domu - polecenie mogło zostać wykonane. Poczekaj na następny odczyt.',
+    unknownMember:
+      'Osoba tego profilu nie jest już domownikiem. Otwórz ponownie swój osobisty link.',
+    registryUnavailable:
+      'Nie można teraz odczytać rejestru domowników, więc nic nie zostało wysłane. Spróbuj ponownie za minutę.',
+    television: {
+      unknownTelevision: 'Usługa nie zna już tego telewizora.',
+      notSupported: 'Ten telewizor nie przyjmuje tego polecenia.',
+      unavailable:
+        'Nie można połączyć się z telewizorem - nic nie zostało wysłane. Czy jest podłączony do prądu?',
+      refused: 'Telewizor nie wykonał polecenia. Spróbuj ponownie za minutę.',
+      pairingLost:
+        'Telewizor odrzucił parowanie usługi - trzeba go sparować ponownie. Nic nie zostało przełączone.',
+      timeout:
+        'Telewizor nie odpowiedział na czas - polecenie mogło zostać wykonane. Poczekaj na następny odczyt.',
+      wakeFailed:
+        'Wybudzenie telewizora nie zostało wysłane - AMX nie mógł go nadać. Spróbuj ponownie za minutę.',
+    },
+    amplifier: {
+      unknownAmplifier: 'Usługa nie zna już tego amplitunera.',
+      unavailable:
+        'Nie można połączyć się z amplitunerem - nic nie zostało wysłane. Spróbuj ponownie za minutę.',
+      refused: 'Amplituner zamknął połączenie, zanim odpowiedział. Spróbuj ponownie za minutę.',
+      timeout:
+        'Amplituner nie odpowiedział na czas - polecenie mogło zostać wykonane. Sprawdź jego stan.',
     },
   },
   amplifier: {
