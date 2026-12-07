@@ -1157,8 +1157,9 @@ e2e/              # Playwright tests
     - **The power of the televisions and of the Denon** (HAS-580, media-service >= 0.13.0; owner 2026-12-07: on and off
       on the LG, the Samsung and the Denon, the input of the LG left out, the Harman Kardon without power). One component,
       `MediaPower`: on / off one bar of the global `.segments` (the look of a light), the state the service reports pressed
-      (`aria-pressed`, neither while not known), its frame drawn over the buttons (`::after` - the background of a pressed
-      button covered a part of the border at a fraction of a pixel). **Sent at once, with no question** (owner,
+      (`aria-pressed`, neither while not known), its frame an `outline` (`outline-offset: -1px`), painted over the buttons and
+      never cut by the `overflow` of the bar - at a fraction of a pixel the border lost its bottom edge under a pressed
+      button, and a frame of `::after` its top edge to the clip of the overflow (both on the Denon card). **Sent at once, with no question** (owner,
       2026-12-07 - **an exception to "a control that changes the house asks first"**, as the lights: frequent and
       reversible), once, with the member of the profile; one command at a time (`DeviceCommands`), then the device read
       again - only that read moves the bar. Under the bar a place reserved for the outcome (40 px): "sent" for

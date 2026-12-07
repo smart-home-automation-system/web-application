@@ -98,21 +98,13 @@ export const POWER_SENT_SHOWN_MS = 60_000;
       gap: 6px;
     }
 
-    // the frame of the bar drawn over its buttons: on a card that puts the bar at a fraction of a pixel (centred in
-    // the card of the Denon), the background of the pressed button covered a part of the border of .segments
+    // the frame of the bar is an outline, painted after its buttons and never cut by its own overflow: on a card that
+    // puts the bar at a fraction of a pixel (the card of the Denon), the border of .segments lost its bottom edge under
+    // the background of the pressed button, and a frame of ::after lost its top edge to the clip of the overflow
     .segments {
-      position: relative;
       border: 0;
-
-      &::after {
-        content: '';
-        position: absolute;
-        z-index: 1;
-        inset: 0;
-        border: 1px solid var(--mat-sys-outline);
-        border-radius: inherit;
-        pointer-events: none;
-      }
+      outline: 1px solid var(--mat-sys-outline);
+      outline-offset: -1px;
     }
 
     // the outcome under the bar has its place from the start - two lines of a note, or a short failure
