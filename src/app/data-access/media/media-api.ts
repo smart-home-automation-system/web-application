@@ -99,6 +99,18 @@ export interface TreadmillDay {
   readonly energyWh?: number;
 }
 
+/**
+ * An amplifier as `GET /media/amplifiers` gives it (HAS-579, media-service >= 0.13.0) - the Denon AV receiver, read
+ * from it on every call. `state` is left out while it is not known (not reached, no answer in time) - **never off**.
+ */
+export interface Amplifier {
+  readonly id: number;
+  /** `denon` - the name of the card; a word this version does not know is printed as it came. */
+  readonly vendor?: string;
+  /** `on` or `off` (standby); left out while it is not known. */
+  readonly state?: string;
+}
+
 /** The dates of the house a period is asked for, both included. */
 export interface UsageDays {
   readonly from: string;
@@ -107,6 +119,9 @@ export interface UsageDays {
 
 /** The state of the televisions: media-service reads them every 30 s. */
 const POLL_TELEVISIONS_EVERY_MS = 30_000;
+
+/** The amplifiers: the service asks the receiver itself on every call - a few milliseconds. */
+const POLL_AMPLIFIERS_EVERY_MS = 15_000;
 
 /** Their days and sessions: a minute is enough for a history whose today grows by the reading. */
 const POLL_USAGE_EVERY_MS = 60_000;
@@ -129,7 +144,9 @@ export function usageDays(range: HistoryRange): UsageDays {
  * The audio and video equipment of `media-service` (epic HAS-508, the service >= 0.2.0 behind the gateway >= 0.14.0):
  * the unlock of the amplifier that hangs after every loss of the grid, since HAS-536 the usage of the televisions
  * (media-service >= 0.10.0), since HAS-539 the television rule of the treadmill (media-service >= 0.9.0) and since
- * HAS-541 the use of the treadmill - its sessions and days (media-service >= 0.8.0). The amplifier has no state the service could ask for (HAS-515), so it has no `watch`.
+ * HAS-541 the use of the treadmill - its sessions and days (media-service >= 0.8.0); since HAS-580 the power of the
+ * televisions and of the Denon AV receiver (media-service >= 0.13.0). The Harman Kardon has no state the service could
+ * ask for (HAS-515), so its unlock has no `watch`.
  */
 @Injectable({ providedIn: 'root' })
 export class MediaApi {
@@ -143,6 +160,42 @@ export class MediaApi {
   unlockAmplifier(member: string): Observable<void> {
     return this.api
       .post<unknown>('/media/amplifier/unlock', undefined, { source: 'dashboard', member })
+      .pipe(map(() => undefined));
+  }
+
+  /**
+   * `POST /media/televisions/{id}/power?state=on|off&source=dashboard&member=` (HAS-537, the Samsung since media-service
+   * 0.12.2, HAS-578): 202 once the television carried it out - for on of the LG once the Television master took the
+   * wake; the next reading of the service shows the new state. Sent once, the answer not used - the card reads again.
+   */
+  televisionPower(id: number, on: boolean, member: string): Observable<void> {
+    return this.api
+      .post<unknown>(`/media/televisions/${id}/power`, undefined, {
+        state: on ? 'on' : 'off',
+        source: 'dashboard',
+        member,
+      })
+      .pipe(map(() => undefined));
+  }
+
+  /** `GET /media/amplifiers` every 15 s (HAS-579, media-service >= 0.13.0): every amplifier with its power state. */
+  watchAmplifiers(): PollingResource<readonly Amplifier[] | null> {
+    return pollingResource(() => this.api.get<readonly Amplifier[] | null>('/media/amplifiers'), {
+      intervalMs: POLL_AMPLIFIERS_EVERY_MS,
+    });
+  }
+
+  /**
+   * `POST /media/amplifiers/{id}/power?state=on|off&source=dashboard&member=` (HAS-579, media-service >= 0.13.0): 202
+   * once the amplifier answered the state it was sent. Sent once, the answer not used - the card reads again.
+   */
+  amplifierPower(id: number, on: boolean, member: string): Observable<void> {
+    return this.api
+      .post<unknown>(`/media/amplifiers/${id}/power`, undefined, {
+        state: on ? 'on' : 'off',
+        source: 'dashboard',
+        member,
+      })
       .pipe(map(() => undefined));
   }
 

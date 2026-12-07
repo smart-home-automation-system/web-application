@@ -155,6 +155,9 @@ const STATE_ICONS: Readonly<Record<TreadmillUseState, string>> = {
             </dl>
           }
           <app-api-error-strip [error]="treadmill().error()" [describeWith]="describeStatus" />
+          <!-- the place of the power of a television (HAS-580, owner on the preview): the sessions start level with
+               those of the LG beside it -->
+          <div class="power-space" aria-hidden="true"></div>
 
           <h3 class="sessions__title">{{ t('treadmill.usage.sessions.title') }}</h3>
           <app-history-frame

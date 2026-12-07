@@ -30,7 +30,10 @@ import { addRequest, markRequestDone, memberRequests, removeRequest } from './re
 import { blindsByRoom, moveBlind, moveBlindTo, moveRoom, pauseBlind } from './blinds.fixtures';
 import { calendarDays } from './calendar.fixtures';
 import {
+  amplifierPower,
+  amplifiers,
   saveTreadmillAutomation,
+  televisionPower,
   televisionDays,
   televisionSessions,
   televisions,
@@ -650,6 +653,34 @@ export const MOCK_HANDLERS: readonly MockHandler[] = [
     method: 'GET',
     path: /^\/home\/media\/televisions\/(\d+)\/days$/,
     reply: (request, fresh, [id]) => televisionDays(id, from(request), to(request), fresh),
+  },
+  // HAS-580: on and off of a television and of the Denon, and the state of the Denon
+  {
+    method: 'POST',
+    path: /^\/home\/media\/televisions\/(\d+)\/power$/,
+    reply: (request, _fresh, [id]) =>
+      televisionPower(
+        id,
+        request.params.get('state'),
+        request.params.get('source'),
+        request.params.get('member'),
+      ),
+  },
+  {
+    method: 'GET',
+    path: '/home/media/amplifiers',
+    reply: () => amplifiers(),
+  },
+  {
+    method: 'POST',
+    path: /^\/home\/media\/amplifiers\/(\d+)\/power$/,
+    reply: (request, _fresh, [id]) =>
+      amplifierPower(
+        id,
+        request.params.get('state'),
+        request.params.get('source'),
+        request.params.get('member'),
+      ),
   },
   // HAS-539: the treadmill of media-service with its television rule, and the switch of the rule
   {

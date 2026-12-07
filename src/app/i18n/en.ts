@@ -3037,7 +3037,8 @@ export const en = {
       other: 'The rule of the treadmill is at:',
     },
     since: 'Treadmill switched on at {{ time }}',
-    offAt: 'The television goes off at {{ time }} unless the belt runs again - and the plug of the treadmill right after it.',
+    offAt:
+      'The television goes off at {{ time }} unless the belt runs again - and the plug of the treadmill right after it.',
     switch: 'Television with the treadmill',
     explain:
       'Switching the treadmill on wakes the television on its input. Once the belt has stopped for a while, the television goes off, and the plug of the treadmill right after it.',
@@ -3159,6 +3160,54 @@ export const en = {
     error: {
       unknownTelevision: 'The service does not know this television any more.',
       invalidPeriod: 'The service refused the period of the history.',
+    },
+  },
+  // HAS-580: the amplifiers with power on the media page - the Denon AV receiver
+  amplifiers: {
+    title: '{{ vendor }} receiver',
+    generic: 'Receivers',
+    loading: 'Loading the receivers',
+    none: 'The service lists no receiver.',
+    vendor: {
+      denon: 'Denon',
+    },
+    state: {
+      on: 'On',
+      off: 'Off',
+      unknown: 'State not known',
+    },
+  },
+  // HAS-580: on and off of a television or a receiver of the media page
+  power: {
+    on: 'On',
+    off: 'Off',
+    sending: 'Sending…',
+    sent: 'Done.',
+    sentTelevision: 'Sent - the state follows with the next reading, within a minute.',
+    noAnswer:
+      'No answer from the house - the command may have been carried out. Wait for the next reading.',
+    unknownMember:
+      'The person of this profile is not a household member any more. Open your personal link again.',
+    registryUnavailable:
+      'The household registry cannot be read now, so nothing was sent. Try again in a minute.',
+    television: {
+      unknownTelevision: 'The service does not know this television any more.',
+      notSupported: 'This television does not take this command.',
+      unavailable: 'The television cannot be reached - nothing was sent. Is it plugged in?',
+      refused: 'The television did not carry the command out. Try again in a minute.',
+      pairingLost:
+        'The television refused the pairing of the service - it has to be paired again. Nothing was switched.',
+      timeout:
+        'The television did not answer in time - the command may have been carried out. Wait for the next reading.',
+      wakeFailed:
+        'The wake of the television did not go out - the AMX could not send it. Try again in a minute.',
+    },
+    amplifier: {
+      unknownAmplifier: 'The service does not know this receiver any more.',
+      unavailable: 'The receiver cannot be reached - nothing was sent. Try again in a minute.',
+      refused: 'The receiver closed the connection before it answered. Try again in a minute.',
+      timeout:
+        'The receiver did not answer in time - the command may have been carried out. Look at its state.',
     },
   },
   settings: {

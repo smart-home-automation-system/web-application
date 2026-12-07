@@ -57,14 +57,20 @@ test('keeps the sessions of the two televisions level', async ({ page }) => {
     await expect(chart.locator('svg').first()).toBeVisible();
   }
 
+  // the use of the treadmill beside the LG too - it keeps the place of the power of a television (HAS-580)
   const offsets = await page.evaluate(() =>
-    [1, 2].map((id) => {
-      const card = document.querySelector(`[data-testid="television"][data-television="${id}"]`)!;
+    [
+      '[data-testid="television"][data-television="1"]',
+      '[data-testid="television"][data-television="2"]',
+      '[data-testid="treadmill-usage"]',
+    ].map((selector) => {
+      const card = document.querySelector(selector)!;
       const title = card.querySelector('.sessions__title')!;
       return Math.round(title.getBoundingClientRect().top - card.getBoundingClientRect().top);
     }),
   );
-  expect(offsets[0]).toBe(offsets[1]);
+  expect(offsets[1]).toBe(offsets[0]);
+  expect(offsets[2]).toBe(offsets[0]);
 });
 
 test('asks for the sessions of another period', async ({ page }) => {
@@ -106,6 +112,42 @@ test('tells the 404 of an older service on one card and keeps the amplifier', as
   await expect(placeholder).toContainText('404');
   await expect(page.getByTestId('television')).toHaveCount(0);
   await expect(page.getByTestId('amplifier-unlock')).toBeEnabled();
+});
+
+// HAS-580: on and off of a television and of the Denon - sent at once, the state moved only by the read after it
+test('switches a television and the Denon, read back', async ({ page }) => {
+  await page.goto('/media');
+
+  const samsung = page.locator('[data-testid="television"][data-television="2"]');
+  await expect(samsung.getByTestId('power-off')).toHaveAttribute('aria-pressed', 'true');
+  await samsung.getByTestId('power-on').click();
+  await expect(samsung.getByTestId('television-state')).toHaveAttribute('data-state', 'on');
+  await expect(samsung.getByTestId('power-on')).toHaveAttribute('aria-pressed', 'true');
+  await expect(samsung.getByTestId('power-sent')).toContainText('next reading');
+
+  const denon = page.locator('app-media-room[data-room="sanctum"]').getByTestId('amplifier-power');
+  await expect(denon.getByTestId('amplifier-power-title')).toHaveText('Denon receiver');
+  await expect(denon.getByTestId('amplifier-state')).toHaveAttribute('data-state', 'off');
+  await denon.getByTestId('power-on').click();
+  await expect(denon.getByTestId('amplifier-state')).toHaveAttribute('data-state', 'on');
+});
+
+test('tells a refused power command and the 404 of a service before the Denon', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('mock-television-power', 'pairing');
+    localStorage.setItem('mock-amplifiers', 'old');
+  });
+  await page.goto('/media');
+
+  const samsung = page.locator('[data-testid="television"][data-television="2"]');
+  await samsung.getByTestId('power-on').click();
+  await expect(samsung.getByTestId('power-failure')).toContainText('paired again');
+  await expect(samsung.getByTestId('television-state')).toHaveAttribute('data-state', 'off');
+  const receivers = page.getByTestId('amplifier-power');
+  await expect(receivers).toContainText('Receivers');
+  await expect(receivers).toContainText('404');
 });
 
 test('names the televisions in Polish', async ({ page }) => {
@@ -164,6 +206,7 @@ test('puts every card of the bedroom in one row, the rule last, the other rooms 
       bedroomRow: box('app-media-room[data-room="bedroom"] .cards'),
       samsung: box('[data-testid="television"][data-television="2"]'),
       samsungChart: box('[data-testid="television-days"][data-television="2"]'),
+      denon: box('[data-testid="amplifier-power"]'),
       sanctumRow: box('app-media-room[data-room="sanctum"] .cards'),
     };
   });
@@ -177,7 +220,8 @@ test('puts every card of the bedroom in one row, the rule last, the other rooms 
   expect(boxes.chart.bottom - boxes.total.bottom).toBeLessThan(40);
   // the two cards of sanctum in the middle of their row
   const middle = (boxes.sanctumRow.left + boxes.sanctumRow.right) / 2;
-  expect(Math.abs((boxes.samsung.left + boxes.samsungChart.right) / 2 - middle)).toBeLessThan(2);
+  expect(Math.abs((boxes.samsung.left + boxes.denon.right) / 2 - middle)).toBeLessThan(2);
+  expect(boxes.denon.left).toBeGreaterThan(boxes.samsungChart.left);
 });
 
 test('tells why the television is on and switches the rule of the treadmill, read back', async ({

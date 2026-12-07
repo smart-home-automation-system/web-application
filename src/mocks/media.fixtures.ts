@@ -23,8 +23,8 @@ function refusal(status: number, message: string, code: string): MockReply {
   return { status, body: { errors: [{ message, code }] } };
 }
 
-/** `POST /home/media/amplifier/unlock?source=dashboard&member=`. */
-export function unlockAmplifier(source: string | null, member: string | null): MockReply {
+/** The checks of the source and the member every write of media-service makes; `undefined` when they pass. */
+function memberRefusal(source: string | null, member: string | null): MockReply | undefined {
   if (source !== 'dashboard') {
     return { status: 400, body: { errors: [{ message: 'source must be dashboard' }] } };
   }
@@ -34,8 +34,16 @@ export function unlockAmplifier(source: string | null, member: string | null): M
   const profile = householdProfiles().find(
     (candidate) => candidate.name.toLowerCase() === member.toLowerCase(),
   );
-  if (profile === undefined) {
-    return refusal(400, 'Unknown household member', 'UNKNOWN_MEMBER');
+  return profile === undefined
+    ? refusal(400, 'Unknown household member', 'UNKNOWN_MEMBER')
+    : undefined;
+}
+
+/** `POST /home/media/amplifier/unlock?source=dashboard&member=`. */
+export function unlockAmplifier(source: string | null, member: string | null): MockReply {
+  const refused = memberRefusal(source, member);
+  if (refused !== undefined) {
+    return refused;
   }
   const trouble = readText('mock-amplifier');
   if (trouble !== undefined && Object.hasOwn(TROUBLE, trouble)) {
@@ -149,11 +157,118 @@ function olderService(path: string): MockReply {
   return { status: 404, body: { path, status: 404, error: 'Not Found' } };
 }
 
-/** The state the mock gives a television: the LG on HDMI 2, the Samsung off. */
+/** The state the mock gives a television: the LG on HDMI 2, the Samsung off - or what a power command set. */
 function stateOf(id: number, now: Date): Record<string, string> {
+  const commanded = poweredTelevisions.get(id);
+  if (commanded !== undefined) {
+    return commanded.on
+      ? { state: 'on', since: commanded.since, ...(id === 1 ? { input: 'HDMI_2' } : {}) }
+      : { state: 'off', since: commanded.since };
+  }
   return id === 1
     ? { state: 'on', since: houseTime(now, LG_ON_FOR_S), input: 'HDMI_2' }
     : { state: 'off', since: houseTime(now, SAMSUNG_OFF_FOR_S) };
+}
+
+/**
+ * The power commands of the televisions (HAS-580), kept until a reload: the next read answers the state asked for at
+ * once (the service shows it with its next reading, up to 30 s later). The sessions do not follow them.
+ */
+const poweredTelevisions = new Map<number, { readonly on: boolean; readonly since: string }>();
+
+/**
+ * `localStorage['mock-television-power']` refuses a power command of a television as the service does: `off` - not
+ * reached (`503 TELEVISION_UNAVAILABLE`), `refused` (`502 TELEVISION_REFUSED`), `pairing` - the Samsung refused its
+ * token (`502 TELEVISION_PAIRING_LOST`), `slow` (`504 TELEVISION_TIMEOUT`), `wake` - the wake of the LG did not go out
+ * (`502 WAKE_FAILED`).
+ */
+const TELEVISION_POWER_TROUBLE: Readonly<Record<string, MockReply>> = {
+  off: refusal(503, 'Television unavailable', 'TELEVISION_UNAVAILABLE'),
+  refused: refusal(502, 'Television refused', 'TELEVISION_REFUSED'),
+  pairing: refusal(502, 'Television pairing lost', 'TELEVISION_PAIRING_LOST'),
+  slow: refusal(504, 'Television timeout', 'TELEVISION_TIMEOUT'),
+  wake: refusal(502, 'Wake failed', 'WAKE_FAILED'),
+};
+
+/** `POST /home/media/televisions/{id}/power?state=on|off&source=dashboard&member=` - the checks in the service's order. */
+export function televisionPower(
+  id: string,
+  state: string | null,
+  source: string | null,
+  member: string | null,
+  now = new Date(),
+): MockReply {
+  if (state !== 'on' && state !== 'off') {
+    return { status: 400, body: { errors: [{ message: 'state must be on or off' }] } };
+  }
+  if (!knownTelevision(id)) {
+    return refusal(404, 'Unknown television', 'UNKNOWN_TELEVISION');
+  }
+  const refused = memberRefusal(source, member);
+  if (refused !== undefined) {
+    return refused;
+  }
+  const trouble = readText('mock-television-power');
+  if (trouble !== undefined && Object.hasOwn(TELEVISION_POWER_TROUBLE, trouble)) {
+    return TELEVISION_POWER_TROUBLE[trouble];
+  }
+  poweredTelevisions.set(Number(id), { on: state === 'on', since: houseTime(now, 0) });
+  return { status: 202, body: null };
+}
+
+/**
+ * The amplifiers with power (HAS-579): the Denon, off until switched on - kept until a reload.
+ * `localStorage['mock-amplifiers']`: `old` - the 404 of a media-service older than 0.13.0, `unknown` - the state left
+ * out (the receiver not reached). `localStorage['mock-amplifier-power']` refuses a command: `off` (`503
+ * AMPLIFIER_UNAVAILABLE`), `refused` (`502 AMPLIFIER_REFUSED`), `slow` (`504 AMPLIFIER_TIMEOUT`).
+ */
+let denonOn = false;
+
+/** The power of the televisions and of the Denon anew, for a unit test that switched them. */
+export function resetPower(): void {
+  poweredTelevisions.clear();
+  denonOn = false;
+}
+
+const AMPLIFIER_POWER_TROUBLE: Readonly<Record<string, MockReply>> = {
+  off: refusal(503, 'Amplifier unavailable', 'AMPLIFIER_UNAVAILABLE'),
+  refused: refusal(502, 'Amplifier refused', 'AMPLIFIER_REFUSED'),
+  slow: refusal(504, 'Amplifier timeout', 'AMPLIFIER_TIMEOUT'),
+};
+
+/** `GET /home/media/amplifiers`. */
+export function amplifiers(): MockReply {
+  const trouble = readText('mock-amplifiers');
+  if (trouble === 'old') {
+    return olderService('/amplifiers');
+  }
+  const state = trouble === 'unknown' ? {} : { state: denonOn ? 'on' : 'off' };
+  return { status: 200, body: [{ id: 1, vendor: 'denon', ...state }] };
+}
+
+/** `POST /home/media/amplifiers/{id}/power?state=on|off&source=dashboard&member=` - the amplifier first, then the member. */
+export function amplifierPower(
+  id: string,
+  state: string | null,
+  source: string | null,
+  member: string | null,
+): MockReply {
+  if (state !== 'on' && state !== 'off') {
+    return { status: 400, body: { errors: [{ message: 'state must be on or off' }] } };
+  }
+  if (id !== '1') {
+    return refusal(404, 'Unknown amplifier', 'UNKNOWN_AMPLIFIER');
+  }
+  const refused = memberRefusal(source, member);
+  if (refused !== undefined) {
+    return refused;
+  }
+  const trouble = readText('mock-amplifier-power');
+  if (trouble !== undefined && Object.hasOwn(AMPLIFIER_POWER_TROUBLE, trouble)) {
+    return AMPLIFIER_POWER_TROUBLE[trouble];
+  }
+  denonOn = state === 'on';
+  return { status: 202, body: null };
 }
 
 /** `GET /home/media/televisions`. */

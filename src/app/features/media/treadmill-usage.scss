@@ -17,3 +17,10 @@
     color: var(--app-domain);
   }
 }
+
+// the place of the power of a television (HAS-580): as tall as `MediaPower` with no outcome told - its bar (40 px), its
+// gap (6 px) and the place of the outcome (40 px), so the sessions start level with those of the LG beside it. A change
+// of the measures there is a change here (e2e: keeps the sessions of the televisions and the treadmill level)
+.power-space {
+  height: 86px;
+}

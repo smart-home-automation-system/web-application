@@ -123,6 +123,8 @@ describe('translations', () => {
       'treadmill.usage.wh',
       'treadmill.usage.kwh',
       'treadmill.usage.energyUnknown',
+      // the brand of the AV receiver (HAS-580)
+      'amplifiers.vendor.denon',
     ];
     const untranslated = Object.keys(texts['en']).filter(
       (key) => texts['en'][key] === texts['pl'][key] && !sameOnPurpose.includes(key),

@@ -91,7 +91,9 @@ e2e/              # Playwright tests
   the next change), and the control that opened it is disabled while it is open. **The questions
   still inside a card** (the editors, the removals, the power cycle of the air conditioners) **move into the
   window with the next task that touches them** - the heating switch moved with HAS-438 (`HeatingSwitch`, testId
-  `heating-switch-question`, its button in the bottom right corner of the card). A template
+  `heating-switch-question`, its button in the bottom right corner of the card). **The owner's exceptions send at once,
+  with no question** (frequent and reversible): the lights, the blinds, the gates, the start of the circulation pump and
+  the power of the televisions and the Denon (HAS-580, owner 2026-12-07). A template
   reference must not carry the name of a method the template calls (`#cancel` next to
   `cancel()` does not compile).
 - **A report somebody can change the question of carries its question** (HAS-203, presence):
@@ -577,7 +579,9 @@ e2e/              # Playwright tests
     banner for the administrator and on My room for every member in the rooms of their profile) and the switches of
     the reactions to an alarm (the safety page); and since HAS-517 the unlock of the amplifier (`POST
     /home/media/amplifier/unlock?source=dashboard&member=`, after a question, the media page - the administrator, and a member with
-    `amplifier_unlock`). (The blinds page adds the
+    `amplifier_unlock`); and since HAS-580 the power of the televisions and of the Denon AV receiver (`POST
+    /home/media/televisions/{id}/power` and `/home/media/amplifiers/{id}/power`, `?state=on|off&source=dashboard&member=`,
+    at once with no question, the media page - the administrator). (The blinds page adds the
     switch of a schedule of the blinds, and its editor - HAS-253 - makes, changes and removes
     the schedules.)
 - **The blinds** (HAS-252, `features/blinds/`, the administrator's; route `/blinds`, after the
@@ -1150,6 +1154,28 @@ e2e/              # Playwright tests
       morning run on two days of three and now and then an evening walk, 40 days, today the run of 61 min that ended 4
       minutes ago (`waking` adds one going on); `localStorage['mock-treadmill-usage']` = `no-energy` (no energy in any
       session or day) | `empty` (no session).
+    - **The power of the televisions and of the Denon** (HAS-580, media-service >= 0.13.0; owner 2026-12-07: on and off
+      on the LG, the Samsung and the Denon, the input of the LG left out, the Harman Kardon without power). One component,
+      `MediaPower`: on / off one bar of the global `.segments` (the look of a light), the state the service reports pressed
+      (`aria-pressed`, neither while not known), its frame an `outline` (`outline-offset: -1px`), painted over the buttons and
+      never cut by the `overflow` of the bar - at a fraction of a pixel the border lost its bottom edge under a pressed
+      button, and a frame of `::after` its top edge to the clip of the overflow (both on the Denon card). **Sent at once, with no question** (owner,
+      2026-12-07 - **an exception to "a control that changes the house asks first"**, as the lights: frequent and
+      reversible), once, with the member of the profile; one command at a time (`DeviceCommands`), then the device read
+      again - only that read moves the bar. Under the bar a place reserved for the outcome (40 px): "sent" for
+      `POWER_SENT_SHOWN_MS` (a minute; for a television it says the state comes with the next reading - the service reads
+      every 30 s, so the new state can take up to a minute), a failure until the next command - **except one that may
+      have been carried out** (no answer, `TELEVISION_TIMEOUT`, `AMPLIFIER_TIMEOUT`), which goes once the device reads as
+      asked. The codes are `TELEVISION_POWER_ERROR_TEXTS` and `AMPLIFIER_POWER_ERROR_TEXTS` (`power-labels.ts`, its spec
+      lists them). In the card of a television it is the projected content between the facts and the sessions;
+      `TreadmillUsage` has `.power-space` (86 px, its height with no outcome - a change of the measures there is a change
+      here; e2e pins the level of the sessions). **The Denon is a card of its own** (`AmplifierCard`, "Denon receiver" /
+      "Amplituner Denon") after the televisions of sanctum (`AMPLIFIER_ROOMS` by vendor - media-service names no room):
+      `GET /media/amplifiers` every 15 s (the service asks the receiver on every call), held by `TelevisionCards`, whose
+      rows merge the rooms of the televisions with the amplifiers; until the first answer the card waits in sanctum with
+      a progress bar, and the 404 of a service older than 0.13.0 is told there. Mock: `localStorage['mock-television-power']`
+      = `off` | `refused` | `pairing` | `slow` | `wake`, `mock-amplifiers` = `old` | `unknown`, `mock-amplifier-power` =
+      `off` | `refused` | `slow`; a command changes the next read until a reload.
 - **The gate page** (HAS-454, `features/gate/`, route `/gate` of every member - owner 2026-11-19: a page in the menu
   of everyone right after My room, not a card on My room, whose cards belong to the room; the target of the push of a
   ring; from `gate-service` >= 0.10.0). Three calls in the strip of sources (`GET /gate`, `/gate/garage` every 5 s,
