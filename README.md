@@ -365,6 +365,10 @@ dashboards:
     and since when, the time today, the draw of its plug and its last reading, its sessions of 7 or 30 days five at a
     time with their length and energy, and a chart of its minutes per day with the energy of a day in the tooltip and
     the totals of the period. Needs `media-service` 0.8.0; against an older one the two cards show the 404.
+    **The power** (HAS-580, the administrator alone): On and Off on the card of each television (the LG and the
+    Samsung) and a card of the Denon AV receiver in the row of sanctum with its state - sent at once with no question,
+    then read back; a state not known presses neither button. Needs `media-service` 0.13.0; against an older one the
+    Denon card shows the 404 and the televisions work.
 - **The fire alarm** (HAS-469): above every page, for every member with a profile, a red strip for each detector in
   alarm - the room and the detector, "muted" once it is - with no close: it goes when the service no longer reports
   the alarm. The administrator alone gets **Mute** on it, after a question, and a strip for a base station of the
@@ -705,6 +709,9 @@ Endpoints used today:
 | `GET` | `/home/gate/events?from=&to=` | The rings, calls, unlocks, commands, garage moves and - from `gate-service` 0.15.0 - the moves of the driveway gate of 7 or 30 days, the newest first (gate), asked when the period changes, then every 30 s |
 | `GET` | `/home/safety` | Every fire detector with its flags (alarm, online, battery, end of life, fault, muted, self test), model, firmware, last heard and whether its last command was confirmed, and the base stations (the banner of every page, the safety page, the overview, my room), polled every 30 s and right after a command. Needs `safety-service` 0.1.0 and `api-gateway-service` 0.13.0 or later |
 | `POST` | `/home/media/amplifier/unlock?source=dashboard&member=` | Unlocks the amplifier, after a question, the member of the profile with it (the media page - the administrator, or a member with `amplifier_unlock`); sent once, **its answer is the outcome** - 202 the amplifier took the file - since the amplifier has no state to read back. The six codes of `AmplifierError` worded. Needs `media-service` 0.3.0 and the gateway 0.14.0 or later |
+| `POST` | `/home/media/televisions/{id}/power?state=on\|off&source=dashboard&member=` | On or off of a television (the card of the LG or the Samsung on the media page, the administrator alone), at once with no question, sent once and the televisions read back - the service shows the new state with its next reading; its answer is not used. The codes of `TelevisionError` worded. Needs `media-service` 0.13.0 |
+| `GET` | `/home/media/amplifiers` | The Denon AV receiver with its power state (its card on the media page, the administrator alone), polled every 15 s; a state left out is not known, never off. Needs `media-service` 0.13.0 |
+| `POST` | `/home/media/amplifiers/{id}/power?state=on\|off&source=dashboard&member=` | On or off of the Denon, at once with no question, sent once and read back; its answer is not used. The codes of `AmplifierError` worded. Needs `media-service` 0.13.0 |
 | `GET` | `/home/media/treadmill` | The plug of the treadmill and its television rule with the switch (the treadmill card of the media page, the administrator alone), polled every 15 s; an answer without `rule` is not known, never off. Needs `media-service` 0.9.0 |
 | `PUT` | `/home/media/treadmill/automation` | The switch of the television rule of the treadmill, `{"enabled": bool}`, sent once with no question and read back; its answer is not used. `INVALID_AUTOMATION` worded. Needs `media-service` 0.9.0 |
 | `GET` | `/home/media/treadmill/sessions?from=&to=` | The sessions of the treadmill of 7 or 30 days with their length and energy, the newest first (the use of the treadmill on the media page, the administrator alone), asked when the period changes, then every minute; an energy left out is shown as unknown. Needs `media-service` 0.8.0 |
