@@ -30,13 +30,19 @@ export interface AmplifierView {
 const text = (value: unknown): string | undefined =>
   typeof value === 'string' && value !== '' ? value : undefined;
 
+/** The vendor in our words - one this version does not know as it came. */
+function vendorText(vendor: string | undefined): DisplayText | undefined {
+  if (vendor === undefined) {
+    return undefined;
+  }
+  return Object.hasOwn(VENDORS, vendor) ? { key: VENDORS[vendor] } : { literal: vendor };
+}
+
 export function toAmplifierView(amplifier: Amplifier): AmplifierView {
   const vendor = text(amplifier.vendor);
-  const known = vendor !== undefined && Object.hasOwn(VENDORS, vendor);
   return {
     id: amplifier.id,
-    vendor:
-      vendor === undefined ? undefined : known ? { key: VENDORS[vendor] } : { literal: vendor },
+    vendor: vendorText(vendor),
     room:
       vendor !== undefined && Object.hasOwn(AMPLIFIER_ROOMS, vendor)
         ? AMPLIFIER_ROOMS[vendor]

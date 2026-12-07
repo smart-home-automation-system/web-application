@@ -7,7 +7,7 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PollingResource } from '../../core/api/polling-resource';
 import { LanguageStore } from '../../core/i18n/language-store';
 import { Amplifier, MediaApi } from '../../data-access/media/media-api';
-import { MessageKey } from '../../i18n/messages';
+import { DisplayText, MessageKey } from '../../i18n/messages';
 import { ApiErrorStrip } from '../../shared/api-error/api-error-strip';
 import { DataFreshness } from '../../shared/data-freshness/data-freshness';
 import { AmplifierView } from './amplifier-views';
@@ -162,15 +162,18 @@ export class AmplifierCard {
   /** "Denon receiver" - in the language of the interface, which it follows. */
   protected readonly name = computed(() => {
     this.language();
-    const vendor = this.amplifier()?.vendor;
-    const word =
-      vendor === undefined
-        ? '?'
-        : vendor.key === undefined
-          ? vendor.literal
-          : this.transloco.translate(vendor.key);
-    return this.transloco.translate('amplifiers.title', { vendor: word });
+    return this.transloco.translate('amplifiers.title', {
+      vendor: this.vendorWord(this.amplifier()?.vendor),
+    });
   });
+
+  /** The vendor in the words of the interface, as it came when this version does not know it. */
+  private vendorWord(vendor: DisplayText | undefined): string {
+    if (vendor === undefined) {
+      return '?';
+    }
+    return vendor.key === undefined ? vendor.literal : this.transloco.translate(vendor.key);
+  }
 
   protected readonly stateKey = computed(
     (): MessageKey => STATE_KEYS[this.amplifier()?.state ?? 'unknown'],
