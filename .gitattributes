@@ -1,0 +1,5 @@
+# Line endings are LF everywhere - in the repository and in the working copy on Windows too (organization.md,
+# Conventions): Prettier writes LF, so a CRLF working copy marked untouched files as changed.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
