@@ -879,6 +879,7 @@ export const pl: Messages = {
       source: {
         dashboard: 'panel',
         automation: 'automatykę',
+        reserve: 'rezerwę baterii',
       },
       endedBy: {
         target: 'cel osiągnięty',

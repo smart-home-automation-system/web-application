@@ -1683,6 +1683,11 @@ e2e/              # Playwright tests
     - **The charge card shows the charges of the service only** (HAS-519): "No charge from the grid commanded by the
       service"; while the reserve holds, the battery charges and the grid meter imports - none of them stale - it adds
       that the inverter tops the battery up to the reserve by itself (`toppingUpTo`, input `toppingUp` of `EnergyControl`).
+    - **A charge has three sources** (`RUN_SOURCES` in `energy-charge.ts`): `dashboard`, `automation` (before a planned
+      outage) and since HAS-607 `reserve` - a charge from the grid energy-service >= 0.33.0 started by itself when the
+      battery fell below the reserve (HAS-586, which removed the all-day charge window). Worded in the accusative of
+      "started by": "the battery reserve" / "rezerwę baterii" (owner, the preview 2026-12-08). A source this version does
+      not know is printed as it came (`wordOf`); the mock has one reserve run among the charges of 30 days.
     - **The control section** (owner 2026-11-29, HAS-527 - the twelve columns of 2026-11-25 left empty space): three rows
       of two cards sharing the width equally from 900 px of the page - the charge and the reserve, the automation (its
       three fields narrow, side by side) and the planned outages, the load shedding and the charges of 30 days; one column
