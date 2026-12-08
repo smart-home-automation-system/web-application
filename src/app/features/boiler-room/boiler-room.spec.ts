@@ -9,7 +9,7 @@ import {
   BoilerPowerGuard,
   BoilerStatus,
 } from '../../data-access/boiler/boiler-api';
-import { toDeviceView, toGuardView } from './boiler-device';
+import { FURNACE_READ_STALE_AFTER_MS, toDeviceView, toGuardView } from './boiler-device';
 import { BoilerRoom, GUARD_SILENT_AFTER_MS } from './boiler-room';
 
 /** 8 October 2026, 11:05:00 on the clocks of the house (Europe/Warsaw, summer time). */
@@ -169,6 +169,103 @@ describe('BoilerRoom', () => {
 
     expect(message.textContent).toBe('{{ message }} <b>hot</b>');
     expect(message.querySelector('b')).toBeNull();
+  });
+
+  // HAS-572: furnace.burning of boiler-service >= 1.8.0 - the relay only enables the furnace
+  describe('whether the furnace burns', () => {
+    const READ_JUST_NOW = note('Furnace status updated', '2026-10-08T11:04:40.596721712');
+    const withFurnace = (furnace: BoilerDeviceStatus): BoilerStatus => ({
+      ...HEATING_THE_HOUSE,
+      furnace,
+    });
+    const state = async () => words((await part('furnace')).querySelector('.device__state'));
+
+    it('says that an enabled furnace burns, tinted with the domain', async () => {
+      answer(withFurnace({ working: true, burning: true, lastMessageReply: READ_JUST_NOW }));
+
+      const furnace = await part('furnace');
+      expect(await state()).toBe('Burning');
+      expect(furnace.getAttribute('data-phase')).toBe('burning');
+      expect(furnace.classList).toContain('device--working');
+      expect(furnace.classList).not.toContain('device--enabled');
+    });
+
+    it('says that an enabled furnace does not burn, framed but not tinted', async () => {
+      answer(withFurnace({ working: true, burning: false, lastMessageReply: READ_JUST_NOW }));
+
+      const furnace = await part('furnace');
+      expect(await state()).toBe('On, not burning');
+      expect(furnace.getAttribute('data-phase')).toBe('idle');
+      expect(furnace.classList).toContain('device--enabled');
+      expect(furnace.classList).not.toContain('device--working');
+    });
+
+    it('says off for a furnace whose relay is off', async () => {
+      answer(withFurnace({ working: false, burning: false, lastMessageReply: READ_JUST_NOW }));
+
+      const furnace = await part('furnace');
+      expect(await state()).toBe('Off');
+      expect(furnace.hasAttribute('data-phase')).toBe(false);
+      expect(furnace.classList).not.toContain('device--enabled');
+    });
+
+    // missing is never "not burning": a service older than 1.8.0, or not read since a switch-on
+    it.each([
+      ['left out', undefined],
+      ['a text', 'false'],
+      ['null', null],
+    ])('keeps the words of before when burning is %s', async (_, burning) => {
+      answer(
+        withFurnace({
+          working: true,
+          burning: burning as boolean | undefined,
+          lastMessageReply: READ_JUST_NOW,
+        }),
+      );
+
+      const furnace = await part('furnace');
+      expect(await state()).toBe('On');
+      expect(furnace.hasAttribute('data-phase')).toBe(false);
+      expect(furnace.classList).toContain('device--working');
+    });
+
+    // burning survives a read that failed, with the time of the last good one
+    it('does not trust a burning that was read too long ago', async () => {
+      answer(withFurnace({ working: true, burning: false, lastMessageReply: READ_JUST_NOW }));
+      expect(await state()).toBe('On, not burning');
+
+      // read 20 s before NOW: past the bound once the clock moved by it
+      vi.advanceTimersByTime(FURNACE_READ_STALE_AFTER_MS);
+
+      expect(await state()).toBe('On');
+      expect((await part('furnace')).hasAttribute('data-phase')).toBe(false);
+    });
+
+    it('does not judge a burning without the time of its read', async () => {
+      answer(withFurnace({ working: true, burning: true }));
+
+      expect(await state()).toBe('On');
+    });
+
+    it('speaks Polish', async () => {
+      await useLanguage('pl');
+      answer(withFurnace({ working: true, burning: true, lastMessageReply: READ_JUST_NOW }));
+      expect(await state()).toBe('Pali się');
+
+      answer(withFurnace({ working: true, burning: false, lastMessageReply: READ_JUST_NOW }));
+      expect(await state()).toBe('Włączony, nie pali');
+    });
+  });
+
+  describe('toDeviceView', () => {
+    it('reads burning only when it is a boolean', () => {
+      expect(toDeviceView({ working: true, burning: true }).burning).toBe(true);
+      expect(toDeviceView({ working: true, burning: false }).burning).toBe(false);
+      expect(toDeviceView({ working: true }).burning).toBeUndefined();
+      expect(
+        toDeviceView({ working: true, burning: 'true' } as unknown as BoilerDeviceStatus).burning,
+      ).toBeUndefined();
+    });
   });
 
   // HAS-561: the power guard of the Pro 4, read once a minute by the service

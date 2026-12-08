@@ -529,16 +529,24 @@ test.describe('the water of the house', () => {
 // HAS-402: the water softener on the water page - its state, its history, the alerts of its cloud, a regeneration
 // after a question and the live flow
 test.describe('the water softener', () => {
-  test('shows the salt, the water, the regeneration, the history and the alerts of the cloud', async ({ page }) => {
+  test('shows the salt, the water, the regeneration, the history and the alerts of the cloud', async ({
+    page,
+  }) => {
     await page.goto('/water');
 
     const softener = page.getByTestId('softener');
     await expect(softener.getByTestId('softener-salt-days')).toHaveText('Lasts 18 days');
     await expect(softener.getByTestId('softener-used-today')).toHaveText('Used today 214 l');
-    await expect(softener.getByTestId('softener-hardness')).toHaveText('Hardness of the water 205 mg/l CaCO₃');
-    await expect(softener.getByTestId('softener-regeneration-state')).toHaveText('No regeneration planned');
+    await expect(softener.getByTestId('softener-hardness')).toHaveText(
+      'Hardness of the water 205 mg/l CaCO₃',
+    );
+    await expect(softener.getByTestId('softener-regeneration-state')).toHaveText(
+      'No regeneration planned',
+    );
     await expect(softener.getByTestId('softener-measured')).toContainText('Read from the cloud');
-    await expect(page.getByTestId('softener-salt-history').locator('.chart__plot svg')).toBeVisible();
+    await expect(
+      page.getByTestId('softener-salt-history').locator('.chart__plot svg'),
+    ).toBeVisible();
     await expect(page.getByTestId('softener-regeneration-marks')).toHaveText('Regenerations: 5');
     await expect(page.getByTestId('softener-days').locator('.chart__plot svg')).toBeVisible();
     const alerts = page.getByTestId('softener-alerts');
@@ -585,7 +593,9 @@ test.describe('the water softener', () => {
 
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(tonight).toBeFocused();
-    await expect(page.getByTestId('softener-regeneration-state')).toHaveText('No regeneration planned');
+    await expect(page.getByTestId('softener-regeneration-state')).toHaveText(
+      'No regeneration planned',
+    );
   });
 
   test('shows the flow live while the switch is on', async ({ page }) => {
@@ -593,7 +603,9 @@ test.describe('the water softener', () => {
     const softener = page.getByTestId('softener');
     await expect(softener.getByTestId('softener-flow')).toHaveText('Flow 0.0 l/min');
 
-    await expect(softener.getByTestId('softener-flow-note')).toHaveText('The last value the cloud had.');
+    await expect(softener.getByTestId('softener-flow-note')).toHaveText(
+      'The last value the cloud had.',
+    );
 
     await softener.getByTestId('softener-live').getByRole('switch').click();
 
@@ -701,9 +713,7 @@ test.describe('hot water', () => {
     await expect(page.getByTestId('tank')).toHaveText('40.6 °C');
     const gauge = temperatures.getByRole('meter');
     await expect(gauge).toHaveAttribute('aria-valuetext', '40.6 °C; kept between 38 and 42 °C');
-    await expect(temperatures).toContainText(
-      'Heated below 38\u00a0°C, up to 42\u00a0°C.',
-    );
+    await expect(temperatures).toContainText('Heated below 38\u00a0°C, up to 42\u00a0°C.');
     await expect(page.getByTestId('pump-state')).toHaveText(/Stopped/);
     await expect(page.getByTestId('pump-return')).toHaveText(/Return\s+26\.4 °C/);
     await expect(page.getByTestId('demand')).toContainText('Warm enough');
@@ -850,10 +860,44 @@ test.describe('boiler room', () => {
       'Hot-water pump',
       'Heating pump',
     ]);
-    await expect(page.getByTestId('furnace')).toContainText('On');
+    // HAS-572: the mock furnace is enabled and burns
+    await expect(page.getByTestId('furnace')).toContainText('Burning');
     await expect(page.getByTestId('heating-pump')).toContainText('Running');
     await expect(page.getByTestId('hot-water-pump')).toContainText('Stopped');
   });
+
+  // HAS-572: furnace.burning of boiler-service >= 1.8.0 - missing or too old is never "not burning"
+  for (const [state, words, phase, tile] of [
+    ['burning', 'Burning', 'burning', /^\s*Furnace\s+Burning\s*$/],
+    ['idle', 'On, not burning', 'idle', /^\s*Furnace\s+On, not burning\s*$/],
+    ['unknown', 'On', null, /^\s*Furnace\s+On\s*$/],
+    ['stale', 'On', null, /^\s*Furnace\s+On\s*$/],
+    ['off', 'Off', null, /^\s*Furnace\s+Off\s*$/],
+  ] as const) {
+    test(`tells whether the furnace burns: ${state}`, async ({ page }) => {
+      await page.addInitScript(
+        (value) => localStorage.setItem('mock-boiler-furnace', value),
+        state,
+      );
+
+      await page.goto('/boiler');
+
+      const furnace = page.getByTestId('furnace');
+      await expect(furnace.locator('.device__state')).toHaveText(words);
+      if (phase === null) {
+        await expect(furnace).not.toHaveAttribute('data-phase');
+      } else {
+        await expect(furnace).toHaveAttribute('data-phase', phase);
+      }
+      if (phase === 'idle') {
+        await expect(furnace).toHaveClass(/device--enabled/);
+        await expect(furnace).not.toHaveClass(/device--working/);
+      }
+
+      await page.goto('/overview');
+      await expect(page.getByTestId('tile-boiler').locator('.tile__row').first()).toHaveText(tile);
+    });
+  }
 
   test('shows the last note of the service about a device, and how long ago it was', async ({
     page,

@@ -37,7 +37,8 @@ test.describe('overview', () => {
     await expect(valve).toContainText(/Used today\s+[\d,]+ L/);
 
     const boiler = page.getByTestId('tile-boiler');
-    await expect(boiler).toContainText(/Furnace\s+On/);
+    // HAS-572: the mock furnace burns
+    await expect(boiler).toContainText(/Furnace\s+Burning/);
     await expect(boiler).toContainText('Hot-water pump');
     await expect(boiler).toContainText('Heating pump');
 

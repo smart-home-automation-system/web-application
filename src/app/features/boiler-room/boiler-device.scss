@@ -27,6 +27,12 @@
   background-color: color-mix(in srgb, var(--app-domain) 18%, transparent);
 }
 
+// a furnace that is enabled and waits (HAS-572): the frame of the domain, no wash - the wash says
+// "it burns"
+:host(.device--enabled) {
+  border-color: var(--app-domain);
+}
+
 .device__head {
   display: flex;
   justify-content: var(--device-head, flex-start);

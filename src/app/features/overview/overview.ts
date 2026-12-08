@@ -32,7 +32,7 @@ import { HouseAgePipe } from '../../shared/house-age/house-age.pipe';
 import { DisplayTextPipe } from '../../shared/display-text/display-text.pipe';
 import { LocalNumberPipe } from '../../shared/local-number/local-number.pipe';
 import { toRoomViews } from '../../shared/room-heating/room-views';
-import { toDeviceView } from '../boiler-room/boiler-device';
+import { FurnacePhase, furnacePhase, toDeviceView } from '../boiler-room/boiler-device';
 import { FLOORS } from '../../shared/floors/floors';
 import { summarise, toSensorRows } from '../heating/sensor-rows';
 import { DomainTile } from '../../shared/domain-tile/domain-tile';
@@ -78,6 +78,8 @@ interface DeviceLine {
   readonly name: MessageKey;
   readonly state: MessageKey;
   readonly working: boolean | undefined;
+  /** The furnace alone (HAS-572): burning, or enabled and waiting; `undefined` - the words of before. */
+  readonly phase?: FurnacePhase;
 }
 
 /** A row of the gate tile (HAS-555): the driveway gate or a garage gate, its name, state and since when. */
@@ -313,7 +315,7 @@ export class Overview {
       state: device.working === undefined ? 'boilerRoom.noStatus' : device.working ? on : off,
     });
     return [
-      line('boilerRoom.furnace', toDeviceView(status?.furnace), 'boilerRoom.on', 'boilerRoom.off'),
+      this.furnaceLine(toDeviceView(status?.furnace)),
       line(
         'boilerRoom.hotWaterPump',
         toDeviceView(status?.pumps?.hot_water),
@@ -328,6 +330,18 @@ export class Overview {
       ),
     ];
   });
+
+  /** The furnace line: burning, enabled and waiting, or - when that cannot be told - on / off as before. */
+  private furnaceLine(furnace: ReturnType<typeof toDeviceView>): DeviceLine {
+    const phase = furnacePhase(furnace, this.ticker.now(), this.zone);
+    let state: MessageKey = 'boilerRoom.noStatus';
+    if (phase !== undefined) {
+      state = phase === 'burning' ? 'boilerRoom.burning' : 'boilerRoom.idle';
+    } else if (furnace.working !== undefined) {
+      state = furnace.working ? 'boilerRoom.on' : 'boilerRoom.off';
+    }
+    return { name: 'boilerRoom.furnace', working: furnace.working, state, phase };
+  }
 
   // ---- blinds (HAS-254) ----
 
