@@ -79,7 +79,8 @@ function initial(): ChargeMock {
       ...[8, 12, 17, 21, 26].map((days, index) => ({
         id: index + 3,
         state: 'ended',
-        source: index % 2 === 0 ? 'automation' : 'dashboard',
+        // one started by energy-service below the battery reserve (HAS-586, HAS-607)
+        source: ['automation', 'reserve', 'automation', 'dashboard', 'automation'][index],
         requestedAt: houseTime(new Date(), days * 24 * 3600 + 300),
         targetSoc: 90,
         socAtStart: 30 + index * 5,

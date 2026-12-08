@@ -48,6 +48,7 @@ describe('the charge of the battery (HAS-342)', () => {
     expect(runSourceLabel({ source: 'automation' })).toEqual({
       key: 'energy.charge.source.automation',
     });
+    expect(runSourceLabel({ source: 'reserve' })).toEqual({ key: 'energy.charge.source.reserve' });
     expect(runEndLabel({ endedBy: 'later' })).toEqual({ literal: 'later' });
     expect(runStateLabel(undefined)).toEqual({ key: 'energy.notKnown' });
     expect(outageScopeLabel({ scope: 'constructor' })).toEqual({ literal: 'constructor' });

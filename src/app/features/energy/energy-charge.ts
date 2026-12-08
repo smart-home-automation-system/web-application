@@ -66,6 +66,7 @@ const RUN_STATES: Readonly<Record<string, MessageKey>> = {
 const RUN_SOURCES: Readonly<Record<string, MessageKey>> = {
   dashboard: 'energy.charge.source.dashboard',
   automation: 'energy.charge.source.automation',
+  reserve: 'energy.charge.source.reserve',
 };
 
 const RUN_ENDS: Readonly<Record<string, MessageKey>> = {

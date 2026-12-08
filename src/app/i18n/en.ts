@@ -888,6 +888,7 @@ export const en = {
       source: {
         dashboard: 'the dashboard',
         automation: 'the automation',
+        reserve: 'the battery reserve',
       },
       endedBy: {
         target: 'target reached',
