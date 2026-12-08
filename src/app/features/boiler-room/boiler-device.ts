@@ -3,6 +3,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 
 import { BoilerDeviceStatus, BoilerPowerGuard } from '../../data-access/boiler/boiler-api';
+import { houseInstant, parseHouseDateTime } from '../../core/time/house-date-time';
 import { isRecord } from '../../core/util/is-record';
 import { MessageKey } from '../../i18n/messages';
 import { HouseAgePipe } from '../../shared/house-age/house-age.pipe';
@@ -11,6 +12,8 @@ import { HouseAgePipe } from '../../shared/house-age/house-age.pipe';
 export interface DeviceView {
   /** The relay is on; `undefined` when the answer does not say. */
   readonly working: boolean | undefined;
+  /** The furnace burns; `undefined` when the answer does not say (a pump, an older service). */
+  readonly burning?: boolean;
   /** What the service last noted about the device, in its own words. */
   readonly message?: string;
   /** House wall-clock time of that note. */
@@ -32,9 +35,41 @@ export function toDeviceView(status: BoilerDeviceStatus | undefined): DeviceView
   const at = note['timestamp'];
   return {
     working: typeof device['working'] === 'boolean' ? device['working'] : undefined,
+    burning: typeof device['burning'] === 'boolean' ? device['burning'] : undefined,
     message: typeof message === 'string' && message !== '' ? message : undefined,
     at: typeof at === 'string' ? at : undefined,
   };
+}
+
+/**
+ * A furnace read older than this does not say whether it burns now. The service reads the furnace
+ * when its last read is older than a minute, and a pass may take about two minutes; the same 5 min
+ * after which it alerts that the Shelly of the furnace fails its calls.
+ */
+export const FURNACE_READ_STALE_AFTER_MS = 5 * 60_000;
+
+/** What the furnace does, beyond its relay: enabled and waiting, or burning. */
+export type FurnacePhase = 'idle' | 'burning';
+
+/**
+ * Whether an enabled furnace burns (HAS-572): `undefined` - the words of before - while that cannot
+ * be told: the relay is not on, the answer leaves `burning` out (boiler-service older than 1.8.0, or
+ * not read since a switch-on), or the read is too old to say anything of now (`burning` survives a
+ * read that failed, with the time of the last good one). Never "not burning" for not knowing.
+ */
+export function furnacePhase(
+  furnace: DeviceView,
+  now: number,
+  zone: string,
+): FurnacePhase | undefined {
+  const read = parseHouseDateTime(furnace.at);
+  if (furnace.working !== true || furnace.burning === undefined || read === undefined) {
+    return undefined;
+  }
+  if (now - houseInstant(read, zone) > FURNACE_READ_STALE_AFTER_MS) {
+    return undefined;
+  }
+  return furnace.burning ? 'burning' : 'idle';
 }
 
 /**
@@ -83,10 +118,12 @@ export function toGuardView(status: BoilerPowerGuard | undefined): DeviceView {
   styleUrl: './boiler-device.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '[class.device--working]': 'device().working === true && !alert()',
+    '[class.device--working]': "device().working === true && phase() !== 'idle' && !alert()",
+    '[class.device--enabled]': "device().working === true && phase() === 'idle' && !alert()",
     '[class.device--alert]': 'alert()',
     '[attr.data-state]':
       "device().working === undefined ? 'unknown' : device().working ? 'on' : 'off'",
+    '[attr.data-phase]': 'phase() ?? null',
   },
 })
 export class BoilerDevice {
@@ -101,12 +138,24 @@ export class BoilerDevice {
   readonly remark = input<MessageKey | undefined>(undefined);
   /** Something here needs a look: the box takes the colours of an error container instead of the domain. */
   readonly alert = input(false);
+  /**
+   * The furnace alone (HAS-572): what an enabled furnace does - its words replace `onLabel`, and
+   * only a burning one takes the colour of the domain. Left out, the box says what it said before.
+   */
+  readonly phase = input<FurnacePhase | undefined>(undefined);
 
   protected readonly state = computed((): MessageKey => {
     const working = this.device().working;
     if (working === undefined) {
       return 'boilerRoom.noStatus';
     }
-    return working ? this.onLabel() : this.offLabel();
+    if (!working) {
+      return this.offLabel();
+    }
+    const phase = this.phase();
+    if (phase === 'burning') {
+      return 'boilerRoom.burning';
+    }
+    return phase === 'idle' ? 'boilerRoom.idle' : this.onLabel();
   });
 }

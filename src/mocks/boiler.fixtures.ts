@@ -1,4 +1,4 @@
-import { BoilerStatus } from '../app/data-access/boiler/boiler-api';
+import { BoilerDeviceStatus, BoilerStatus } from '../app/data-access/boiler/boiler-api';
 import { readText } from '../app/core/storage/browser-storage';
 import { houseTime } from './house-time';
 
@@ -10,10 +10,7 @@ import { houseTime } from './house-time';
  */
 export function boilerStatus(now: Date = new Date()): BoilerStatus {
   return {
-    furnace: {
-      working: true,
-      lastMessageReply: { message: 'Furnace status updated', timestamp: houseTime(now, 20) },
-    },
+    furnace: furnace(now),
     pumps: {
       hot_water: {
         working: false,
@@ -28,6 +25,25 @@ export function boilerStatus(now: Date = new Date()): BoilerStatus {
       },
     },
     ...powerGuard(now),
+  };
+}
+
+/**
+ * The furnace, enabled for the heating and burning (HAS-572). `localStorage['mock-boiler-furnace']`
+ * puts it in another state: `idle` - enabled, not burning; `unknown` - enabled, `burning` left out
+ * (a boiler-service older than 1.8.0, or not read since a switch-on); `stale` - burning as last
+ * read 9 min ago (the Pro 4 stopped answering); `off` - its relay off, so not burning.
+ */
+function furnace(now: Date): BoilerDeviceStatus {
+  const state = readText('mock-boiler-furnace');
+  const working = state !== 'off';
+  return {
+    working,
+    ...(state === 'unknown' ? {} : { burning: working && state !== 'idle' }),
+    lastMessageReply: {
+      message: 'Furnace status updated',
+      timestamp: houseTime(now, state === 'stale' ? 545 : 20),
+    },
   };
 }
 

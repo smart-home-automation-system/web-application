@@ -235,10 +235,13 @@
             [attr.data-state]="
               device.working === undefined ? 'unknown' : device.working ? 'on' : 'off'
             "
+            [attr.data-phase]="device.phase ?? null"
           >
             <dt>{{ t(device.name) }}</dt>
             <dd>
-              <strong [class.tile__quiet]="device.working !== true">{{ t(device.state) }}</strong>
+              <strong [class.tile__quiet]="device.working !== true || device.phase === 'idle'">{{
+                t(device.state)
+              }}</strong>
             </dd>
           </div>
         }

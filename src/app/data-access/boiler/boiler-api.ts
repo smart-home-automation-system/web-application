@@ -10,6 +10,13 @@ import { PollingResource, pollingResource } from '../../core/api/polling-resourc
 export interface BoilerDeviceStatus {
   /** The relay of the device is on. (The JSON name; the Java field is `isWorking`.) */
   readonly working?: boolean;
+  /**
+   * The furnace alone (boiler-service >= 1.8.0, HAS-571): the burner is on - the relay only enables
+   * the furnace, which decides itself whether to fire. Left out while not known (before the first
+   * read, after a switch-on until the next read) and never sent for a pump; `false` with the relay
+   * off. Written from a read alone, so a failed read keeps it with the time of the last good one.
+   */
+  readonly burning?: boolean;
   readonly lastMessageReply?: {
     /** What the service last noted about the device - its own words, in English. */
     readonly message?: string;

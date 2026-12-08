@@ -1811,6 +1811,16 @@ e2e/              # Playwright tests
   switches the guard. A cut of HAS-560 reads `output: false` for up to 15 s and is told by notifications only, not by
   the API, so nothing here counts the cuts. `localStorage['mock-boiler-guard']` = `off` | `silent` | `unread` switches
   the mock guard (on by default; `silent` read 12 min ago).
+  **Whether the furnace burns (HAS-572)**: its relay only enables the furnace, which decides itself whether to fire, so
+  "on" was read as "it heats". `furnace.burning` of `boiler-service` >= 1.8.0 (HAS-571) gives three states on the furnace
+  box and the furnace line of the overview tile (owner, the preview): "Burning" / "Pali się" with the wash of the domain,
+  "On, not burning" / "Włączony, nie pali" with the frame of the domain only (`device--enabled`; quiet on the tile), "Off".
+  `furnacePhase` (`boiler-device.ts`) judges it: only with the relay on, only a boolean, and only while the read is no
+  older than `FURNACE_READ_STALE_AFTER_MS` (5 min, the bound of the monitor of the service) by `lastMessageReply.timestamp`
+  - the service keeps the last `burning` through a failed read. Otherwise the box keeps the words of before ("On"), never
+  "not burning": a service older than 1.8.0, a furnace not read since a switch-on, a stale read. Pumps never carry it.
+  `localStorage['mock-boiler-furnace']` = `idle` | `unknown` | `stale` | `off` switches the mock furnace (burning by
+  default; `stale` read 9 min ago).
 - **A card is as wide as its place allows, up to a cap** - never `width: fit-content`: sized by
   its content a card is a narrow strip while it holds only a progress bar or a failure, and
   narrower than its neighbours on a phone (the card of the boiler room was, in 0.8.0).

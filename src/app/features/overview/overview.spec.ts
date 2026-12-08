@@ -508,6 +508,48 @@ describe('Overview', () => {
       // a device without `working` is not "stopped"
       expect(text).toContain('Heating pump No status yet');
     });
+
+    // HAS-572: furnace.burning of boiler-service >= 1.8.0, judged with the age of its read
+    describe('whether the furnace burns', () => {
+      // 18:29:40 on the clocks of the house, 20 s before NOW
+      const READ = { message: 'Furnace status updated', timestamp: '2026-10-10T18:29:40' };
+      const furnaceRow = async () =>
+        (await tile('boiler')).querySelector<HTMLElement>('.tile__row')!;
+
+      it.each([
+        ['burning', { working: true, burning: true }, 'Furnace Burning', 'burning', false],
+        [
+          'enabled, not burning',
+          { working: true, burning: false },
+          'Furnace On, not burning',
+          'idle',
+          true,
+        ],
+        ['off', { working: false, burning: false }, 'Furnace Off', null, true],
+        ['enabled, burning left out', { working: true }, 'Furnace On', null, false],
+      ] as const)('says %s', async (_, furnace, expected, phase, quiet) => {
+        answer(boiler, { ...BOILER, furnace: { ...furnace, lastMessageReply: READ } });
+
+        expect(words(await tile('boiler'))).toContain(expected);
+        const row = await furnaceRow();
+        expect(row.getAttribute('data-phase')).toBe(phase);
+        expect(row.querySelector('strong')!.classList.contains('tile__quiet')).toBe(quiet);
+      });
+
+      it('keeps the words of before for a burning read too long ago', async () => {
+        answer(boiler, {
+          ...BOILER,
+          furnace: {
+            working: true,
+            burning: true,
+            lastMessageReply: { ...READ, timestamp: '2026-10-10T18:20:00' },
+          },
+        });
+
+        expect(words(await tile('boiler'))).toContain('Furnace On');
+        expect((await furnaceRow()).hasAttribute('data-phase')).toBe(false);
+      });
+    });
   });
 
   describe('who is at home', () => {

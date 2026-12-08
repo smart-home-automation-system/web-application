@@ -11,7 +11,7 @@ import { APP_CONFIG } from '../../core/config/app-config';
 import { houseInstant, parseHouseDateTime } from '../../core/time/house-date-time';
 import { Ticker } from '../../core/time/ticker';
 import { MessageKey } from '../../i18n/messages';
-import { BoilerDevice, toDeviceView, toGuardView } from './boiler-device';
+import { BoilerDevice, furnacePhase, toDeviceView, toGuardView } from './boiler-device';
 
 /**
  * A last read of the power guard older than this is older than a pass once a minute would leave it
@@ -64,6 +64,11 @@ export class BoilerRoom {
 
   private readonly zone = inject(APP_CONFIG).houseTimeZone;
   private readonly ticker = inject(Ticker);
+
+  /** Whether the enabled furnace burns or waits; `undefined` while that cannot be told. */
+  protected readonly phase = computed(() =>
+    furnacePhase(this.furnace(), this.ticker.now(), this.zone),
+  );
 
   /** The power guard as last read; its relay state stays the last one read while it is silent. */
   protected readonly guard = computed(() => toGuardView(this.status.value()?.powerGuard));

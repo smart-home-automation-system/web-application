@@ -649,6 +649,8 @@ export const pl: Messages = {
     heatingPump: 'Pompa ogrzewania',
     on: 'Włączony',
     off: 'Wyłączony',
+    burning: 'Pali się',
+    idle: 'Włączony, nie pali',
     running: 'Pracuje',
     stopped: 'Zatrzymana',
     noStatus: 'Brak stanu',

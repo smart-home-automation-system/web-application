@@ -656,6 +656,8 @@ export const en = {
     heatingPump: 'Heating pump',
     on: 'On',
     off: 'Off',
+    burning: 'Burning',
+    idle: 'On, not burning',
     running: 'Running',
     stopped: 'Stopped',
     noStatus: 'No status yet',
