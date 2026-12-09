@@ -28,6 +28,9 @@ export interface BarSeries {
   readonly values: readonly (number | null)[];
 }
 
+/** The note of one category of bars: none, a line, or several lines. */
+export type BarNote = string | readonly string[] | undefined;
+
 export interface BarsInput {
   /** The names of the categories - days, months - in the language of the interface, in order. */
   readonly categories: readonly string[];
@@ -39,7 +42,7 @@ export interface BarsInput {
    * A line of our own under the bars of a category in the tooltip - the energy of a day of the treadmill (HAS-541);
    * none where it is `undefined` or the list is shorter. Escaped like every name in the tooltip.
    */
-  readonly notes?: readonly (string | readonly string[] | undefined)[];
+  readonly notes?: readonly BarNote[];
   /** The bars of a category stacked into one, in the order of the series (HAS-575); side by side otherwise. */
   readonly stacked?: boolean;
   /** An amount in the tooltip in words of the caller (HAS-575: `1 h 35 min`); the number and the unit otherwise. */
@@ -47,7 +50,7 @@ export interface BarsInput {
 }
 
 /** The lines of the tooltip a note of a bar adds: none, one, or several. */
-function notesOf(note: string | readonly string[] | undefined): readonly string[] {
+function notesOf(note: BarNote): readonly string[] {
   if (note === undefined) {
     return [];
   }
