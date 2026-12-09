@@ -10,7 +10,43 @@ $device: 240px;
 $link: 40px;
 $padding: 12px;
 
+// HAS-575: the schematic and the chart of the days side by side on a wide screen, the course of a day across both
+// under them; one column below that
+.boiler-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'installation'
+    'days'
+    'day';
+  gap: 12px;
+  align-items: stretch;
+  // as wide as the weather and the water pages at most (owner, the preview of HAS-575), in the middle of the page
+  max-width: 1800px;
+  margin-inline: auto;
+
+  @media (min-width: 1180px) {
+    // the schematic as wide as its card is capped at, whatever the card holds - a failure too
+    grid-template-columns: minmax(0, 2 * $device + $link + 2 * $padding + 2px) minmax(0, 1fr);
+    grid-template-areas:
+      'installation days'
+      'day          day';
+  }
+}
+
+.furnace-days {
+  grid-area: days;
+  min-height: 360px;
+}
+
+.furnace-day {
+  grid-area: day;
+}
+
 .installation {
+  grid-area: installation;
+  width: 100%;
+  box-sizing: border-box;
   // the badge, the running devices and the flowing pipes take the colour of the boiler room;
   // the card itself stays plain glass - a wash under the tinted devices would add up to more
   // colour than the text on them is checked against

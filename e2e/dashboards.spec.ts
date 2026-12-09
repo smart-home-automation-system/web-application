@@ -1037,10 +1037,66 @@ test.describe('boiler room', () => {
 
     await page.goto('/boiler');
 
-    await expect(page.getByRole('alert')).toContainText(
+    // each card of the page tells it - the schematic and the two of the furnace history (HAS-575)
+    await expect(page.locator('.installation').getByRole('alert')).toContainText(
       'The service is not available right now (error 502).',
     );
     await expect(page.locator('.schematic')).toHaveCount(0);
+  });
+
+  // HAS-575: the daily times of the furnace and the course of a day (boiler-service >= 1.10.0)
+  test('charts the days of the furnace and the course of today, the unknown time too', async ({
+    page,
+  }) => {
+    await page.goto('/boiler');
+
+    const days = page.getByTestId('furnace-days');
+    await expect(days.getByRole('img', { name: /^Hours the furnace burned/ })).toBeVisible();
+    await expect(days.locator('.chart__plot')).toContainText('Burning');
+    await expect(days.getByTestId('furnace-total-starts')).toHaveText(/^\d+$/);
+    // the mock Pro 4 did not answer for 19 minutes three days ago
+    await expect(days.getByTestId('furnace-total-unknown')).toHaveText('19 min');
+    await expect(days.getByTestId('furnace-known')).toHaveCount(0);
+
+    const day = page.getByTestId('furnace-day');
+    await expect(day.getByTestId('furnace-strip')).toBeVisible();
+    await expect(day.getByTestId('furnace-day-next')).toBeDisabled();
+    await expect(day.getByTestId('furnace-legend')).toContainText('Burning');
+    await expect(day.getByTestId('furnace-legend')).toContainText('On, not burning');
+    await expect(day.getByTestId('furnace-day-summary')).toContainText('Burner starts:');
+
+    // the first hour of the day is off in the mock house
+    // a press reads the period under it - a finger on a phone, the mouse here
+    await day.getByTestId('furnace-strip').click({ position: { x: 2, y: 20 } });
+    await expect(day.getByTestId('furnace-readout')).toContainText('00:00–05:00 · Off · 5 h 0 min');
+
+    await day.getByTestId('furnace-day-previous').click();
+    // the period read on today is forgotten with the day
+    await expect(day.getByTestId('furnace-readout')).toContainText('Point at the strip');
+    await expect(day.getByTestId('furnace-day-today')).toBeVisible();
+    await expect(day.getByTestId('furnace-day-next')).toBeEnabled();
+  });
+
+  // a day before the first stored row is no data, never zero
+  test('counts only the days with data and says how many', async ({ page }) => {
+    await page.goto('/boiler');
+
+    const days = page.getByTestId('furnace-days');
+    await days.getByRole('radio', { name: '30 days' }).click();
+    await expect(days.getByTestId('furnace-known')).toHaveText('(18 of 30 days)');
+  });
+
+  // a boiler-service older than 1.10.0: the 404 on the two cards, the schematic still there
+  test('tells the 404 of an older service on the furnace cards and keeps the schematic', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => localStorage.setItem('mock-boiler-history', 'old'));
+    await page.goto('/boiler');
+
+    await expect(page.getByTestId('furnace-days').getByRole('alert')).toContainText('404');
+    await expect(page.getByTestId('furnace-day').getByRole('alert')).toContainText('404');
+    await expect(page.getByTestId('furnace-strip')).toHaveCount(0);
+    await expect(page.getByTestId('furnace')).toContainText('Burning');
   });
 
   test('speaks Polish, except for what the service said', async ({ page }) => {

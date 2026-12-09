@@ -5,102 +5,112 @@
 
   <!-- One sheet of glass under the whole schematic: the devices and the pipes are drawn on it,
        so everything written here is text on glass. -->
-  <mat-card appearance="outlined" class="installation">
-    <mat-card-header>
-      <div mat-card-avatar class="domain-badge"><mat-icon>water_heater</mat-icon></div>
-      <mat-card-title>{{ t('boilerRoom.installation') }}</mat-card-title>
-      <mat-card-subtitle>
-        <app-data-freshness [lastUpdated]="status.lastUpdated()" [stale]="status.stale()" />
-      </mat-card-subtitle>
-    </mat-card-header>
+  <div class="boiler-page">
+    <mat-card appearance="outlined" class="installation">
+      <mat-card-header>
+        <div mat-card-avatar class="domain-badge"><mat-icon>water_heater</mat-icon></div>
+        <mat-card-title>{{ t('boilerRoom.installation') }}</mat-card-title>
+        <mat-card-subtitle>
+          <app-data-freshness [lastUpdated]="status.lastUpdated()" [stale]="status.stale()" />
+        </mat-card-subtitle>
+      </mat-card-header>
 
-    <mat-card-content>
-      @if (status.loading()) {
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('boilerRoom.loading')" />
-      } @else {
-        @if (status.lastUpdated() !== undefined) {
-          @let hotWater = hotWaterPump();
-          @let heating = heatingPump();
-          <div class="schematic" role="group" [attr.aria-label]="t('boilerRoom.schematic')">
-            <!-- The guard feeds the controller of the furnace and both pumps: drawn above the
+      <mat-card-content>
+        @if (status.loading()) {
+          <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('boilerRoom.loading')" />
+        } @else {
+          @if (status.lastUpdated() !== undefined) {
+            @let hotWater = hotWaterPump();
+            @let heating = heatingPump();
+            <div class="schematic" role="group" [attr.aria-label]="t('boilerRoom.schematic')">
+              <!-- The guard feeds the controller of the furnace and both pumps: drawn above the
                  furnace, with a cable down to it. Read only - nothing here switches it. -->
-            <app-boiler-device
-              class="schematic__guard"
-              data-testid="power-guard"
-              icon="power"
-              name="boilerRoom.powerGuard"
-              onLabel="boilerRoom.guardOn"
-              offLabel="boilerRoom.guardOff"
-              [device]="guard()"
-              [remark]="guardRemark()"
-              [alert]="guardAlert()"
-            />
-            <span
-              class="cable"
-              aria-hidden="true"
-              [class.cable--live]="guard().working === true && guardAnswers() === true"
-            ></span>
+              <app-boiler-device
+                class="schematic__guard"
+                data-testid="power-guard"
+                icon="power"
+                name="boilerRoom.powerGuard"
+                onLabel="boilerRoom.guardOn"
+                offLabel="boilerRoom.guardOff"
+                [device]="guard()"
+                [remark]="guardRemark()"
+                [alert]="guardAlert()"
+              />
+              <span
+                class="cable"
+                aria-hidden="true"
+                [class.cable--live]="guard().working === true && guardAnswers() === true"
+              ></span>
 
-            <app-boiler-device
-              class="schematic__furnace"
-              data-testid="furnace"
-              icon="local_fire_department"
-              name="boilerRoom.furnace"
-              onLabel="boilerRoom.on"
-              offLabel="boilerRoom.off"
-              [device]="furnace()"
-              [phase]="phase()"
-            />
+              <app-boiler-device
+                class="schematic__furnace"
+                data-testid="furnace"
+                icon="local_fire_department"
+                name="boilerRoom.furnace"
+                onLabel="boilerRoom.on"
+                offLabel="boilerRoom.off"
+                [device]="furnace()"
+                [phase]="phase()"
+              />
 
-            <!-- On a wide screen the furnace stands between its two pumps, as tall as what it
+              <!-- On a wide screen the furnace stands between its two pumps, as tall as what it
                  says, and one pipe leaves it and forks. (On a phone it lies above them, and the
                  two straight pipes below are drawn instead.) -->
-            <span class="manifold" aria-hidden="true">
-              <span
-                class="manifold__stub"
-                [class.manifold--flowing]="hotWater.working === true || heating.working === true"
-              ></span>
-              <span
-                class="manifold__branch manifold__branch--up"
-                [class.manifold--flowing]="hotWater.working === true"
-              ></span>
-              <span
-                class="manifold__branch manifold__branch--down"
-                [class.manifold--flowing]="heating.working === true"
-              ></span>
-            </span>
+              <span class="manifold" aria-hidden="true">
+                <span
+                  class="manifold__stub"
+                  [class.manifold--flowing]="hotWater.working === true || heating.working === true"
+                ></span>
+                <span
+                  class="manifold__branch manifold__branch--up"
+                  [class.manifold--flowing]="hotWater.working === true"
+                ></span>
+                <span
+                  class="manifold__branch manifold__branch--down"
+                  [class.manifold--flowing]="heating.working === true"
+                ></span>
+              </span>
 
-            <span
-              class="pipe pipe--to-hot-water-pump"
-              [class.pipe--flowing]="hotWater.working === true"
-            ></span>
-            <app-boiler-device
-              class="schematic__hot-water-pump"
-              data-testid="hot-water-pump"
-              icon="water_pump"
-              name="boilerRoom.hotWaterPump"
-              onLabel="boilerRoom.running"
-              offLabel="boilerRoom.stopped"
-              [device]="hotWater"
-            />
+              <span
+                class="pipe pipe--to-hot-water-pump"
+                [class.pipe--flowing]="hotWater.working === true"
+              ></span>
+              <app-boiler-device
+                class="schematic__hot-water-pump"
+                data-testid="hot-water-pump"
+                icon="water_pump"
+                name="boilerRoom.hotWaterPump"
+                onLabel="boilerRoom.running"
+                offLabel="boilerRoom.stopped"
+                [device]="hotWater"
+              />
 
-            <span
-              class="pipe pipe--to-heating-pump"
-              [class.pipe--flowing]="heating.working === true"
-            ></span>
-            <app-boiler-device
-              class="schematic__heating-pump"
-              data-testid="heating-pump"
-              icon="water_pump"
-              name="boilerRoom.heatingPump"
-              onLabel="boilerRoom.running"
-              offLabel="boilerRoom.stopped"
-              [device]="heating"
-            />
-          </div>
+              <span
+                class="pipe pipe--to-heating-pump"
+                [class.pipe--flowing]="heating.working === true"
+              ></span>
+              <app-boiler-device
+                class="schematic__heating-pump"
+                data-testid="heating-pump"
+                icon="water_pump"
+                name="boilerRoom.heatingPump"
+                onLabel="boilerRoom.running"
+                offLabel="boilerRoom.stopped"
+                [device]="heating"
+              />
+            </div>
+          }
+          <app-api-error-strip [error]="status.error()" />
         }
-        <app-api-error-strip [error]="status.error()" />
-      }
-    </mat-card-content>
-  </mat-card>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- HAS-575: the daily times of the furnace and the course of a day; a click on a day of the chart picks it -->
+    <app-furnace-days-card class="furnace-days" (picked)="pickFurnaceDay($event)" />
+    <app-furnace-day-card
+      class="furnace-day"
+      [date]="furnaceDay()"
+      (dateChange)="pickFurnaceDay($event)"
+    />
+  </div>
 </ng-container>

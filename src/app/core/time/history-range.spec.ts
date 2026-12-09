@@ -1,4 +1,4 @@
-import { historyRange, sameRange } from './history-range';
+import { daysBetween, historyRange, sameRange, usageDays } from './history-range';
 
 const WARSAW = 'Europe/Warsaw';
 
@@ -74,5 +74,23 @@ describe('historyRange', () => {
         historyRange('day', EVENING + 40 * 60_000, WARSAW),
       ),
     ).toBe(false);
+  });
+});
+
+describe('the days of a range', () => {
+  it('asks for the dates of a range, both included', () => {
+    expect(usageDays({ from: '2026-12-03T00:00:00', to: '2026-12-10T00:00:00' })).toEqual({
+      from: '2026-12-03',
+      to: '2026-12-09',
+    });
+  });
+
+  it('lists the days of a period, both ends included', () => {
+    expect(daysBetween('2026-11-29', '2026-12-02')).toEqual([
+      '2026-11-29',
+      '2026-11-30',
+      '2026-12-01',
+      '2026-12-02',
+    ]);
   });
 });

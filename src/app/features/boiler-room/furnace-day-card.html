@@ -1,0 +1,120 @@
+<ng-container *transloco="let t">
+  <mat-card appearance="outlined" class="day" data-testid="furnace-day">
+    <mat-card-header>
+      <div mat-card-avatar class="domain-badge"><mat-icon>timeline</mat-icon></div>
+      <mat-card-title>{{ t('furnaceHistory.dayTitle') }}</mat-card-title>
+      <mat-card-subtitle>
+        @if (!waiting()) {
+          <app-data-freshness [lastUpdated]="history.lastUpdated()" [stale]="history.stale()" />
+        }
+      </mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      <div class="day__nav">
+        <button
+          mat-icon-button
+          type="button"
+          data-testid="furnace-day-previous"
+          [attr.aria-label]="t('furnaceHistory.previous')"
+          (click)="shift(-1)"
+        >
+          <mat-icon>chevron_left</mat-icon>
+        </button>
+        <span class="day__date" data-testid="furnace-day-date">{{ title() }}</span>
+        <button
+          mat-icon-button
+          type="button"
+          data-testid="furnace-day-next"
+          [attr.aria-label]="t('furnaceHistory.next')"
+          [disabled]="date() >= today()"
+          (click)="shift(1)"
+        >
+          <mat-icon>chevron_right</mat-icon>
+        </button>
+        @if (date() !== today()) {
+          <button mat-button type="button" data-testid="furnace-day-today" (click)="showToday()">
+            {{ t('furnaceHistory.today') }}
+          </button>
+        }
+      </div>
+
+      @if (waiting()) {
+        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('furnaceHistory.loading')" />
+      } @else {
+        @if (answer() !== undefined) {
+          @if (segments().length === 0 && day() === undefined) {
+            <p class="note" data-testid="furnace-day-empty">{{ t('furnaceHistory.dayEmpty') }}</p>
+          } @else {
+            <p class="readout" data-testid="furnace-readout" aria-live="polite">
+              @if (pointedText(); as text) {
+                <strong>{{ text }}</strong>
+              } @else {
+                <span class="quiet">{{ t('furnaceHistory.readoutHint') }}</span>
+              }
+            </p>
+            <div
+              class="strip"
+              role="img"
+              data-testid="furnace-strip"
+              [attr.aria-label]="t('furnaceHistory.strip')"
+              (pointermove)="point($event)"
+              (pointerdown)="point($event)"
+              (pointerleave)="leave($event)"
+            >
+              @for (segment of segments(); track $index) {
+                <span
+                  [class]="'strip__period strip__period--' + segment.state"
+                  [class.strip__period--pointed]="segment === pointed()"
+                  [style.left.%]="left(segment)"
+                  [style.width.%]="width(segment)"
+                ></span>
+              }
+              <!-- 0 at midnight is a place on the strip too -->
+              @let now = nowAt();
+              @if (now !== undefined) {
+                <span class="strip__now" [style.left.%]="now"></span>
+              }
+            </div>
+            <div class="axis" aria-hidden="true">
+              @for (hour of hours; track hour) {
+                <span
+                  class="axis__tick"
+                  [class.axis__tick--minor]="hour % 6 !== 0"
+                  [style.left.%]="(hour / 24) * 100"
+                  >{{ clockText(hour * 60) }}</span
+                >
+              }
+            </div>
+
+            <ul class="legend" data-testid="furnace-legend">
+              @for (entry of labels; track entry.state) {
+                @if (entry.state !== 'unknown' || minutes()[entry.state] > 0) {
+                  <li [attr.data-state]="entry.state">
+                    <span class="legend__swatch strip__period--{{ entry.state }}"></span>
+                    <span>{{ t(entry.label) }}</span>
+                    <strong>{{ minutesText(minutes()[entry.state]) | displayText }}</strong>
+                  </li>
+                }
+              }
+            </ul>
+
+            @let known = day();
+            <p class="summary" data-testid="furnace-day-summary">
+              @if (known === undefined) {
+                <span class="quiet">{{ t('furnaceHistory.noData') }}</span>
+              } @else {
+                @if (share() !== undefined) {
+                  <span>{{ t('furnaceHistory.share', { share: share() }) }}</span>
+                  <span class="quiet"> · </span>
+                }
+                <span>{{ t('furnaceHistory.starts', { starts: known.starts }) }}</span>
+              }
+            </p>
+          }
+        }
+        <app-api-error-strip [error]="history.error()" [describeWith]="describe" />
+      }
+    </mat-card-content>
+  </mat-card>
+</ng-container>

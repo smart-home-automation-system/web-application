@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -8,10 +8,12 @@ import { BoilerApi } from '../../data-access/boiler/boiler-api';
 import { ApiErrorStrip } from '../../shared/api-error/api-error-strip';
 import { DataFreshness } from '../../shared/data-freshness/data-freshness';
 import { APP_CONFIG } from '../../core/config/app-config';
-import { houseInstant, parseHouseDateTime } from '../../core/time/house-date-time';
+import { houseDay, houseInstant, parseHouseDateTime } from '../../core/time/house-date-time';
 import { Ticker } from '../../core/time/ticker';
 import { MessageKey } from '../../i18n/messages';
 import { BoilerDevice, furnacePhase, toDeviceView, toGuardView } from './boiler-device';
+import { FurnaceDayCard } from './furnace-day-card';
+import { FurnaceDaysCard } from './furnace-days-card';
 
 /**
  * A last read of the power guard older than this is older than a pass once a minute would leave it
@@ -46,6 +48,8 @@ export const GUARD_SILENT_AFTER_MS = 5 * 60_000;
     ApiErrorStrip,
     DataFreshness,
     BoilerDevice,
+    FurnaceDayCard,
+    FurnaceDaysCard,
   ],
   templateUrl: './boiler-room.html',
   styleUrl: './boiler-room.scss',
@@ -69,6 +73,17 @@ export class BoilerRoom {
   protected readonly phase = computed(() =>
     furnacePhase(this.furnace(), this.ticker.now(), this.zone),
   );
+
+  /** The day picked for the strip of its course; `undefined` - today, which moves on at midnight (HAS-575). */
+  private readonly picked = signal<string | undefined>(undefined);
+  protected readonly furnaceDay = computed(
+    () => this.picked() ?? houseDay(this.ticker.now(), this.zone),
+  );
+
+  protected pickFurnaceDay(date: string): void {
+    // today is followed past midnight, a day of the past stays
+    this.picked.set(date === houseDay(this.ticker.now(), this.zone) ? undefined : date);
+  }
 
   /** The power guard as last read; its relay state stays the last one read while it is silent. */
   protected readonly guard = computed(() => toGuardView(this.status.value()?.powerGuard));
