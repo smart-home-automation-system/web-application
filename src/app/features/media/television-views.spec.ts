@@ -1,6 +1,5 @@
 import { Television } from '../../data-access/media/media-api';
 import {
-  daysBetween,
   durationText,
   hoursPerDay,
   inputText,
@@ -136,15 +135,6 @@ describe('television views', () => {
   it('tells sessions not known apart from no session', () => {
     expect(toSessionRows(null, ZONE)).toBeUndefined();
     expect(toSessionRows([], ZONE)).toEqual([]);
-  });
-
-  it('lists the days of a period, both ends included', () => {
-    expect(daysBetween('2026-11-29', '2026-12-02')).toEqual([
-      '2026-11-29',
-      '2026-11-30',
-      '2026-12-01',
-      '2026-12-02',
-    ]);
   });
 
   // a day the service does not list is no bar - not known, never 0

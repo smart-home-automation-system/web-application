@@ -1,0 +1,159 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.day {
+  --app-domain: var(--app-domain-boiler);
+  height: 100%;
+  box-sizing: border-box;
+}
+
+mat-card-content {
+  padding-top: 4px;
+}
+
+.day__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.day__date {
+  min-width: 11em;
+  text-align: center;
+  font: var(--mat-sys-title-small);
+  // the first letter of a weekday in Polish is small
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+.readout {
+  min-height: 1.5em;
+  margin: 0 0 6px;
+  font: var(--mat-sys-body-medium);
+}
+
+.quiet {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// the 24 hours of the day; what no period covers stays empty, with a dashed edge
+.strip {
+  position: relative;
+  height: 44px;
+  border-radius: 6px;
+  outline: 1px dashed color-mix(in srgb, var(--mat-sys-outline) 60%, transparent);
+  overflow: hidden;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.strip__period {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  // a period of a minute is narrower than a pixel on a phone: drawn at least as wide as one
+  min-width: 1px;
+}
+
+.strip__period--burning {
+  background: var(--app-domain);
+}
+
+.strip__period--idle {
+  background: color-mix(in srgb, var(--app-domain) 32%, transparent);
+}
+
+.strip__period--off {
+  background: color-mix(in srgb, var(--mat-sys-on-surface) 7%, transparent);
+}
+
+.strip__period--unknown {
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--mat-sys-outline) 70%, transparent) 0 3px,
+    transparent 3px 6px
+  );
+}
+
+.strip__period--pointed {
+  box-shadow: inset 0 0 0 2px var(--mat-sys-on-surface);
+  min-width: 3px;
+  z-index: 1;
+}
+
+.strip__now {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--mat-sys-on-surface);
+  pointer-events: none;
+}
+
+.axis {
+  position: relative;
+  height: 1.4em;
+  margin: 4px 0 8px;
+  font: var(--mat-sys-label-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.axis__tick {
+  position: absolute;
+  transform: translateX(-50%);
+
+  &:first-child {
+    transform: none;
+  }
+
+  &:last-child {
+    transform: translateX(-100%);
+  }
+}
+
+// every 3 hours do not fit a phone: every 6 there
+.axis__tick--minor {
+  @media (max-width: 599px) {
+    display: none;
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--mat-sys-body-medium);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+.legend__swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  outline: 1px solid color-mix(in srgb, var(--mat-sys-outline) 40%, transparent);
+}
+
+.summary,
+.note {
+  margin: 8px 0 0;
+  font: var(--mat-sys-body-medium);
+}
+
+.note {
+  color: var(--mat-sys-on-surface-variant);
+}

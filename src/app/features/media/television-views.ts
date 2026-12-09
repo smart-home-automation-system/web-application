@@ -131,16 +131,6 @@ export function toSessionRows(
     .sort((left, right) => at(right.startedAt) - at(left.startedAt));
 }
 
-/** The days of a period, from `from` to `to`, both included, as dates of the house. */
-export function daysBetween(from: string, to: string): readonly string[] {
-  const days: string[] = [];
-  const end = Date.parse(`${to}T00:00:00Z`);
-  for (let day = Date.parse(`${from}T00:00:00Z`); day <= end; day += 24 * 60 * 60 * 1_000) {
-    days.push(new Date(day).toISOString().slice(0, 10));
-  }
-  return days;
-}
-
 /**
  * The hours of every day of the period, one bar each; a day the answer does not list - or lists without its seconds -
  * is `null`, no bar: not known, never 0.

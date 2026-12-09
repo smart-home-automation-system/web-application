@@ -4,7 +4,7 @@ import { Observable, map } from 'rxjs';
 import { ApiClient } from '../../core/api/api-client';
 import { PollingResource, pollingResource } from '../../core/api/polling-resource';
 import { QueryResource, queryResource } from '../../core/api/query-resource';
-import { HistoryRange } from '../../core/time/history-range';
+import { HistoryRange, UsageDays, usageDays } from '../../core/time/history-range';
 
 /**
  * A television as `GET /media/televisions` gives it (HAS-535, media-service >= 0.10.0). The service leaves `state`,
@@ -111,12 +111,6 @@ export interface Amplifier {
   readonly state?: string;
 }
 
-/** The dates of the house a period is asked for, both included. */
-export interface UsageDays {
-  readonly from: string;
-  readonly to: string;
-}
-
 /** The state of the televisions: media-service reads them every 30 s. */
 const POLL_TELEVISIONS_EVERY_MS = 30_000;
 
@@ -128,17 +122,6 @@ const POLL_USAGE_EVERY_MS = 60_000;
 
 /** The treadmill: its rule makes a pass every 15 s on a plug read every 10 s. */
 const POLL_TREADMILL_EVERY_MS = 15_000;
-
-const DAY_MS = 24 * 60 * 60 * 1_000;
-
-/**
- * The days a range of a history covers, as media-service asks for them: dates of the house, both included. A history
- * range ends at the midnight after its last day (not included), so `to` is the day before it.
- */
-export function usageDays(range: HistoryRange): UsageDays {
-  const end = Date.parse(`${range.to.slice(0, 10)}T00:00:00Z`) - DAY_MS;
-  return { from: range.from.slice(0, 10), to: new Date(end).toISOString().slice(0, 10) };
-}
 
 /**
  * The audio and video equipment of `media-service` (epic HAS-508, the service >= 0.2.0 behind the gateway >= 0.14.0):

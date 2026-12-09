@@ -21,6 +21,8 @@ export function drawChart<T>(
   plot: () => HTMLElement,
   data: () => T,
   option: (data: T, colors: ChartColors) => EChartsCoreOption,
+  // a click on a category of the grid - its index (HAS-575: a day of the furnace chart picks the day of its strip)
+  onPick?: (index: number) => void,
 ): Signal<boolean> {
   const engine = inject(ChartEngine);
   const theme = inject(ThemeStore);
@@ -68,6 +70,9 @@ export function drawChart<T>(
           });
           observer.observe(host);
         }
+        if (onPick !== undefined) {
+          created.onPick?.(onPick);
+        }
         failed.set(false);
         chart.set(created);
       })
@@ -109,6 +114,7 @@ export function readColors(host: HTMLElement): ChartColors {
       grid: resolve('var(--mat-sys-outline)'),
       surface: resolve('var(--mat-sys-surface-container-high)'),
       fontFamily: getComputedStyle(host).fontFamily,
+      domain: resolve('var(--app-domain, var(--app-chart-1))'),
     };
   } finally {
     probe.remove();

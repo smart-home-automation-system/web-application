@@ -4,6 +4,7 @@ import {
   ElementRef,
   inject,
   input,
+  output,
   viewChild,
 } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -20,9 +21,15 @@ export interface BarSeries {
   readonly key: string;
   /** The name in the legend and the tooltip, in the language of the interface. */
   readonly name: string;
-  readonly color: 1 | 2 | 3 | 4 | 5;
+  /** A line colour of the theme, or `domain` - the colour of the card's domain (HAS-575). */
+  readonly color: 1 | 2 | 3 | 4 | 5 | 'domain';
+  /** Drawn see-through, a lighter shade of its colour - the idle time under the burning of the furnace (HAS-575). */
+  readonly faint?: boolean;
   readonly values: readonly (number | null)[];
 }
+
+/** The note of one category of bars: none, a line, or several lines. */
+export type BarNote = string | readonly string[] | undefined;
 
 export interface BarsInput {
   /** The names of the categories - days, months - in the language of the interface, in order. */
@@ -35,7 +42,19 @@ export interface BarsInput {
    * A line of our own under the bars of a category in the tooltip - the energy of a day of the treadmill (HAS-541);
    * none where it is `undefined` or the list is shorter. Escaped like every name in the tooltip.
    */
-  readonly notes?: readonly (string | undefined)[];
+  readonly notes?: readonly BarNote[];
+  /** The bars of a category stacked into one, in the order of the series (HAS-575); side by side otherwise. */
+  readonly stacked?: boolean;
+  /** An amount in the tooltip in words of the caller (HAS-575: `1 h 35 min`); the number and the unit otherwise. */
+  readonly valueText?: (value: number) => string;
+}
+
+/** The lines of the tooltip a note of a bar adds: none, one, or several. */
+function notesOf(note: BarNote): readonly string[] {
+  if (note === undefined) {
+    return [];
+  }
+  return typeof note === 'string' ? [note] : note;
 }
 
 /**
@@ -51,10 +70,18 @@ export function barsOption(input: BarsInput, colors: ChartColors): EChartsCoreOp
   const axisValue = numberFormat(input.locale, { maximumFractionDigits: 1 });
   const text = { color: colors.text, fontFamily: colors.fontFamily };
   const unit = escapeHtml(input.unit);
+  const amountText = (amount: number) =>
+    input.valueText === undefined
+      ? `${value.format(amount)} ${unit}`
+      : escapeHtml(input.valueText(amount));
   return {
     animation: false,
     textStyle: text,
-    color: input.series.map((series) => colors.lines[series.color - 1]),
+    color: input.series.map((series) =>
+      series.color === 'domain'
+        ? (colors.domain ?? colors.lines[0])
+        : colors.lines[series.color - 1],
+    ),
     grid: { left: 52, right: 16, top: 36, bottom: 28 },
     legend: {
       top: 0,
@@ -89,11 +116,11 @@ export function barsOption(input: BarsInput, colors: ChartColors): EChartsCoreOp
           return series === undefined || amount === null || amount === undefined
             ? []
             : [
-                `${row.marker ?? ''}${escapeHtml(series.name)}: <strong>${value.format(amount)} ${unit}</strong>`,
+                `${row.marker ?? ''}${escapeHtml(series.name)}: <strong>${amountText(amount)}</strong>`,
               ];
         });
         const note = index === undefined ? undefined : input.notes?.[index];
-        return [head, ...lines, ...(note === undefined ? [] : [escapeHtml(note)])].join('<br>');
+        return [head, ...lines, ...notesOf(note).map(escapeHtml)].join('<br>');
       },
     },
     xAxis: {
@@ -114,7 +141,9 @@ export function barsOption(input: BarsInput, colors: ChartColors): EChartsCoreOp
       id: series.key,
       name: series.name,
       data: series.values,
-      barMaxWidth: 14,
+      barMaxWidth: input.stacked ? 22 : 14,
+      ...(input.stacked ? { stack: 'all' } : {}),
+      ...(series.faint ? { itemStyle: { opacity: 0.4 } } : {}),
       emphasis: { disabled: true },
     })),
   };
@@ -156,7 +185,13 @@ export class BarsChart {
   readonly unit = input.required<string>();
   readonly decimals = input(1);
   /** A line under the bars of each category in the tooltip, by the index of the category (`BarsInput.notes`). */
-  readonly notes = input<readonly (string | undefined)[]>([]);
+  readonly notes = input<readonly (string | readonly string[] | undefined)[]>([]);
+  /** The bars of a category stacked into one (`BarsInput.stacked`). */
+  readonly stacked = input(false);
+  /** An amount of the tooltip in words (`BarsInput.valueText`). */
+  readonly valueText = input<((value: number) => string) | undefined>(undefined);
+  /** A category was clicked - anywhere in its column, one without a bar too: its index. */
+  readonly picked = output<number>();
   /** What the picture shows, for whoever cannot see it. */
   readonly label = input.required<string>();
 
@@ -171,7 +206,10 @@ export class BarsChart {
       decimals: this.decimals(),
       locale: this.locale(),
       notes: this.notes(),
+      stacked: this.stacked(),
+      valueText: this.valueText(),
     }),
     barsOption,
+    (index) => this.picked.emit(index),
   );
 }

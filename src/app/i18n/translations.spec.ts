@@ -125,6 +125,10 @@ describe('translations', () => {
       'treadmill.usage.energyUnknown',
       // the brand of the AV receiver (HAS-580)
       'amplifiers.vendor.denon',
+      // a length in hours and minutes and a period of the furnace as times, a state and a length (HAS-575)
+      'furnaceHistory.hoursMinutes',
+      'furnaceHistory.minutes',
+      'furnaceHistory.period',
     ];
     const untranslated = Object.keys(texts['en']).filter(
       (key) => texts['en'][key] === texts['pl'][key] && !sameOnPurpose.includes(key),

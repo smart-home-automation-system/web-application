@@ -21,7 +21,10 @@ export const HISTORY_PRESETS: readonly HistoryPreset[] = ['day', 'week', 'month'
 const HOUR_MS = 60 * 60 * 1_000;
 const DAY_MS = 24 * HOUR_MS;
 
-const DAYS_OF: Readonly<Record<Exclude<HistoryPreset, 'day' | 'twoDays'>, number>> = { week: 7, month: 30 };
+const DAYS_OF: Readonly<Record<Exclude<HistoryPreset, 'day' | 'twoDays'>, number>> = {
+  week: 7,
+  month: 30,
+};
 
 /** The presets that end with the running hour, and how many hours they look back. */
 const HOURS_OF: Readonly<Partial<Record<HistoryPreset, number>>> = { day: 24, twoDays: 48 };
@@ -66,4 +69,30 @@ export function historyRange(
 /** The same question is the same range: for the `equal` of a signal that holds one. */
 export function sameRange(a: HistoryRange, b: HistoryRange): boolean {
   return a.from === b.from && a.to === b.to;
+}
+
+/** The dates of the house a period is asked for, both included. */
+export interface UsageDays {
+  readonly from: string;
+  readonly to: string;
+}
+
+/**
+ * The days a range of a history covers, as the services ask for them (media-service, boiler-service): dates of the
+ * house, both included. A history range ends at the midnight after its last day (not included), so `to` is the day
+ * before it.
+ */
+export function usageDays(range: HistoryRange): UsageDays {
+  const end = Date.parse(`${range.to.slice(0, 10)}T00:00:00Z`) - DAY_MS;
+  return { from: range.from.slice(0, 10), to: new Date(end).toISOString().slice(0, 10) };
+}
+
+/** The days of a period, from `from` to `to`, both included, as dates of the house. */
+export function daysBetween(from: string, to: string): readonly string[] {
+  const days: string[] = [];
+  const end = Date.parse(`${to}T00:00:00Z`);
+  for (let day = Date.parse(`${from}T00:00:00Z`); day <= end; day += DAY_MS) {
+    days.push(new Date(day).toISOString().slice(0, 10));
+  }
+  return days;
 }

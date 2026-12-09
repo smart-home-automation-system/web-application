@@ -75,4 +75,56 @@ describe('the bars of a chart', () => {
       '2 Nov<br>Treadmill: <strong>0 min</strong>',
     );
   });
+
+  // HAS-575: the furnace - bars stacked into one, the colour of the card's domain, a faint series, amounts in words,
+  // several lines of notes
+  it('stacks the bars of a category in the colour of the domain, the amounts and notes in words', () => {
+    const option = barsOption(
+      {
+        categories: ['9 Dec'],
+        series: [
+          { key: 'burning', name: 'Burning', color: 'domain', values: [1.5] },
+          { key: 'idle', name: 'Idle', color: 'domain', faint: true, values: [2.25] },
+        ],
+        unit: 'h',
+        decimals: 1,
+        locale: 'en-GB',
+        stacked: true,
+        valueText: (hours) => `${hours * 60} <min>`,
+        notes: [['Share: 40 %', 'Starts: 43']],
+      },
+      { ...COLORS, domain: '#ff8800' },
+    ) as unknown as Omit<Drawn, 'series'> & {
+      readonly series: {
+        readonly stack?: string;
+        readonly itemStyle?: { readonly opacity: number };
+      }[];
+    };
+
+    expect(option.color).toEqual(['#ff8800', '#ff8800']);
+    expect(option.series.map((series) => series.stack)).toEqual(['all', 'all']);
+    expect(option.series.map((series) => series.itemStyle?.opacity)).toEqual([undefined, 0.4]);
+    expect(
+      option.tooltip.formatter([
+        { seriesIndex: 0, dataIndex: 0, marker: '' },
+        { seriesIndex: 1, dataIndex: 0, marker: '' },
+      ]),
+    ).toBe(
+      '9 Dec<br>Burning: <strong>90 &lt;min&gt;</strong><br>Idle: <strong>135 &lt;min&gt;</strong><br>Share: 40 %<br>Starts: 43',
+    );
+  });
+
+  it('draws a series of the domain in the first line colour where the chart has no domain', () => {
+    const option = barsOption(
+      {
+        categories: ['9 Dec'],
+        series: [{ key: 'burning', name: 'Burning', color: 'domain', values: [1] }],
+        unit: 'h',
+        decimals: 1,
+        locale: 'en-GB',
+      },
+      COLORS,
+    ) as unknown as Drawn;
+    expect(option.color).toEqual(['#111111']);
+  });
 });

@@ -43,6 +43,7 @@ import {
   unlockAmplifier,
 } from './media.fixtures';
 import { BOILER_STATUS_BEFORE_FIRST_LOOK, boilerStatus } from './boiler.fixtures';
+import { furnaceDays, furnaceHistory } from './furnace.fixtures';
 import {
   addDevice as addRegisteredDevice,
   deviceRegistry,
@@ -1061,6 +1062,17 @@ export const MOCK_HANDLERS: readonly MockHandler[] = [
       status: 200,
       body: fresh ? BOILER_STATUS_BEFORE_FIRST_LOOK : boilerStatus(),
     }),
+  },
+  // HAS-575: the daily times of the furnace and the periods of a day (boiler-service >= 1.10.0)
+  {
+    method: 'GET',
+    path: '/home/boiler/furnace/days',
+    reply: (request, fresh) => furnaceDays(from(request), to(request), fresh),
+  },
+  {
+    method: 'GET',
+    path: '/home/boiler/furnace/history',
+    reply: (request, fresh) => furnaceHistory(from(request), to(request), fresh),
   },
   {
     // just after a start the service has heard of no metric: an empty object, never zeros

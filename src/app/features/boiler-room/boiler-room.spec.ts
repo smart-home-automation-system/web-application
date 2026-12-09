@@ -35,6 +35,19 @@ const HEATING_THE_HOUSE: BoilerStatus = {
   },
 };
 
+/** A query resource that never answers - for the cards of the furnace history beside the schematic. */
+function quietQuery() {
+  return {
+    value: signal(undefined),
+    error: signal(undefined),
+    loading: signal(true),
+    stale: signal(false),
+    lastUpdated: signal(undefined),
+    settledFor: signal(undefined),
+    refresh: () => Promise.resolve(),
+  };
+}
+
 describe('BoilerRoom', () => {
   const value = signal<BoilerStatus | undefined>(undefined);
   const error = signal<ApiError | undefined>(undefined);
@@ -64,6 +77,9 @@ describe('BoilerRoom', () => {
               lastUpdated,
               refresh: () => Promise.resolve(),
             }),
+            // HAS-575: the cards of the furnace history, never answered here - their own specs read them
+            watchFurnaceDays: () => quietQuery(),
+            watchFurnaceDay: () => quietQuery(),
           },
         },
       ],

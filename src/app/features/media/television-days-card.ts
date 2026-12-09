@@ -5,7 +5,8 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 
 import { dateTimeFormat } from '../../core/i18n/intl-formats';
 import { LanguageStore } from '../../core/i18n/language-store';
-import { MediaApi, usageDays } from '../../data-access/media/media-api';
+import { daysBetween, usageDays } from '../../core/time/history-range';
+import { MediaApi } from '../../data-access/media/media-api';
 import { DisplayTextPipe } from '../../shared/display-text/display-text.pipe';
 import { BarSeries, BarsChart } from '../../shared/history-chart/bars-chart';
 import { HistoryFrame } from '../../shared/history-chart/history-frame';
@@ -14,7 +15,6 @@ import { TELEVISION_PRESETS } from './television-card';
 import { describeTelevisionError } from './television-labels';
 import {
   TelevisionView,
-  daysBetween,
   durationText,
   hoursPerDay,
   televisionName,

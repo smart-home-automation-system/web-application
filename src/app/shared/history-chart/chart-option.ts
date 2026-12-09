@@ -20,6 +20,11 @@ export interface ChartColors {
   readonly grid: string;
   readonly surface: string;
   readonly fontFamily: string;
+  /**
+   * `--app-domain` where the chart stands - the colour of the card's domain (the boiler room, HAS-575); the first line
+   * colour where no domain is set. Left out by a caller that has none: the first line colour then.
+   */
+  readonly domain?: string;
 }
 
 export interface ChartInput {
