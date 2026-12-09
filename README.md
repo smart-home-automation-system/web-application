@@ -298,7 +298,11 @@ dashboards:
   furnace the power guard of their controller (HAS-561) - whether it feeds the controller, whether it answers (a read
   older than 5 min is a guard that does not answer: no automatic restart) and the time of its last read. Since HAS-572
   the furnace says whether it burns or is only enabled (`burning` of boiler-service >= 1.8.0, trusted for 5 min after its
-  read; without it the old "On"), on the overview tile too. Read only.
+  read; without it the old "On"), on the overview tile too. Since HAS-575 two cards under the schematic: the hours
+  the furnace burned, was on without burning and was not read, day by day for 7 or 30 days (a day the service has no
+  data for is no bar, never zero), with the totals and the burner starts; and the course of one day as a strip of its
+  periods (burning, on, off, not read), picked by a bar of the chart or the arrows, read by the pointer or a finger.
+  Read only.
 
 - **Presence**: who of the household is at home now, since when, and how long ago the
   detection last checked; the days of one resident as bars from 00:00 to 24:00 with the time at
@@ -666,6 +670,8 @@ Endpoints used today:
 | `GET`, `POST`, `PUT`, `DELETE` | `/home/water/bills`, `/home/water/bills/{id}` | The bills of the waterworks with what the house measured (water), read every 5 min and again after every write. Needs `water-service` 0.9.0 or later |
 | `GET` | `/home/water/consumption?range=&at=` | The water used over a day, week, month or year in buckets, with the total and the one before (water; today on the overview), asked when the range or the day changes, then every minute. Needs `water-service` 0.8.0 or later |
 | `GET` | `/home/boiler/status` | The furnace and both pumps: `working` and the last note of the service with its time (boiler room, overview), polled every 30 s. Since HAS-561 also `powerGuard` (`output`, `lastMessage`) - the power guard of the boiler room, left out until the service read it once (`boiler-service` 1.5.0). Since HAS-572 `furnace.burning` - the burner on; left out while not known (`boiler-service` 1.8.0) |
+| `GET` | `/home/boiler/furnace/days?from=&to=` | The minutes the furnace was on, burned and was not read and the burner starts of each day, dates of the house both included, at most 92 days (boiler room), asked when the period changes, then every minute; a day left out is no data. `400 INVALID_PERIOD` worded. Needs `boiler-service` 1.10.0 or later |
+| `GET` | `/home/boiler/furnace/history?from=&to=` | The periods of the furnace (`start`, `end`, `state` off / idle / burning / unknown) of a day, at most 7 days (boiler room - the day shown, after its `days`), every minute. Needs `boiler-service` 1.10.0 or later |
 | `GET` | `/home/weather/current` | Every metric of the weather station with `value`, `measuredAt` and `stale` (the strip on every page, overview, weather), polled every 60 s by one resource for all. A metric never heard is not in the answer and is not drawn; `{}` is a station not heard yet. Since HAS-431 also `pm1`, `pm25`, `pm10` and `airQualityLevel` of the air quality sensor (`weather-service` 0.5.0). Needs `weather-service` 0.4.0 and `api-gateway-service` 0.6.0 or later |
 | `GET` | `/home/weather/status` | How the service hears the station: its gateway (answers or not, when checked), when the station was last heard, `silent` after 30 min (weather), polled every 60 s; since HAS-431 `airSensor` - whether the air quality sensor answers, its silence and an open `smog` episode (`weather-service` 0.7.0) |
 | `GET` | `/home/weather/history?metric=&from=&to=` | One metric over a range, averaged into buckets with `min` / `max` (weather: temperature, dew point, humidity, wind, gust, illuminance, precipitation, pressure, and since HAS-431 PM1, PM2.5 and PM10 - `weather-service` 0.6.0). Asked when the period changes, then every 3 min. An unknown metric is `UNKNOWN_METRIC` |
