@@ -55,13 +55,12 @@
             </p>
             <div
               class="strip"
-              role="img"
               data-testid="furnace-strip"
-              [attr.aria-label]="t('furnaceHistory.strip')"
               (pointermove)="point($event)"
               (pointerdown)="point($event)"
               (pointerleave)="leave($event)"
             >
+              <span class="visually-hidden">{{ t('furnaceHistory.strip') }}</span>
               @for (segment of segments(); track $index) {
                 <span
                   [class]="'strip__period strip__period--' + segment.state"

@@ -46,6 +46,14 @@ export interface BarsInput {
   readonly valueText?: (value: number) => string;
 }
 
+/** The lines of the tooltip a note of a bar adds: none, one, or several. */
+function notesOf(note: string | readonly string[] | undefined): readonly string[] {
+  if (note === undefined) {
+    return [];
+  }
+  return typeof note === 'string' ? [note] : note;
+}
+
 /**
  * What ECharts is asked to draw for bars by category - the closed days of the energy (HAS-341): an
  * amount per day, side by side per series, on an axis from nothing. A pure function, read by a
@@ -109,8 +117,7 @@ export function barsOption(input: BarsInput, colors: ChartColors): EChartsCoreOp
               ];
         });
         const note = index === undefined ? undefined : input.notes?.[index];
-        const notes = note === undefined ? [] : typeof note === 'string' ? [note] : note;
-        return [head, ...lines, ...notes.map(escapeHtml)].join('<br>');
+        return [head, ...lines, ...notesOf(note).map(escapeHtml)].join('<br>');
       },
     },
     xAxis: {
