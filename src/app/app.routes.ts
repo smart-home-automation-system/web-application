@@ -138,6 +138,13 @@ const pages: Page[] = [
     loadComponent: () => import('./features/media/media-page').then((m) => m.MediaPage),
   },
   {
+    // HAS-599: the wood-fired sauna of sauna-service - the administrator's alone (owner, 2026-12-08): no data.access
+    path: 'sauna',
+    title: 'nav.sauna',
+    data: { background: 'sauna' },
+    loadComponent: () => import('./features/sauna/sauna-page').then((m) => m.SaunaPage),
+  },
+  {
     // the editor of the rule of a room (HAS-267): one page per room, the room named by the address
     path: 'lights/rooms/:room/rules',
     title: 'lights.editor.title',

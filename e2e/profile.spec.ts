@@ -70,6 +70,7 @@ test.describe('without a profile', () => {
             'Appliances',
             'Requests',
             'Media',
+            'Sauna',
             'Heating',
             'Water',
             'Boiler room',

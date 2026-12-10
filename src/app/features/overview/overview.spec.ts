@@ -72,7 +72,9 @@ const ROOMS: readonly Room[] = [
 const SENSORS: readonly TemperatureSensor[] = [
   { room: 'living room', lastReadingAt: '2026-10-10T18:28:00', stale: false, muted: false },
   { room: 'bathroom down', lastReadingAt: '2026-10-07T09:00:00', stale: true, muted: false },
-  { room: 'sauna', lastReadingAt: '2026-08-21T09:00:00', stale: true, muted: true },
+  { room: 'office', lastReadingAt: '2026-08-21T09:00:00', stale: true, muted: true },
+  // HAS-599: the sensor of the sauna is sauna-service's - never counted among the silent sensors of the heating
+  { room: 'sauna', lastReadingAt: '2026-08-21T09:00:00', stale: true, muted: false },
 ];
 
 const BOILER: BoilerStatus = {

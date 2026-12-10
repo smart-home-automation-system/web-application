@@ -581,7 +581,9 @@ e2e/              # Playwright tests
     /home/media/amplifier/unlock?source=dashboard&member=`, after a question, the media page - the administrator, and a member with
     `amplifier_unlock`); and since HAS-580 the power of the televisions and of the Denon AV receiver (`POST
     /home/media/televisions/{id}/power` and `/home/media/amplifiers/{id}/power`, `?state=on|off&source=dashboard&member=`,
-    at once with no question, the media page - the administrator). (The blinds page adds the
+    at once with no question, the media page - the administrator); and since HAS-599 the end of a session of the sauna
+    (`POST /home/sauna/session/end?source=dashboard&member=`, after a question) and its lights (on / off of each, both off -
+    at once with no question), the Sauna page - the administrator. (The blinds page adds the
     switch of a schedule of the blinds, and its editor - HAS-253 - makes, changes and removes
     the schedules.)
 - **The blinds** (HAS-252, `features/blinds/`, the administrator's; route `/blinds`, after the
@@ -1176,6 +1178,58 @@ e2e/              # Playwright tests
       a progress bar, and the 404 of a service older than 0.13.0 is told there. Mock: `localStorage['mock-television-power']`
       = `off` | `refused` | `pairing` | `slow` | `wake`, `mock-amplifiers` = `old` | `unknown`, `mock-amplifier-power` =
       `off` | `refused` | `slow`; a command changes the next read until a reload.
+- **The Sauna page** (HAS-599, epic HAS-588, `features/sauna/`, route `/sauna` - "Sauna" in both languages; the
+  administrator's alone (owner, 2026-12-08: no `data.access`), after Media in the menu; domain colour of the heating -
+  the sauna is a fire of its own; photo `sauna` - the cabin of a wood-fired sauna with its vestibule, tones `46-255`;
+  `SaunaApi` in `data-access/sauna/`; from `sauna-service` >= 0.2.0 (the state and the history) and >= 0.3.0 (the
+  sessions, the statistics and the end by hand) behind the gateway >= 0.15.0). What the owner set on the preview, each
+  easy to undo by accident:
+  - **The layout**: a page of 1800 px **centred** (`margin-inline: auto` - the first version stuck to the left on a
+    wide screen); the top row a narrow column (the cabin and the light, 7 : 18 of the row - narrowed to 70 % on the
+    preview) beside the chart, **the chart down to the bottom of its card** (`fill` of `HistoryFrame` and
+    `HistoryChart` - the line chart has the `fill` of `BarsChart` since this task); the bottom row the sessions (3) and
+    the statistics (2), one column below 1100 px.
+  - **One card per call**: the cabin (`GET /sauna` every 15 s), the light (`GET /light/rooms/sauna` of light-service
+    every 10 s), the chart (`/sauna/temperature/history`, a `queryResource`), the sessions (`/sauna/sessions` of the
+    last 365 days up to the midnight after today, held by the page - the chart and the cabin read them too) and the
+    statistics (`/sauna/statistics` every minute).
+  - **The cabin**: the phase - not lit / heating / ready, a word of a newer service "not known" - with its since (not
+    lit: the end of the last session), the temperature with the age of its reading and "(out of date)" for `stale` or a
+    reading older than the service allows, the start and the peak of an open session. **Missing is never zero**: no
+    temperature is "no reading", no answer is "not known". **"End the session" only while a session is open**, after a
+    question (`ConfirmDialog`, testId `sauna-end-question`, "Keep it going" focused) - `POST /sauna/session/end?source=
+    dashboard&member=` once, with the member of the profile; the sauna and the sessions read again; the question goes
+    for good when the session ends by itself, and is never sent for another member the profile changed to.
+  - **The light of the sauna** (owner, 2026-12-10): **two columns** - the lights on the left (a round swatch of the
+    colour the light reported, **only while it is on**, a dashed ring otherwise; the name, the state, and on / off as a
+    bar of `.segments` with the reported state pressed, neither while not known), **"Turn both off" on the right, in
+    the bottom right corner** (`POST /light/rooms/sauna?turn=off`, shown once the lights are known); one column on a
+    card below 480 px (the narrow column of the page: the button under the list). **Sent at once, with no question**
+    (the owner's exception for the lights), read back by `lightReadBack`; a light a room command could not switch is
+    named. The colour and the brightness stay on the lights page.
+  - **The chart**: Session / 24 hours / 7 days; "Session" is the open session or the last one, from a quarter of an
+    hour before its start to a quarter of an hour after its end (an open one up to the next 10 minutes of the clock), with
+    marks at the start and at ready. A silence up to 11 minutes is drawn through (`SAUNA_SOLID_GAP_SECONDS`).
+  - **The sessions**: the newest **ten**, ten more with every "Show more" (owner, 2026-12-10 - an exception to the five
+    of the other lists: the card as tall as the statistics, "Show more" at its bottom): the start, ready after, the peak,
+    the end with what ended it (`dashboard`, `lights`, `door`, `cooled`, `abandoned`; a word this version does not know
+    as it came) and its length; "still going", "never ready".
+  - **The statistics**: the total of every session and **the months of half a year** (`SAUNA_MONTHS_SHOWN` 6, owner
+    2026-12-10 - the service answers every month since the first session; the older counted under the table, and in the
+    total).
+  - **Not here until the backend has them**: the preheat plug of the vestibule (HAS-595/596) and `readyForecastAt`
+    (HAS-602).
+  - **The heating views no longer show the sauna** (`ROOMS_OUTSIDE_HEATING`, `isHeatingRoom` in
+    `shared/room-heating/room-views.ts`): the rooms of the heating page, its sensors and the overview leave it out - it leaves
+    heating-service with HAS-601. The rooms page and the lights page keep it (its cabin probe is a temperature of the
+    room there; review of HAS-599).
+  - The codes `INVALID_RANGE`, `NO_SESSION`, `UNKNOWN_MEMBER`, `REGISTRY_UNAVAILABLE` have texts in `SAUNA_ERROR_TEXTS`
+    (its spec lists them).
+  - **Mock** (`sauna.fixtures.ts`, invented): lit 80 minutes ago and ready after 50, evenings of the eight months before
+    (one abandoned, one ended from the dashboard), the cabin warming and cooling by a model; `localStorage['mock-sauna']`
+    = `idle` | `heating` | `stale` | `no-readings` | `old` (the 404 of a service before 0.2.0); the end by hand checks the
+    member and answers `409 NO_SESSION` without a session. The mock lights have the two LEDs of the sauna (127 lit
+    orange, 128 off).
 - **The gate page** (HAS-454, `features/gate/`, route `/gate` of every member - owner 2026-11-19: a page in the menu
   of everyone right after My room, not a card on My room, whose cards belong to the room; the target of the push of a
   ring; from `gate-service` >= 0.10.0). Three calls in the strip of sources (`GET /gate`, `/gate/garage` every 5 s,
@@ -2315,6 +2369,8 @@ up in a production build.
   (204) and is refused with `409 NOTHING_TO_ACKNOWLEDGE` for one that does not wait, `writes-fail`
   answers it with a 500. Runs and samples are fixed pictures. `resetAppliances()` for a unit test
   that changed them.
+- **And so can the mock sauna** (`sauna.fixtures.ts`, HAS-599): see "The Sauna page" above - `mock-sauna` switches
+  the scenarios; the end by hand is kept by the page until a reload.
 - **And so can the mock fire detectors** (`safety.fixtures.ts`, HAS-469): see "The safety page" above - `mock-fire`
   and `mock-safety-base` switch the special states; `resetSafety()` for a unit test that changed them.
 - **And so can the mock device registry** (`devices.fixtures.ts`): invented devices - fourteen of

@@ -375,6 +375,14 @@ dashboards:
     Samsung) and a card of the Denon AV receiver in the row of sanctum with its state - sent at once with no question,
     then read back; a state not known presses neither button. Needs `media-service` 0.13.0; against an older one the
     Denon card shows the 404 and the televisions work.
+- **Sauna** (`/sauna`, HAS-599, the administrator alone): the wood-fired sauna of `sauna-service` - the cabin (not
+  lit / heating / ready, its temperature with the age of the reading, the start and the peak of a session going on,
+  **End the session** after a question, the member of the profile with it), the two LED lights of the sauna (on / off
+  of each and **Turn both off**, at once with no question, read back), the temperature of the cabin on a chart of the
+  session, 24 hours or 7 days, the sessions of the last year ten at a time with what ended each, and the statistics -
+  the totals and six months. Needs `sauna-service` 0.2.0 (the state and the history) and 0.3.0 (the sessions, the
+  statistics and the end) behind the gateway 0.15.0; against an older one a card shows the 404 and the rest works.
+  The heating page, its sensors and the overview no longer show the sauna (it leaves `heating-service` with HAS-601).
 - **The fire alarm** (HAS-469): above every page, for every member with a profile, a red strip for each detector in
   alarm - the room and the detector, "muted" once it is - with no close: it goes when the service no longer reports
   the alarm. The administrator alone gets **Mute** on it, after a question, and a strip for a base station of the
@@ -724,13 +732,19 @@ Endpoints used today:
 | `PUT` | `/home/media/treadmill/automation` | The switch of the television rule of the treadmill, `{"enabled": bool}`, sent once with no question and read back; its answer is not used. `INVALID_AUTOMATION` worded. Needs `media-service` 0.9.0 |
 | `GET` | `/home/media/treadmill/sessions?from=&to=` | The sessions of the treadmill of 7 or 30 days with their length and energy, the newest first (the use of the treadmill on the media page, the administrator alone), asked when the period changes, then every minute; an energy left out is shown as unknown. Needs `media-service` 0.8.0 |
 | `GET` | `/home/media/treadmill/days?from=&to=` | The minutes, sessions and energy of the treadmill per day of 7 or 30 days (its chart on the media page), asked when the period changes, then every minute; a day not listed is no bar, never 0. Needs `media-service` 0.8.0 |
+| `GET` | `/home/sauna` | The cabin of the sauna - the phase, the temperature with `measuredAt` and `stale`, the open session (the Sauna page, the administrator alone), polled every 15 s; a temperature left out is no reading, never 0. Needs `sauna-service` 0.2.0 |
+| `GET` | `/home/sauna/temperature/history?from=&to=` | The temperature of the cabin for the session, 24 hours or 7 days (its chart), asked when the period changes, then every minute. Needs `sauna-service` 0.2.0 |
+| `GET` | `/home/sauna/sessions?from=&to=` | The sessions of the last 365 days, the newest first (the sessions card, the chart and the cabin), every minute. Needs `sauna-service` 0.3.0 |
+| `GET` | `/home/sauna/statistics` | The totals of every session and the months (the statistics card), every minute. Needs `sauna-service` 0.3.0 |
+| `POST` | `/home/sauna/session/end?source=dashboard&member=` | Ends the open session by hand, after a question, the member of the profile with it; sent once, the sauna and the sessions read back, its answer not used. `NO_SESSION`, `UNKNOWN_MEMBER`, `REGISTRY_UNAVAILABLE` worded. Needs `sauna-service` 0.3.0 |
 | `POST` | `/home/safety/{id}/mute?source=dashboard`, `/home/safety/{id}/self-test?source=dashboard` | Mutes a detector or starts its self test, after a question (the safety page; the mute also on the banner for the administrator and on my room); the detectors are read back at once and 2.5 s later, the answer is not used. `NOT_FOUND_DETECTOR`, `COMMAND_TOO_SOON` worded. Needs `safety-service` 0.4.0 or later |
 | `GET` | `/home/safety/status` | The technical monitor - the bases (reachable, last heard, signal, silent) and the open alerts (the safety page, the banner of the administrator), polled every 30 s for the administrator alone. Needs `safety-service` 0.3.0 or later |
 | `GET` | `/home/safety/alarms?from=&to=` | The alarm episodes of 7 or 30 days, the newest first (safety), asked when the period changes, then every minute; `INVALID_RANGE` worded. Needs `safety-service` 0.2.0 or later |
 | `GET`, `PUT` | `/home/safety/automation` | The switches of the reactions to an alarm - `lightsOn`, `blindsUp`, `airconOff` -, read every minute; a change sends the whole body and reads it back (safety). `INVALID_AUTOMATION` worded. Needs `safety-service` 0.5.0 or later |
 | `GET` | `/home/safety/automation/runs?from=&to=` | The reactions the automation sent in 7 or 30 days (safety), asked when the period changes, then every minute. Needs `safety-service` 0.5.0 or later |
 | `GET`, `POST` | `/home/aircon/power-cycle` | Whether the indoor plug may be power cycled now and the last cycle, polled every 30 s; the cycle itself after a question, with the member of the profile (air conditioning). Needs `aircon-service` 0.10.0 or later |
-| `POST` | `/home/light/{id}?turn=on\|off&source=dashboard`, `/home/light/{id}/brightness?value=1..100&source=dashboard` | Switches a light by its registry id, sets the brightness of a dimmer or an rgbw light (rooms). The rules engine holds a light changed from here; the lights are read again |
+| `POST` | `/home/light/{id}?turn=on\|off&source=dashboard`, `/home/light/{id}/brightness?value=1..100&source=dashboard` | Switches a light by its registry id, sets the brightness of a dimmer or an rgbw light (rooms, the LEDs of the Sauna page). The rules engine holds a light changed from here; the lights are read again |
+| `GET`, `POST` | `/home/light/rooms/{room}`, `/home/light/rooms/{room}?turn=on\|off&source=dashboard` | The lights of a room with its occupancy (my room, the Sauna page: every 10 s), and all of them switched at once ("All off", "Turn both off"), read back; the lights a command could not switch are named. Needs `light-service` 0.6.0 or later |
 | `GET` | `/home/light/rooms/{room}/rules` | The rule of a room (my room: every 60 s; the editor of the rule: once, and again after a save); `404 NOT_FOUND_RULE` is a room without one. Needs `light-service` 0.6.0 or later |
 | `PUT` / `DELETE` | `/home/light/rooms/{room}/rules` | Writes the rule of a room whole, or removes it (the editor of the rule, HAS-267); the rule is read again, the answer of the write is not used. `INVALID_RULE` names what the service refused only in `details`, which is never shown - the editor checks every rule of the service first |
 | `PUT` | `/home/light/rooms/{room}/rules/resident-enabled` | The switch of the resident (my room, the editor of the rule); the rule is read again |

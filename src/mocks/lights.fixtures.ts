@@ -150,6 +150,35 @@ const AT_THE_START: readonly StoredLight[] = [
     source: 'external',
     reachable: true,
   },
+  {
+    // HAS-599: the LEDs of the sauna - the cabin glows a warm orange, the vestibule is off (registry 127 and 128)
+    id: 127,
+    name: 'Main',
+    room: 'sauna',
+    vendor: 'shelly',
+    kind: 'rgbw',
+    on: true,
+    brightness: 70,
+    rgb: [255, 98, 24],
+    white: 0,
+    changedSecondsAgo: 80 * 60 + 5,
+    source: 'switch',
+    reachable: true,
+  },
+  {
+    id: 128,
+    name: 'Cooling',
+    room: 'sauna',
+    vendor: 'shelly',
+    kind: 'rgbw',
+    on: false,
+    brightness: 50,
+    rgb: [40, 120, 255],
+    white: 0,
+    changedSecondsAgo: 3 * 3600 + 5,
+    source: 'switch',
+    reachable: true,
+  },
 ];
 
 /** A rule as the mock service stores it: what the administrator wrote, the switch, how old it is. */
