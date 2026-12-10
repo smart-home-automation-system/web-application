@@ -615,6 +615,7 @@ describe('profiles in the application', () => {
         'Appliances',
         'Requests',
         'Media',
+        'Sauna',
         'Heating',
         'Water',
         'Boiler room',

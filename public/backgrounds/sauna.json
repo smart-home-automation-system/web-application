@@ -1,0 +1,26 @@
+{
+  "source": {
+    "width": 2560,
+    "height": 1440
+  },
+  "tones": {
+    "black": 46,
+    "white": 255
+  },
+  "files": {
+    "sauna-2560.webp": {
+      "bytes": 274966,
+      "quality": 82
+    },
+    "sauna-1280.webp": {
+      "bytes": 111930,
+      "quality": 82
+    }
+  },
+  "darkest": "#37302e",
+  "lightest": "#f9cd81",
+  "top": {
+    "darkest": "#43322e",
+    "lightest": "#f6a952"
+  }
+}

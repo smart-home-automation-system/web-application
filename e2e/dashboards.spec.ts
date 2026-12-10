@@ -129,7 +129,8 @@ test.describe('heating', () => {
         'Attic',
         'Outside',
       ]);
-      await expect(rooms.locator('[data-room]')).toHaveCount(11);
+      // HAS-599: the sauna has a page of its own
+      await expect(rooms.locator('[data-room]')).toHaveCount(10);
       await expect(rooms.locator('[data-floor="upper"] [data-room]')).toHaveCount(5);
 
       const livingRoom = rooms.locator('[data-room="living room"]');
@@ -151,7 +152,8 @@ test.describe('heating', () => {
         'Floor heating: no status yet',
       );
       await expect(rooms.locator('[data-room="bedroom"]')).toContainText('No schedule right now');
-      await expect(rooms.locator('[data-room="sauna"]')).toContainText('No reading yet');
+      // HAS-599: the sauna is a wood fire of sauna-service, on a page of its own - not a room of the heating
+      await expect(rooms.locator('[data-room="sauna"]')).toHaveCount(0);
       await expect(rooms.locator('[data-room="garden"]')).toContainText('Measured 47 days ago');
       await expect(page.getByTestId('floor-pump')).toContainText('Running');
       await expect(page.getByTestId('floor-pump')).toContainText('Reported 2 min ago');
@@ -176,7 +178,6 @@ test.describe('heating', () => {
         wardrobe: ['unknown', 'Not known'],
         'bathroom down': ['outside', 'No schedule now'],
         loft: ['noHeater', ''],
-        sauna: ['noHeater', ''],
         garden: ['noHeater', ''],
       };
       for (const [room, [value, words]] of Object.entries(expected)) {
@@ -221,7 +222,7 @@ test.describe('heating', () => {
         'The heating of the house is switched off',
       );
       await expect(rooms.locator('[data-heating-state="systemOff"]')).toHaveCount(8);
-      await expect(rooms.locator('[data-heating-state="noHeater"]')).toHaveCount(3);
+      await expect(rooms.locator('[data-heating-state="noHeater"]')).toHaveCount(2);
       await expect(rooms.locator('[data-distance]')).toHaveCount(0);
     });
 
@@ -348,7 +349,7 @@ test.describe('heating', () => {
     test('gives every room a tile of one size', async ({ page }) => {
       await page.goto('/heating');
       const tiles = page.getByTestId('room-tile');
-      await expect(tiles).toHaveCount(11);
+      await expect(tiles).toHaveCount(10);
 
       const sizes = await tiles.evaluateAll((all) =>
         all.map((tile) => {
@@ -367,8 +368,8 @@ test.describe('heating', () => {
       await page.goto('/heating');
       const rooms = page.getByTestId('rooms');
 
-      await expect(rooms.locator('[data-room]')).toHaveCount(11);
-      await expect(rooms.getByText('No reading yet')).toHaveCount(11);
+      await expect(rooms.locator('[data-room]')).toHaveCount(10);
+      await expect(rooms.getByText('No reading yet')).toHaveCount(10);
       await expect(rooms.getByTestId('room-temperature')).toHaveCount(0);
       await expect(rooms.locator('.heater[data-state="unknown"]')).toHaveCount(10);
       await expect(rooms.locator('.heater:not([data-state="unknown"])')).toHaveCount(0);
@@ -1145,6 +1146,7 @@ test.describe('the navigation with more destinations than a phone has room for',
         /Requests/,
         // HAS-517: the media page is the administrator's
         /Media/,
+        /Sauna/,
         /Heating/,
         /Water/,
         /Boiler room/,
@@ -1177,6 +1179,7 @@ test.describe('the navigation with more destinations than a phone has room for',
         /Requests/,
         // HAS-517: the media page is the administrator's
         /Media/,
+        /Sauna/,
         /Heating/,
         /Water/,
         /Boiler room/,

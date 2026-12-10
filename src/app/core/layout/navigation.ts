@@ -47,7 +47,8 @@ export interface NavItem {
  * most five entries, so all of them stand on the bottom bar of a phone. The requests and the heating of
  * the house come after the appliances, which keeps the first places of the administrator as they were.
  *
- * The safety page right after the air conditioning (HAS-469, the administrator's).
+ * The safety page right after the air conditioning (HAS-469, the administrator's). The sauna right after the media,
+ * before the heating (HAS-599, the administrator's).
  *
  * The gate right after my room, for every member (HAS-454, owner 2026-11-19): opened every day and the target of
  * the push of a ring. It is a sixth entry for a resident with the heating of the house, whose bar then shows four
@@ -87,6 +88,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     access: 'admin',
     openedBy: 'amplifier_unlock',
   },
+  { path: '/sauna', label: 'nav.sauna', icon: 'sauna', access: 'admin' },
   { path: '/heating', label: 'nav.heating', icon: 'mode_heat', access: 'admin' },
   { path: '/water', label: 'nav.water', icon: 'water_drop', access: 'admin' },
   { path: '/boiler', label: 'nav.boilerRoom', icon: 'water_heater', access: 'admin' },

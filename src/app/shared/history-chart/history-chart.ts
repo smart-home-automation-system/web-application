@@ -60,8 +60,11 @@ import { ChartBand, chartOption } from './chart-option';
   `,
   styleUrl: './history-chart.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.chart--fill]': 'fill()' },
 })
 export class HistoryChart {
+  /** The drawing takes the height its parent gives it, its own height the least - as `BarsChart` (HAS-599: the sauna). */
+  readonly fill = input(false);
   readonly lines = input.required<readonly ChartLine[]>();
   /** The ends of the axis, on the wall-clock timeline of the house. */
   readonly from = input.required<number>();

@@ -171,6 +171,18 @@ function toHeater(entry: unknown): HeaterView {
 }
 
 /**
+ * The rooms the views of the heating no longer show (HAS-599): the sauna has a page of its own and leaves
+ * heating-service with HAS-601 - until then that service still answers it. The room stays for the lights, the devices
+ * and the rooms of the house.
+ */
+export const ROOMS_OUTSIDE_HEATING: readonly string[] = ['sauna'];
+
+/** Whether the heating views show a room - every room but those of `ROOMS_OUTSIDE_HEATING`. */
+export function isHeatingRoom(name: string): boolean {
+  return !ROOMS_OUTSIDE_HEATING.includes(name);
+}
+
+/**
  * Reads the rooms out of the answer, in the order of the service. Nothing checks an answer at
  * runtime: an entry without a name is left out, and whatever is not what the service is
  * documented to send reads as "does not say" - a temperature that is not a number is "nothing

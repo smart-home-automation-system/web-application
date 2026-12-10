@@ -123,6 +123,8 @@ describe('translations', () => {
       'treadmill.usage.wh',
       'treadmill.usage.kwh',
       'treadmill.usage.energyUnknown',
+      // the name of the page of the sauna, the same word in both languages (HAS-599)
+      'nav.sauna',
       // the brand of the AV receiver (HAS-580)
       'amplifiers.vendor.denon',
       // a length in hours and minutes and a period of the furnace as times, a state and a length (HAS-575)

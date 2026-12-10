@@ -1,0 +1,69 @@
+import { expect, test } from './support';
+
+/**
+ * The Sauna page (HAS-599), fed by the mock API: the sauna lit 80 minutes ago and ready after 50, the cabin probe of
+ * sauna-service with its history, the sessions of the months before, and the two LED lights of the room of the sauna
+ * from light-service. The page is the administrator's.
+ */
+
+test('tells the state of the sauna, its lights, the chart, the sessions and the statistics', async ({
+  page,
+}) => {
+  await page.goto('/sauna');
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Sauna' })).toBeVisible();
+  await expect(page.getByTestId('sauna-phase')).toHaveAttribute('data-phase', 'ready');
+  await expect(page.getByTestId('sauna-end')).toBeVisible();
+
+  // the LEDs: the colour of a light only while it is on
+  const leds = page.getByTestId('sauna-led');
+  await expect(leds).toHaveCount(2);
+  await expect(leds.nth(0)).toHaveAttribute('data-state', 'on');
+  await expect(leds.nth(1)).toHaveAttribute('data-state', 'off');
+
+  await expect(page.getByTestId('sauna-chart-facts')).toContainText('°C');
+  // owner, 2026-12-10: ten sessions, "Show more" at the bottom; the months of half a year
+  await expect(page.getByTestId('sauna-session')).toHaveCount(10);
+  await expect(page.getByTestId('sauna-sessions-more')).toBeVisible();
+  await expect(page.getByTestId('sauna-statistics-month')).toHaveCount(6);
+  await expect(page.getByTestId('sauna-statistics-older')).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('turns both lights off at once, with no question, and reads them back', async ({ page }) => {
+  await page.goto('/sauna');
+  await expect(page.getByTestId('sauna-led').nth(0)).toHaveAttribute('data-state', 'on');
+
+  await page.getByTestId('sauna-lights-off').click();
+
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByTestId('sauna-led').nth(0)).toHaveAttribute('data-state', 'off');
+  await expect(page.getByTestId('sauna-led').nth(1)).toHaveAttribute('data-state', 'off');
+});
+
+test('ends the session by hand after a question, and lists how it ended', async ({ page }) => {
+  await page.goto('/sauna');
+
+  await page.getByTestId('sauna-end').click();
+  await expect(page.getByTestId('sauna-end-question')).toBeVisible();
+  await page.getByRole('dialog').getByTestId('confirm-yes').click();
+
+  await expect(page.getByTestId('sauna-phase')).toHaveAttribute('data-phase', 'idle');
+  await expect(page.getByTestId('sauna-end')).toHaveCount(0);
+  await expect(page.getByTestId('sauna-session').first()).toContainText('from the dashboard');
+});
+
+test.describe('a resident', () => {
+  test.use({ profile: 'resident' });
+
+  // the administrator's alone (owner, 2026-12-08): no entry, and the address leads to the member's room
+  test('is offered no sauna and is sent to their room from its address', async ({ page }) => {
+    await page.goto('/room');
+    await expect(page.locator('.shell__side-nav .mat-mdc-list-item-title')).not.toContainText([
+      'Sauna',
+    ]);
+
+    await page.goto('/sauna');
+    await expect(page).toHaveURL(/\/room/);
+  });
+});

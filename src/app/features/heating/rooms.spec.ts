@@ -66,7 +66,7 @@ const OFFICE: Room = {
   heaters: [{ type: 'radiator', scheduledTemperature: 20.5, schedules: [] }],
 };
 
-const SAUNA: Room = { name: 'sauna', heaters: [] };
+const GARDEN: Room = { name: 'garden', heaters: [] };
 
 describe('Rooms', () => {
   let rooms: FakeResource<readonly Room[] | null>;
@@ -160,9 +160,9 @@ describe('Rooms', () => {
   });
 
   it('says that a room has not reported, and that it has no heater', async () => {
-    answer(rooms, [SAUNA]);
+    answer(rooms, [GARDEN]);
 
-    const summary = words(await room('sauna'));
+    const summary = words(await room('garden'));
 
     expect(summary).toContain('No reading yet');
     expect(summary).toContain('No heater');
@@ -183,8 +183,19 @@ describe('Rooms', () => {
     expect(words(await room('office'))).toContain('Heaters not listed');
   });
 
+  // HAS-599: the sauna is a wood fire of sauna-service, not a room of the heating
+  it('leaves the sauna out, the rooms of its floor still shown', async () => {
+    answer(rooms, [{ name: 'sauna', heaters: [] }, GARDEN]);
+
+    expect(
+      [...(await card()).querySelectorAll('[data-room]')].map((entry) =>
+        entry.getAttribute('data-room'),
+      ),
+    ).toEqual(['garden']);
+  });
+
   it('groups the rooms by floor, each floor under its name', async () => {
-    answer(rooms, [SAUNA, OFFICE, LIVING_ROOM, { name: 'winter garden', heaters: [] }]);
+    answer(rooms, [GARDEN, OFFICE, LIVING_ROOM, { name: 'winter garden', heaters: [] }]);
 
     const floors = [...(await card()).querySelectorAll('.floor')].map((floor) => [
       words(floor.querySelector('h3')),
@@ -194,13 +205,13 @@ describe('Rooms', () => {
     expect(floors).toEqual([
       ['Ground floor', ['living room']],
       ['Upper floor', ['office']],
-      ['Outside', ['sauna']],
+      ['Outside', ['garden']],
       ['Other', ['winter garden']],
     ]);
   });
 
   it('keeps the same lines in every tile, so that every tile has one size', async () => {
-    answer(rooms, [LIVING_ROOM, OFFICE, SAUNA, { name: 'kitchen' }]);
+    answer(rooms, [LIVING_ROOM, OFFICE, GARDEN, { name: 'kitchen' }]);
 
     const lines = async (name: string) =>
       (await room(name)).querySelectorAll('.room__line, .room__heaters, .room__actions').length;
@@ -209,7 +220,7 @@ describe('Rooms', () => {
       new Set([
         await lines('living room'),
         await lines('office'),
-        await lines('sauna'),
+        await lines('garden'),
         await lines('kitchen'),
       ]).size,
     ).toBe(1);
@@ -232,7 +243,7 @@ describe('Rooms', () => {
   // as many lines for heaters in every tile as the room with the most has (review of HAS-266)
   it('keeps room in every tile for the heaters of the room with the most', async () => {
     const radiator = { type: 'radiator', schedules: [] };
-    answer(rooms, [SAUNA, { name: 'office', heaters: [radiator, radiator, radiator] }]);
+    answer(rooms, [GARDEN, { name: 'office', heaters: [radiator, radiator, radiator] }]);
 
     expect((await card()).style.getPropertyValue('--heater-lines')).toBe('3');
   });
@@ -345,10 +356,10 @@ describe('Rooms', () => {
     });
 
     it('says that a room without a heater has none', async () => {
-      answer(rooms, [SAUNA]);
+      answer(rooms, [GARDEN]);
 
       // the window also holds the history of the room: what it says about the heaters is its note
-      const notes = [...(await open('sauna')).querySelectorAll('.weeks > .dialog__note')];
+      const notes = [...(await open('garden')).querySelectorAll('.weeks > .dialog__note')];
 
       expect(notes.map(words)).toEqual(['No heater']);
     });
@@ -420,7 +431,7 @@ describe('Rooms', () => {
   });
 
   it('speaks Polish, except for the identifiers of the rooms', async () => {
-    answer(rooms, [LIVING_ROOM, OFFICE, SAUNA]);
+    answer(rooms, [LIVING_ROOM, OFFICE, GARDEN]);
     await useLanguage('pl');
 
     const shown = words(await card());

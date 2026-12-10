@@ -43,6 +43,13 @@ import {
   unlockAmplifier,
 } from './media.fixtures';
 import { BOILER_STATUS_BEFORE_FIRST_LOOK, boilerStatus } from './boiler.fixtures';
+import {
+  endSaunaSession,
+  saunaHistory,
+  saunaSessions,
+  saunaState,
+  saunaStatistics,
+} from './sauna.fixtures';
 import { furnaceDays, furnaceHistory } from './furnace.fixtures';
 import {
   addDevice as addRegisteredDevice,
@@ -704,6 +711,32 @@ export const MOCK_HANDLERS: readonly MockHandler[] = [
     method: 'PUT',
     path: '/home/media/treadmill/automation',
     reply: (request) => saveTreadmillAutomation(request.body),
+  },
+  // HAS-599: the sauna of sauna-service - the cabin now, its history, the sessions, their figures and the end by hand
+  {
+    method: 'GET',
+    path: '/home/sauna',
+    reply: (_request, fresh) => saunaState(fresh),
+  },
+  {
+    method: 'GET',
+    path: '/home/sauna/temperature/history',
+    reply: (request, fresh) => saunaHistory(from(request), to(request), fresh),
+  },
+  {
+    method: 'GET',
+    path: '/home/sauna/sessions',
+    reply: (request, fresh) => saunaSessions(from(request), to(request), fresh),
+  },
+  {
+    method: 'GET',
+    path: '/home/sauna/statistics',
+    reply: (_request, fresh) => saunaStatistics(fresh),
+  },
+  {
+    method: 'POST',
+    path: '/home/sauna/session/end',
+    reply: (request) => endSaunaSession(request.params.get('source'), request.params.get('member')),
   },
   // HAS-469: the fire detectors of safety-service - the detectors, the monitor, the alarms, the switches, the commands
   {

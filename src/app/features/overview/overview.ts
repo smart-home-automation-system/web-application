@@ -31,7 +31,7 @@ import { HouseDateTimePipe } from '../../shared/house-date-time/house-date-time.
 import { HouseAgePipe } from '../../shared/house-age/house-age.pipe';
 import { DisplayTextPipe } from '../../shared/display-text/display-text.pipe';
 import { LocalNumberPipe } from '../../shared/local-number/local-number.pipe';
-import { toRoomViews } from '../../shared/room-heating/room-views';
+import { isHeatingRoom, toRoomViews } from '../../shared/room-heating/room-views';
 import { FurnacePhase, furnacePhase, toDeviceView } from '../boiler-room/boiler-device';
 import { FLOORS } from '../../shared/floors/floors';
 import { summarise, toSensorRows } from '../heating/sensor-rows';
@@ -271,7 +271,11 @@ export class Overview {
   /** Whether the answer is a list at all: a 200 without a body is not "no rooms". */
   protected readonly roomsListed = computed(() => Array.isArray(this.rooms.value()));
   protected readonly roomsSummary = computed(() =>
-    summariseRooms(toRoomViews(this.rooms.value()), OUTSIDE_ROOMS),
+    summariseRooms(
+      // the sauna has a page of its own (HAS-599)
+      toRoomViews(this.rooms.value()).filter((room) => isHeatingRoom(room.name)),
+      OUTSIDE_ROOMS,
+    ),
   );
 
   // ---- the water valve (HAS-322) ----

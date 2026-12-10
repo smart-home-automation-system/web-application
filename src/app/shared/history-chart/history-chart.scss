@@ -15,7 +15,7 @@
   }
 }
 
-// with `fill` (bars): the drawing grows into the height its parent gives, the library redraws it on the resize
+// with `fill` (bars, the line of the sauna): the drawing grows into the height its parent gives, the library redraws it on the resize
 :host(.chart--fill) {
   display: flex;
   flex: 1 1 auto;

@@ -1,4 +1,5 @@
 import { isRecord } from '../../core/util/is-record';
+import { isHeatingRoom } from '../../shared/room-heating/room-views';
 
 /** A temperature sensor as the table shows it. */
 export interface SensorRow {
@@ -24,6 +25,10 @@ export function toSensorRows(answer: unknown): SensorRow[] {
   }
   const rows = answer.flatMap((entry: unknown): SensorRow[] => {
     if (!isRecord(entry) || typeof entry['room'] !== 'string' || entry['room'] === '') {
+      return [];
+    }
+    // the probe of the sauna is told on its own page (HAS-599)
+    if (!isHeatingRoom(entry['room'])) {
       return [];
     }
     const at = entry['lastReadingAt'];

@@ -34,7 +34,12 @@ import {
   targetDistance,
   windowTimes,
 } from '../../shared/room-heating/room-state';
-import { RoomView, SchedulePeriod, toRoomViews } from '../../shared/room-heating/room-views';
+import {
+  RoomView,
+  SchedulePeriod,
+  isHeatingRoom,
+  toRoomViews,
+} from '../../shared/room-heating/room-views';
 import { windowStateIcon, windowStateLabel } from '../../shared/room-heating/window-labels';
 import { groupByFloor } from './floors';
 import {
@@ -88,7 +93,10 @@ export class Rooms {
   private readonly zone = inject(APP_CONFIG).houseTimeZone;
   private readonly dialog = inject(MatDialog);
 
-  private readonly views = computed(() => toRoomViews(this.rooms.value()));
+  // the sauna has a page of its own (HAS-599)
+  private readonly views = computed(() =>
+    toRoomViews(this.rooms.value()).filter((room) => isHeatingRoom(room.name)),
+  );
   protected readonly floors = computed(() => groupByFloor(this.views()));
 
   /**
