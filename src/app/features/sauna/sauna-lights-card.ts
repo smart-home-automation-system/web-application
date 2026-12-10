@@ -36,6 +36,14 @@ export interface LedView {
   readonly rgb?: string;
 }
 
+/** `on` only when the service says so, `off` only when it says that. */
+function ledStateOf(on: unknown): LedState {
+  if (on === true) {
+    return 'on';
+  }
+  return on === false ? 'off' : 'unknown';
+}
+
 /**
  * The lights of the room of the sauna as rows: `on` only when the service says so, `off` only when it says that - a
  * light it has not heard of is "not known", never off; the colour only while the light is on.
@@ -49,7 +57,7 @@ export function toLedViews(lights: unknown): readonly LedView[] | undefined {
       return [];
     }
     const light = entry as Light;
-    const state: LedState = light.on === true ? 'on' : light.on === false ? 'off' : 'unknown';
+    const state = ledStateOf(light.on);
     const color = state === 'on' ? cssColorOf(light.color?.rgb) : undefined;
     return [
       {

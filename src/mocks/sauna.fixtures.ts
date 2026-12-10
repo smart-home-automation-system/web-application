@@ -110,13 +110,9 @@ function current(scenario: string | undefined): Plan | undefined {
 /** The end by hand of the page, kept for as long as the page lives: minutes from now, and when it was pressed. */
 let endedByHand: { readonly at: number } | undefined;
 
-function scenario(fresh: boolean): string | undefined {
-  return fresh ? 'no-readings' : readText('mock-sauna');
-}
-
-function plans(fresh: boolean, now: number): readonly Plan[] {
+function plans(chosen: string | undefined, now: number): readonly Plan[] {
   const before = earlier(now);
-  const open = current(scenario(fresh));
+  const open = current(chosen);
   if (open === undefined) {
     return before;
   }
@@ -125,6 +121,17 @@ function plans(fresh: boolean, now: number): readonly Plan[] {
     return [...before, { ...open, end: lasted, endedBy: 'dashboard' }];
   }
   return [...before, open];
+}
+
+/** The bucket the service chooses for a range of this length, in seconds. */
+function bucketSecondsOf(length: number): number {
+  if (length <= 12 * HOUR_MS) {
+    return 60;
+  }
+  if (length <= 2 * DAY_MS) {
+    return 300;
+  }
+  return length <= 8 * DAY_MS ? 1800 : 7200;
 }
 
 /** The wall clock of the house now, in milliseconds - every day 24 hours. */
@@ -159,7 +166,7 @@ function cabinAt(wall: number, sessions: readonly Plan[], nowWall: number): numb
 
 /** `GET /home/sauna`. */
 export function saunaState(fresh: boolean, now: Date = new Date()): MockReply {
-  const chosen = scenario(fresh);
+  const chosen = fresh ? 'no-readings' : readText('mock-sauna');
   if (chosen === 'old') {
     return notRouted('/home/sauna');
   }
@@ -167,7 +174,7 @@ export function saunaState(fresh: boolean, now: Date = new Date()): MockReply {
     return { status: 200, body: { stale: true } satisfies SaunaState };
   }
   const nowWall = wallNow(now);
-  const all = plans(fresh, nowWall);
+  const all = plans(chosen, nowWall);
   const silent = chosen === 'stale' ? 6 * MINUTE_MS : 12_000;
   const body: SaunaState = {
     temperature: round1(cabinAt(nowWall - silent, all, nowWall)),
@@ -202,20 +209,19 @@ export function saunaHistory(
   fresh: boolean,
   now: Date = new Date(),
 ): MockReply {
-  const chosen = scenario(fresh);
+  const chosen = fresh ? 'no-readings' : readText('mock-sauna');
   if (chosen === 'old') {
     return notRouted('/home/sauna/temperature/history');
   }
-  const start = from === null ? NaN : Date.parse(`${from}Z`);
-  const end = to === null ? NaN : Date.parse(`${to}Z`);
+  const start = from === null ? Number.NaN : Date.parse(`${from}Z`);
+  const end = to === null ? Number.NaN : Date.parse(`${to}Z`);
   if (Number.isNaN(start) || Number.isNaN(end) || end <= start || end - start > 31 * DAY_MS) {
     return refusal(400, 'Invalid range', 'INVALID_RANGE');
   }
   const length = end - start;
-  const bucket =
-    length <= 12 * HOUR_MS ? 60 : length <= 2 * DAY_MS ? 300 : length <= 8 * DAY_MS ? 1800 : 7200;
+  const bucket = bucketSecondsOf(length);
   const nowWall = wallNow(now);
-  const all = plans(fresh, nowWall);
+  const all = plans(chosen, nowWall);
   const points: NonNullable<SaunaHistory['points']>[number][] = [];
   if (chosen !== 'no-readings') {
     const step = bucket * 1_000;
@@ -258,12 +264,12 @@ export function saunaSessions(
   fresh: boolean,
   now: Date = new Date(),
 ): MockReply {
-  const chosen = scenario(fresh);
+  const chosen = fresh ? 'no-readings' : readText('mock-sauna');
   if (chosen === 'old') {
     return notRouted('/home/sauna/sessions');
   }
-  const start = from === null ? NaN : Date.parse(`${from}Z`);
-  const end = to === null ? NaN : Date.parse(`${to}Z`);
+  const start = from === null ? Number.NaN : Date.parse(`${from}Z`);
+  const end = to === null ? Number.NaN : Date.parse(`${to}Z`);
   if (Number.isNaN(start) || Number.isNaN(end) || end <= start || end - start > 366 * DAY_MS) {
     return refusal(400, 'Invalid range', 'INVALID_RANGE');
   }
@@ -271,7 +277,7 @@ export function saunaSessions(
   const sessions =
     chosen === 'no-readings'
       ? []
-      : plans(fresh, nowWall)
+      : plans(chosen, nowWall)
           .map((plan, _index, all) => toSession(plan, nowWall, all))
           .filter((session) => {
             const at = Date.parse(`${session.startedAt}Z`);
@@ -308,7 +314,7 @@ function figures(sessions: readonly SaunaSession[], month?: string): SaunaFigure
 
 /** `GET /home/sauna/statistics`: per month of the start, the oldest first, and in total. */
 export function saunaStatistics(fresh: boolean, now: Date = new Date()): MockReply {
-  const chosen = scenario(fresh);
+  const chosen = fresh ? 'no-readings' : readText('mock-sauna');
   if (chosen === 'old') {
     return notRouted('/home/sauna/statistics');
   }
@@ -316,8 +322,10 @@ export function saunaStatistics(fresh: boolean, now: Date = new Date()): MockRep
   const sessions =
     chosen === 'no-readings'
       ? []
-      : plans(fresh, nowWall).map((plan, _index, all) => toSession(plan, nowWall, all));
-  const months = [...new Set(sessions.map((session) => session.startedAt!.slice(0, 7)))].sort();
+      : plans(chosen, nowWall).map((plan, _index, all) => toSession(plan, nowWall, all));
+  const months = [...new Set(sessions.map((session) => session.startedAt!.slice(0, 7)))].sort(
+    (a, b) => a.localeCompare(b),
+  );
   return {
     status: 200,
     body: {
@@ -351,7 +359,7 @@ export function endSaunaSession(
     return refusal(400, 'Unknown household member', 'UNKNOWN_MEMBER');
   }
   const nowWall = wallNow(now);
-  const open = plans(false, nowWall).at(-1);
+  const open = plans(readText('mock-sauna'), nowWall).at(-1);
   if (open === undefined || open.end !== undefined) {
     return refusal(409, 'No session', 'NO_SESSION');
   }
