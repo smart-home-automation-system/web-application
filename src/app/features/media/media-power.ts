@@ -72,7 +72,11 @@ export const POWER_SENT_SHOWN_MS = 60_000;
             <span class="visually-hidden">{{ device() }}</span>
           </button>
         </span>
-        <div class="power__outcome" aria-live="polite">
+        <div
+          class="power__outcome"
+          [class.power__outcome--reserved]="reserveOutcome()"
+          aria-live="polite"
+        >
           @if (sending()) {
             <p class="power__note" data-testid="power-sending">{{ t('power.sending') }}</p>
           } @else if (sent()) {
@@ -110,6 +114,9 @@ export const POWER_SENT_SHOWN_MS = 60_000;
     // the outcome under the bar has its place from the start - two lines of a note, or a short failure
     .power__outcome {
       justify-self: stretch;
+    }
+
+    .power__outcome--reserved {
       min-height: 40px;
     }
 
@@ -135,6 +142,13 @@ export class MediaPower {
   readonly describeWith = input.required<(error: ApiError) => DisplayText>();
   /** What a command taken says - a television: its state comes with the next reading. */
   readonly sentKey = input<MessageKey>('power.sent');
+  /** Keeps the place of the outcome under the bar, so the card keeps its height (the media page); the preheat of the sauna does not (owner, 2026-12-11). */
+  readonly reserveOutcome = input(true);
+  /**
+   * Asked before a command is sent, resolving `true` to send it; none (the media page) sends at once, in the press
+   * itself. The preheat of the sauna asks before an on (HAS-599). The bar is disabled while it is asked.
+   */
+  readonly confirm = input<((on: boolean) => Promise<boolean>) | undefined>(undefined);
 
   private readonly profile = inject(ProfileStore).profile;
   private readonly now = inject(Ticker).now;
@@ -143,7 +157,10 @@ export class MediaPower {
   private readonly member = computed(() => this.profile()?.name);
   private readonly last = computed(() => this.commands.stateOf(POWER));
   protected readonly sending = computed(() => this.last()?.sending === true);
-  protected readonly busy = computed(() => this.member() === undefined || this.sending());
+  private readonly asking = signal(false);
+  protected readonly busy = computed(
+    () => this.member() === undefined || this.sending() || this.asking(),
+  );
   protected readonly sent = computed(() => {
     const last = this.last();
     return (
@@ -167,12 +184,27 @@ export class MediaPower {
 
   protected turn(on: boolean): void {
     const member = this.member();
-    if (member === undefined) {
+    if (member === undefined || this.sending() || this.asking()) {
       return;
     }
-    if (this.sending()) {
+    const confirm = this.confirm();
+    if (confirm === undefined) {
+      this.send(on, member);
       return;
     }
+    this.asking.set(true);
+    void confirm(on)
+      .catch(() => false)
+      .then((confirmed) => {
+        this.asking.set(false);
+        // a press asked for one member is never sent for another the profile changed to meanwhile
+        if (confirmed && this.member() === member && !this.sending()) {
+          this.send(on, member);
+        }
+      });
+  }
+
+  private send(on: boolean, member: string): void {
     this.asked.set(on ? 'on' : 'off');
     this.commands.send(POWER, this.command()(on, member), this.readBack());
   }

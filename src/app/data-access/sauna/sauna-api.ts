@@ -21,6 +21,38 @@ export interface OpenSaunaSession {
 }
 
 /**
+ * The automation of the preheat, `preheat.automation` of `GET /sauna` (sauna-service >= 0.6.0, HAS-596) - also the
+ * answer of `PUT /sauna/preheat/automation`. `enabled` is the switch (a session switches the heater on at its start,
+ * renews its timer and switches it off at its end), left out until the service read it - missing is not known, never
+ * off. `automatic` false: the automation only decides and logs and sends nothing, whatever the switch (production,
+ * until the camera the plug feeds is moved off it).
+ */
+export interface PreheatAutomation {
+  readonly enabled?: boolean;
+  readonly automatic?: boolean;
+}
+
+/**
+ * The preheat plug of the vestibule, `preheat` of `GET /sauna` (sauna-service >= 0.5.0, HAS-595; always there from that
+ * version). `reachable`: the plug answered its last read within 2 minutes (false before the first). `on` and `power`
+ * (W) are those of that read, left out while the plug is not reachable - never off. `safetyOffAt`: when the running
+ * timer of the plug switches it over. `since` and `reason` (`manual` / `session`): the open preheat of the service,
+ * left out while none is open - it stays open while the plug is off (the load shedding may have cut it). `endsAt`: when
+ * a preheat by hand ends by itself (no session open). Times are local date-times of the house, to the second.
+ */
+export interface SaunaPreheat {
+  readonly reachable?: boolean;
+  readonly on?: boolean;
+  readonly power?: number;
+  readonly safetyOffAt?: string;
+  readonly since?: string;
+  readonly reason?: string;
+  readonly endsAt?: string;
+  /** sauna-service >= 0.6.0. */
+  readonly automation?: PreheatAutomation;
+}
+
+/**
  * The sauna now, `GET /sauna` (sauna-service >= 0.2.0, HAS-592), answered from memory. `temperature` and `measuredAt`
  * are left out while the service has not read the cabin probe since its start - never a default; `stale` says the
  * reading is older than 3 minutes (or there is none). `session` is left out while the sauna is idle - and also right
@@ -31,6 +63,8 @@ export interface SaunaState {
   readonly measuredAt?: string;
   readonly stale?: boolean;
   readonly session?: OpenSaunaSession;
+  /** sauna-service >= 0.5.0. */
+  readonly preheat?: SaunaPreheat;
 }
 
 /** A bucket of the history of the cabin: the average, the lowest and the highest reading in it, in °C. */
@@ -109,7 +143,8 @@ const POLL_HISTORY_EVERY_MS = 60_000;
 /**
  * The wood-fired sauna of `sauna-service` (epic HAS-588, routed by the gateway >= 0.15.0, HAS-597): the cabin now with
  * the open session (sauna-service >= 0.2.0, the session since 0.3.0), its history, the sessions, their statistics and
- * the end of a session by hand (sauna-service >= 0.3.0). The preheat plug (HAS-595) is not built yet.
+ * the end of a session by hand (sauna-service >= 0.3.0), the preheat plug of the vestibule (>= 0.5.0) and the switch
+ * of its automation (>= 0.6.0).
  */
 @Injectable({ providedIn: 'root' })
 export class SaunaApi {
@@ -155,6 +190,33 @@ export class SaunaApi {
   endSession(member: string): Observable<void> {
     return this.api
       .post<unknown>('/sauna/session/end', undefined, { source: 'dashboard', member })
+      .pipe(map(() => undefined));
+  }
+
+  /**
+   * `POST /sauna/preheat?state=on|off&source=dashboard&member=` (sauna-service >= 0.5.0): 202 once the plug took it and
+   * the preheat is stored - an on carries the safety timer of the plug (2 h 15 min); 400 `INVALID_STATE`, 400
+   * `UNKNOWN_MEMBER`, 503 `REGISTRY_UNAVAILABLE`, 503 `PREHEAT_UNREACHABLE` (the plug did not take it). Sent once, the
+   * answer not used - the plug shows its new output with the next read of the service (every 30 s).
+   */
+  switchPreheat(on: boolean, member: string): Observable<void> {
+    return this.api
+      .post<unknown>('/sauna/preheat', undefined, {
+        state: on ? 'on' : 'off',
+        source: 'dashboard',
+        member,
+      })
+      .pipe(map(() => undefined));
+  }
+
+  /**
+   * `PUT /sauna/preheat/automation` `{"enabled": bool}` (sauna-service >= 0.6.0): the switch of the automation of the
+   * preheat; 400 `INVALID_AUTOMATION` without the value, 404 against an older service. The answer is not used - the card
+   * reads the sauna again.
+   */
+  saveAutomation(enabled: boolean): Observable<void> {
+    return this.api
+      .put<unknown>('/sauna/preheat/automation', { enabled })
       .pipe(map(() => undefined));
   }
 }

@@ -222,7 +222,10 @@ export function toLedViews(lights: unknown): readonly LedView[] | undefined {
               </div>
             }
           }
-          <app-api-error-strip [error]="room.error()" [describeWith]="describeError" />
+          <!-- only while there is one: an empty strip is a flex item, and its gap lifted the commands off the corner -->
+          @if (room.error(); as failed) {
+            <app-api-error-strip [error]="failed" [describeWith]="describeError" />
+          }
         </mat-card-content>
       </mat-card>
     </ng-container>
@@ -235,6 +238,7 @@ export function toLedViews(lights: unknown): readonly LedView[] | undefined {
 
     // the lights on the left, "Turn both off" on the right in the bottom right corner; one column on a narrow card
     .lights__columns {
+      flex: 1 1 auto;
       display: grid;
       grid-template-columns: minmax(0, 1fr) max-content;
       gap: 16px 24px;
@@ -255,8 +259,10 @@ export function toLedViews(lights: unknown): readonly LedView[] | undefined {
       gap: 8px;
     }
 
+    // the lights at the top of their column, however tall the card stretches
     .leds {
       display: grid;
+      align-content: start;
       gap: 12px;
       margin: 0;
       padding: 0;

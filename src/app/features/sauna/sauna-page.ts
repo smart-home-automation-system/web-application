@@ -8,6 +8,7 @@ import { Ticker } from '../../core/time/ticker';
 import { SaunaApi } from '../../data-access/sauna/sauna-api';
 import { ChartedSession, SaunaChartCard } from './sauna-chart-card';
 import { SaunaLightsCard } from './sauna-lights-card';
+import { SaunaPreheatCard } from './sauna-preheat-card';
 import { SaunaSessionsCard } from './sauna-sessions-card';
 import { SaunaStateCard } from './sauna-state-card';
 import { SaunaStatisticsCard } from './sauna-statistics-card';
@@ -17,10 +18,10 @@ import { sessionsRange, toSaunaSessionRows, toSaunaStateView } from './sauna-vie
  * The wood-fired sauna - the page of `sauna-service` (HAS-599, epic HAS-588), **the administrator's** (owner,
  * 2026-12-08: the route has no `data.access`, the entry is offered to no other profile - UI-only, as everything behind
  * the gateway). The cabin now with the end of a session by hand, the colour of its LEDs, the chart of the session, the
- * sessions and their figures. The preheat plug (HAS-595) comes with its own task.
+ * sessions and their figures, and the preheat plug of the vestibule with its automation.
  *
- * The page holds the read of the sauna and of the sessions: the state card and the chart share the first (the open
- * session), the sessions card and the chart the second (the last session). Against a sauna-service that is not there
+ * The page holds the read of the sauna and of the sessions: the state card, the preheat card and the chart share the
+ * first (the open session, the plug), the sessions card and the chart the second (the last session). Against a sauna-service that is not there
  * each card shows the 404 and the rest of the dashboard works.
  */
 @Component({
@@ -29,6 +30,7 @@ import { sessionsRange, toSaunaSessionRows, toSaunaStateView } from './sauna-vie
     TranslocoDirective,
     SaunaChartCard,
     SaunaLightsCard,
+    SaunaPreheatCard,
     SaunaSessionsCard,
     SaunaStateCard,
     SaunaStatisticsCard,
@@ -40,16 +42,15 @@ import { sessionsRange, toSaunaSessionRows, toSaunaStateView } from './sauna-vie
       </header>
       <div class="page" data-testid="sauna-page">
         <div class="row row--top">
-          <div class="side">
-            <app-sauna-state-card
-              [resource]="state"
-              [refreshSessions]="refreshSessions"
-              [idleSince]="lastEnd()"
-            />
-            <app-sauna-lights-card />
-          </div>
-          <app-sauna-chart-card [open]="open()" [sessions]="rows()" />
+          <app-sauna-state-card
+            [resource]="state"
+            [refreshSessions]="refreshSessions"
+            [idleSince]="lastEnd()"
+          />
+          <app-sauna-lights-card />
+          <app-sauna-preheat-card [resource]="state" />
         </div>
+        <app-sauna-chart-card [open]="open()" [sessions]="rows()" />
         <div class="row row--bottom">
           <app-sauna-sessions-card [resource]="sessions" [rows]="rows()" />
           <app-sauna-statistics-card />
@@ -77,9 +78,9 @@ import { sessionsRange, toSaunaSessionRows, toSaunaStateView } from './sauna-vie
       align-items: stretch;
     }
 
+    // the cabin, its light and the preheat in one row, the chart under them across the page
     .row--top {
-      // the side column at 70 % of its first width (2 / 5 of the row, owner 2026-12-10): 1.4 : 3.6
-      grid-template-columns: minmax(0, 7fr) minmax(0, 18fr);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
     .row--bottom {
@@ -93,12 +94,6 @@ import { sessionsRange, toSaunaSessionRows, toSaunaStateView } from './sauna-vie
         grid-template-columns: minmax(0, 1fr);
       }
     }
-
-    .side {
-      display: grid;
-      gap: 20px;
-      align-content: start;
-    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -110,10 +105,9 @@ export class SaunaPage {
   protected readonly state = this.api.watchState();
 
   /** The last 365 days, moved on at midnight - the same object for the whole day. */
-  private readonly range = computed(
-    () => sessionsRange(houseDay(this.ticker.now(), this.zone)),
-    { equal: sameRange },
-  );
+  private readonly range = computed(() => sessionsRange(houseDay(this.ticker.now(), this.zone)), {
+    equal: sameRange,
+  });
   protected readonly sessions = this.api.watchSessions(() => this.range());
 
   /** The sessions as rows, the newest first; `undefined` while not known or answered for another range. */

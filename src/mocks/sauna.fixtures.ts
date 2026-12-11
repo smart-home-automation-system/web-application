@@ -1,7 +1,9 @@
 import { readText } from '../app/core/storage/browser-storage';
 import {
+  OpenSaunaSession,
   SaunaFigures,
   SaunaHistory,
+  SaunaPreheat,
   SaunaSession,
   SaunaSessions,
   SaunaState,
@@ -24,6 +26,13 @@ import { houseTime } from './house-time';
  *
  * `POST /home/sauna/session/end` ends the open session in the memory of the page (`dashboard`), as the service does;
  * `409 NO_SESSION` without one, `400 UNKNOWN_MEMBER` for a profile the registry does not know.
+ *
+ * The preheat plug of the vestibule (sauna-service >= 0.5.0, its automation >= 0.6.0): on with the open session and off
+ * without one, as the automation does. `POST /home/sauna/preheat` switches it by hand and `PUT .../automation` stores the
+ * switch, both in the memory of the page. `localStorage['mock-preheat']`: `dry-run` - the automation only logs (`automatic`
+ * false, production while the camera is on the plug: the plug stays off), `unreachable` - the plug does not answer,
+ * `refused` - an on or an off answers `503 PREHEAT_UNREACHABLE`, `old` - a service before 0.6.0 (no automation, the
+ * `PUT` a 404), `none` - a service before 0.5.0 (no preheat at all).
  */
 
 const MINUTE_MS = 60_000;
@@ -164,6 +173,55 @@ function cabinAt(wall: number, sessions: readonly Plan[], nowWall: number): numb
   return value;
 }
 
+/** A preheat switched on or off by hand, in the memory of the page. */
+let preheatByHand: { readonly on: boolean; readonly at: number } | undefined;
+let automationEnabled = true;
+
+const PREHEAT_WATTS = 2012.4;
+const SAFETY_MS = 2 * HOUR_MS + 15 * MINUTE_MS;
+
+/** The plug as the service reads it; `start` - the start of the open session, if one is open. */
+function preheatOf(nowWall: number, start: number | undefined): SaunaPreheat | undefined {
+  const scenario = readText('mock-preheat');
+  if (scenario === 'none') {
+    return undefined;
+  }
+  const automatic = scenario !== 'dry-run';
+  const automation = scenario === 'old' ? undefined : { enabled: automationEnabled, automatic };
+  if (scenario === 'unreachable') {
+    return { reachable: false, automation };
+  }
+  const byHand = preheatByHand;
+  if (byHand !== undefined) {
+    return byHand.on
+      ? {
+          reachable: true,
+          on: true,
+          power: PREHEAT_WATTS,
+          safetyOffAt: local(byHand.at + SAFETY_MS),
+          since: local(byHand.at),
+          reason: 'manual',
+          ...(start === undefined ? { endsAt: local(byHand.at + 2 * HOUR_MS) } : {}),
+          automation,
+        }
+      : { reachable: true, on: false, power: 0, automation };
+  }
+  if (start !== undefined && automationEnabled && automatic && automation !== undefined) {
+    // the timer renewed every hour while the session lasts
+    const renewed = start + Math.floor((nowWall - start) / HOUR_MS) * HOUR_MS;
+    return {
+      reachable: true,
+      on: true,
+      power: PREHEAT_WATTS,
+      safetyOffAt: local(renewed + SAFETY_MS),
+      since: local(start),
+      reason: 'session',
+      automation,
+    };
+  }
+  return { reachable: true, on: false, power: 0, automation };
+}
+
 /** `GET /home/sauna`. */
 export function saunaState(fresh: boolean, now: Date = new Date()): MockReply {
   const chosen = fresh ? 'no-readings' : readText('mock-sauna');
@@ -171,7 +229,13 @@ export function saunaState(fresh: boolean, now: Date = new Date()): MockReply {
     return notRouted('/home/sauna');
   }
   if (chosen === 'no-readings') {
-    return { status: 200, body: { stale: true } satisfies SaunaState };
+    return {
+      status: 200,
+      body: {
+        stale: true,
+        preheat: { reachable: false, automation: { automatic: false } },
+      } satisfies SaunaState,
+    };
   }
   const nowWall = wallNow(now);
   const all = plans(chosen, nowWall);
@@ -182,24 +246,38 @@ export function saunaState(fresh: boolean, now: Date = new Date()): MockReply {
     stale: chosen === 'stale',
   };
   const open = all.at(-1);
-  if (open !== undefined && open.end === undefined) {
-    const start = nowWall + open.start * MINUTE_MS;
-    const ready = open.ready === undefined ? undefined : start + open.ready * MINUTE_MS;
-    const isReady = ready !== undefined && ready <= nowWall;
-    return {
-      status: 200,
-      body: {
-        ...body,
-        session: {
-          state: isReady ? 'ready' : 'heating',
-          startedAt: local(start),
-          ...(isReady ? { readyAt: local(ready) } : {}),
-          peak: round1(cabinAt(nowWall - silent, all, nowWall)),
-        },
-      } satisfies SaunaState,
-    };
-  }
-  return { status: 200, body };
+  const start =
+    open !== undefined && open.end === undefined ? nowWall + open.start * MINUTE_MS : undefined;
+  const session =
+    open !== undefined && start !== undefined
+      ? openSession(open, start, round1(cabinAt(nowWall - silent, all, nowWall)), nowWall)
+      : undefined;
+  const preheat = preheatOf(nowWall, start);
+  return {
+    status: 200,
+    body: {
+      ...body,
+      ...(session === undefined ? {} : { session }),
+      ...(preheat === undefined ? {} : { preheat }),
+    } satisfies SaunaState,
+  };
+}
+
+/** The open session as the service answers it: heating, or ready once its ready time has passed. */
+function openSession(
+  open: { readonly ready?: number },
+  start: number,
+  peak: number,
+  nowWall: number,
+): OpenSaunaSession {
+  const ready = open.ready === undefined ? undefined : start + open.ready * MINUTE_MS;
+  const isReady = ready !== undefined && ready <= nowWall;
+  return {
+    state: isReady ? 'ready' : 'heating',
+    startedAt: local(start),
+    ...(isReady ? { readyAt: local(ready) } : {}),
+    peak,
+  };
 }
 
 /** `GET /home/sauna/temperature/history?from=&to=`: buckets of the width the service picks, up to now. */
@@ -365,6 +443,51 @@ export function endSaunaSession(
   }
   endedByHand = { at: nowWall };
   return { status: 202, body: null };
+}
+
+/** `POST /home/sauna/preheat?state=on|off&source=dashboard&member=`. */
+export function switchSaunaPreheat(
+  state: string | null,
+  source: string | null,
+  member: string | null,
+  now: Date = new Date(),
+): MockReply {
+  if (readText('mock-preheat') === 'none') {
+    return notRouted('/home/sauna/preheat');
+  }
+  if (source !== 'dashboard') {
+    return { status: 400, body: { errors: [{ message: 'source must be dashboard' }] } };
+  }
+  if (state !== 'on' && state !== 'off') {
+    return refusal(400, 'Invalid state', 'INVALID_STATE');
+  }
+  const known =
+    member !== null &&
+    householdProfiles().some((profile) => profile.name.toLowerCase() === member.toLowerCase());
+  if (!known) {
+    return refusal(400, 'Unknown household member', 'UNKNOWN_MEMBER');
+  }
+  const scenario = readText('mock-preheat');
+  if (scenario === 'refused' || scenario === 'unreachable') {
+    return refusal(503, 'The preheat plug did not take the command', 'PREHEAT_UNREACHABLE');
+  }
+  preheatByHand = { on: state === 'on', at: wallNow(now) };
+  return { status: 202, body: null };
+}
+
+/** `PUT /home/sauna/preheat/automation` `{"enabled": bool}`. */
+export function saveSaunaAutomation(body: unknown): MockReply {
+  const scenario = readText('mock-preheat');
+  if (scenario === 'old' || scenario === 'none') {
+    return notRouted('/home/sauna/preheat/automation');
+  }
+  const enabled =
+    typeof body === 'object' && body !== null ? (body as { enabled?: unknown }).enabled : undefined;
+  if (typeof enabled !== 'boolean') {
+    return refusal(400, 'enabled must not be null', 'INVALID_AUTOMATION');
+  }
+  automationEnabled = enabled;
+  return { status: 200, body: { enabled, automatic: scenario !== 'dry-run' } };
 }
 
 function refusal(status: number, message: string, code: string): MockReply {
