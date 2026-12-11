@@ -1,5 +1,6 @@
 import { readText } from '../app/core/storage/browser-storage';
 import {
+  OpenSaunaSession,
   SaunaFigures,
   SaunaHistory,
   SaunaPreheat,
@@ -245,27 +246,38 @@ export function saunaState(fresh: boolean, now: Date = new Date()): MockReply {
     stale: chosen === 'stale',
   };
   const open = all.at(-1);
-  if (open !== undefined && open.end === undefined) {
-    const start = nowWall + open.start * MINUTE_MS;
-    const preheat = preheatOf(nowWall, start);
-    const ready = open.ready === undefined ? undefined : start + open.ready * MINUTE_MS;
-    const isReady = ready !== undefined && ready <= nowWall;
-    return {
-      status: 200,
-      body: {
-        ...body,
-        session: {
-          state: isReady ? 'ready' : 'heating',
-          startedAt: local(start),
-          ...(isReady ? { readyAt: local(ready) } : {}),
-          peak: round1(cabinAt(nowWall - silent, all, nowWall)),
-        },
-        ...(preheat === undefined ? {} : { preheat }),
-      } satisfies SaunaState,
-    };
-  }
-  const preheat = preheatOf(nowWall, undefined);
-  return { status: 200, body: preheat === undefined ? body : { ...body, preheat } };
+  const start =
+    open !== undefined && open.end === undefined ? nowWall + open.start * MINUTE_MS : undefined;
+  const session =
+    open !== undefined && start !== undefined
+      ? openSession(open, start, round1(cabinAt(nowWall - silent, all, nowWall)), nowWall)
+      : undefined;
+  const preheat = preheatOf(nowWall, start);
+  return {
+    status: 200,
+    body: {
+      ...body,
+      ...(session === undefined ? {} : { session }),
+      ...(preheat === undefined ? {} : { preheat }),
+    } satisfies SaunaState,
+  };
+}
+
+/** The open session as the service answers it: heating, or ready once its ready time has passed. */
+function openSession(
+  open: { readonly ready?: number },
+  start: number,
+  peak: number,
+  nowWall: number,
+): OpenSaunaSession {
+  const ready = open.ready === undefined ? undefined : start + open.ready * MINUTE_MS;
+  const isReady = ready !== undefined && ready <= nowWall;
+  return {
+    state: isReady ? 'ready' : 'heating',
+    startedAt: local(start),
+    ...(isReady ? { readyAt: local(ready) } : {}),
+    peak,
+  };
 }
 
 /** `GET /home/sauna/temperature/history?from=&to=`: buckets of the width the service picks, up to now. */
