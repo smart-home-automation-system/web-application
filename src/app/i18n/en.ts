@@ -3085,6 +3085,40 @@ export const en = {
       sending: 'Ending the session…',
       noAnswer: 'The end got no answer and may have been carried out.',
     },
+    // HAS-599 with HAS-595 / HAS-596: the preheat plug of the vestibule and its automation
+    preheat: {
+      title: 'Vestibule preheat',
+      on: 'On',
+      off: 'Off',
+      unknown: 'Not known',
+      unreachable: 'The plug does not answer - its state is not known.',
+      missing: 'This sauna-service has no preheat yet.',
+      draw: 'Draw',
+      reason: 'Switched on',
+      reasons: {
+        manual: 'by hand',
+        session: 'with the session',
+      },
+      endsAt: 'Ends by itself at',
+      safetyOffAt: 'Plug timer off at',
+      sent: 'Sent - the plug shows it with its next reading, within half a minute.',
+      question: {
+        title: 'Switch the preheat on',
+        text: 'Switch the heater of the vestibule on? The plug switches it off by itself after 2 h 15 min at the latest.',
+        confirm: 'Switch on',
+        cancel: 'Leave it off',
+      },
+      automation: {
+        switch: 'Preheat with the session',
+        explain:
+          'A session switches the heater on at its start and off at its end. Never during the load shedding of the house.',
+        unknown: 'The switch of the automation is not known yet.',
+        missing: 'The automation needs sauna-service 0.6.0.',
+        dryRun: 'Trial mode: it only logs, nothing is sent while the camera is on the plug.',
+        saveFailed: 'The automation was not switched.',
+        noAnswer: 'The switch got no answer and may have been carried out.',
+      },
+    },
     lights: {
       title: 'Light of the sauna',
       loading: 'Loading the lights of the sauna',
@@ -3156,6 +3190,9 @@ export const en = {
       noSession: 'No session is open any more.',
       unknownMember: 'The household registry does not know this profile.',
       registryUnavailable: 'The household registry could not be read - try again in a moment.',
+      invalidState: 'The service refused the state asked for.',
+      preheatUnreachable: 'The plug of the preheat did not take the command.',
+      invalidAutomation: 'The service refused the switch of the automation.',
     },
   },
   treadmill: {

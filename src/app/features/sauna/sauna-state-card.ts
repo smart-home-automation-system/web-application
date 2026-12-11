@@ -91,73 +91,85 @@ const ONE_DECIMAL: Intl.NumberFormatOptions = {
           @if (resource().loading()) {
             <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('sauna.loading')" />
           } @else {
-            <!-- the phase in words and by its icon, never by the colour alone -->
-            <div class="state" data-testid="sauna-phase" [attr.data-phase]="view.phase">
-              <mat-icon class="state__icon" aria-hidden="true">{{ icons[view.phase] }}</mat-icon>
-              <span class="state__word">
-                @if (view.word; as word) {
-                  {{ word }}
-                } @else {
-                  {{ t(labels[view.phase]) }}
-                }
-              </span>
-              @if (view.since; as since) {
-                <span class="state__since" data-testid="sauna-since">{{
-                  t('sauna.state.since', { time: since | houseDateTime: formatOf(since) })
-                }}</span>
-              } @else if (view.phase === 'idle' && idleSince(); as ended) {
-                <span class="state__since" data-testid="sauna-since">{{
-                  t('sauna.state.idleSince', { time: ended | houseDateTime: formatOf(ended) })
-                }}</span>
-              }
-            </div>
-
-            <div class="cabin" [class.cabin--stale]="view.stale" data-testid="sauna-temperature">
-              @if (view.temperature !== undefined) {
-                <span class="cabin__value">{{ view.temperature | localNumber: oneDecimal }}</span>
-                <span class="cabin__unit">°C</span>
-              } @else {
-                <span class="cabin__none">{{ t('sauna.state.noReading') }}</span>
-              }
-            </div>
-
-            <dl class="facts">
-              <div>
-                <dt>{{ t('sauna.state.measured') }}</dt>
-                <dd data-testid="sauna-measured">
-                  @if (view.measuredAt; as measured) {
-                    {{ measured | houseAge }}
-                    @if (view.stale) {
-                      <span class="old">({{ t('sauna.state.old') }})</span>
+            <div class="split">
+              <div class="split__lead">
+                <!-- the phase in words and by its icon, never by the colour alone -->
+                <div class="state" data-testid="sauna-phase" [attr.data-phase]="view.phase">
+                  <mat-icon class="state__icon" aria-hidden="true">{{
+                    icons[view.phase]
+                  }}</mat-icon>
+                  <span class="state__word">
+                    @if (view.word; as word) {
+                      {{ word }}
+                    } @else {
+                      {{ t(labels[view.phase]) }}
                     }
-                  } @else {
-                    {{ t('sauna.state.notRead') }}
+                  </span>
+                  @if (view.since; as since) {
+                    <span class="state__since" data-testid="sauna-since">{{
+                      t('sauna.state.since', { time: since | houseDateTime: formatOf(since) })
+                    }}</span>
+                  } @else if (view.phase === 'idle' && idleSince(); as ended) {
+                    <span class="state__since" data-testid="sauna-since">{{
+                      t('sauna.state.idleSince', { time: ended | houseDateTime: formatOf(ended) })
+                    }}</span>
                   }
-                </dd>
+                </div>
+
+                <div
+                  class="cabin"
+                  [class.cabin--stale]="view.stale"
+                  data-testid="sauna-temperature"
+                >
+                  @if (view.temperature !== undefined) {
+                    <span class="cabin__value">{{
+                      view.temperature | localNumber: oneDecimal
+                    }}</span>
+                    <span class="cabin__unit">°C</span>
+                  } @else {
+                    <span class="cabin__none">{{ t('sauna.state.noReading') }}</span>
+                  }
+                </div>
               </div>
-              @if (view.open) {
+
+              <dl class="facts">
                 <div>
-                  <dt>{{ t('sauna.state.started') }}</dt>
-                  <dd data-testid="sauna-started">
-                    @if (view.startedAt; as started) {
-                      {{ started | houseDateTime: formatOf(started) }}
+                  <dt>{{ t('sauna.state.measured') }}</dt>
+                  <dd data-testid="sauna-measured">
+                    @if (view.measuredAt; as measured) {
+                      {{ measured | houseAge }}
+                      @if (view.stale) {
+                        <span class="old">({{ t('sauna.state.old') }})</span>
+                      }
                     } @else {
-                      {{ t('sauna.unknown') }}
+                      {{ t('sauna.state.notRead') }}
                     }
                   </dd>
                 </div>
-                <div>
-                  <dt>{{ t('sauna.state.peak') }}</dt>
-                  <dd data-testid="sauna-peak">
-                    @if (view.peak !== undefined) {
-                      {{ view.peak | localNumber: oneDecimal }} °C
-                    } @else {
-                      {{ t('sauna.unknown') }}
-                    }
-                  </dd>
-                </div>
-              }
-            </dl>
+                @if (view.open) {
+                  <div>
+                    <dt>{{ t('sauna.state.started') }}</dt>
+                    <dd data-testid="sauna-started">
+                      @if (view.startedAt; as started) {
+                        {{ started | houseDateTime: formatOf(started) }}
+                      } @else {
+                        {{ t('sauna.unknown') }}
+                      }
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{{ t('sauna.state.peak') }}</dt>
+                    <dd data-testid="sauna-peak">
+                      @if (view.peak !== undefined) {
+                        {{ view.peak | localNumber: oneDecimal }} °C
+                      } @else {
+                        {{ t('sauna.unknown') }}
+                      }
+                    </dd>
+                  </div>
+                }
+              </dl>
+            </div>
           }
           <app-api-error-strip [error]="resource().error()" [describeWith]="describeRead" />
 
@@ -195,6 +207,23 @@ const ONE_DECIMAL: Intl.NumberFormatOptions = {
   `,
   styleUrl: './sauna-card.scss',
   styles: `
+    :host {
+      container-type: inline-size;
+    }
+
+    // the phase and the cabin on the left, the facts beside them - one column on a narrow card
+    .split {
+      display: grid;
+      gap: 10px 24px;
+      align-items: center;
+    }
+
+    @container (min-width: 420px) {
+      .split {
+        grid-template-columns: auto minmax(0, 1fr);
+      }
+    }
+
     .cabin {
       display: flex;
       align-items: baseline;
@@ -306,12 +335,7 @@ export class SaunaStateCard {
       this.question.set(false);
       // a question asked for one member is never sent for another the profile changed to meanwhile, nor after the
       // session it was asked for ended by itself
-      if (
-        confirmed === true &&
-        this.member() === asked &&
-        this.state().open &&
-        !this.destroyed
-      ) {
+      if (confirmed === true && this.member() === asked && this.state().open && !this.destroyed) {
         this.commands.send(END, this.api.endSession(asked), () =>
           Promise.all([this.resource().refresh(), this.refreshSessions()()]).then(() => undefined),
         );

@@ -3105,6 +3105,40 @@ export const pl: Messages = {
       sending: 'Kończenie sesji…',
       noAnswer: 'Zakończenie nie dostało odpowiedzi i mogło zostać wykonane.',
     },
+    preheat: {
+      title: 'Podgrzewanie przedsionka',
+      on: 'Włączone',
+      off: 'Wyłączone',
+      unknown: 'Nieznane',
+      unreachable: 'Wtyczka nie odpowiada - jej stan jest nieznany.',
+      missing: 'Ta wersja sauna-service nie ma jeszcze podgrzewania.',
+      draw: 'Pobór',
+      reason: 'Włączone',
+      reasons: {
+        manual: 'ręcznie',
+        session: 'z sesją',
+      },
+      endsAt: 'Wyłączy się samo o',
+      safetyOffAt: 'Wyłącznik czasowy wtyczki o',
+      sent: 'Wysłano - wtyczka pokaże to przy następnym odczycie, w ciągu pół minuty.',
+      question: {
+        title: 'Włącz podgrzewanie',
+        text: 'Włączyć grzejnik w przedsionku? Wtyczka wyłączy go sama najpóźniej po 2 h 15 min.',
+        confirm: 'Włącz',
+        cancel: 'Nie włączaj',
+      },
+      automation: {
+        switch: 'Podgrzewanie z sesją',
+        explain:
+          'Sesja włącza grzejnik na swój start i wyłącza na koniec. Nigdy podczas odciążania domu.',
+        unknown: 'Stan przełącznika automatyki nie jest jeszcze znany.',
+        missing: 'Automatyka wymaga sauna-service 0.6.0.',
+        dryRun:
+          'Tryb próbny: tylko zapis w logu, nic nie idzie do wtyczki, dopóki jest na niej kamera.',
+        saveFailed: 'Automatyka nie została przełączona.',
+        noAnswer: 'Przełączenie nie dostało odpowiedzi i mogło zostać wykonane.',
+      },
+    },
     lights: {
       title: 'Światło sauny',
       loading: 'Wczytywanie świateł sauny',
@@ -3176,6 +3210,9 @@ export const pl: Messages = {
       noSession: 'Żadna sesja nie jest już otwarta.',
       unknownMember: 'Rejestr domowników nie zna tego profilu.',
       registryUnavailable: 'Nie udało się odczytać rejestru domowników - spróbuj za chwilę.',
+      invalidState: 'Usługa odrzuciła żądany stan.',
+      preheatUnreachable: 'Wtyczka podgrzewania nie przyjęła polecenia.',
+      invalidAutomation: 'Usługa odrzuciła przełączenie automatyki.',
     },
   },
   treadmill: {

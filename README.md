@@ -380,8 +380,11 @@ dashboards:
   **End the session** after a question, the member of the profile with it), the two LED lights of the sauna (on / off
   of each and **Turn both off**, at once with no question, read back), the temperature of the cabin on a chart of the
   session, 24 hours or 7 days, the sessions of the last year ten at a time with what ended each, and the statistics -
-  the totals and six months. Needs `sauna-service` 0.2.0 (the state and the history) and 0.3.0 (the sessions, the
-  statistics and the end) behind the gateway 0.15.0; against an older one a card shows the 404 and the rest works.
+  the totals and six months; the preheat plug of the vestibule (its state, draw and timer, **on** after a question,
+  **off** at once, read back) and the switch **Preheat with the session** of its automation. The cabin, the light and
+  the preheat in one row, the chart across the page under them. Needs `sauna-service` 0.2.0 (the state and the
+  history), 0.3.0 (the sessions, the statistics and the end), 0.5.0 (the preheat) and 0.6.0 (its automation) behind the
+  gateway 0.15.0; against an older one a card shows the 404 and the rest works.
   The heating page, its sensors and the overview no longer show the sauna (it leaves `heating-service` with HAS-601).
 - **The fire alarm** (HAS-469): above every page, for every member with a profile, a red strip for each detector in
   alarm - the room and the detector, "muted" once it is - with no close: it goes when the service no longer reports
@@ -732,11 +735,13 @@ Endpoints used today:
 | `PUT` | `/home/media/treadmill/automation` | The switch of the television rule of the treadmill, `{"enabled": bool}`, sent once with no question and read back; its answer is not used. `INVALID_AUTOMATION` worded. Needs `media-service` 0.9.0 |
 | `GET` | `/home/media/treadmill/sessions?from=&to=` | The sessions of the treadmill of 7 or 30 days with their length and energy, the newest first (the use of the treadmill on the media page, the administrator alone), asked when the period changes, then every minute; an energy left out is shown as unknown. Needs `media-service` 0.8.0 |
 | `GET` | `/home/media/treadmill/days?from=&to=` | The minutes, sessions and energy of the treadmill per day of 7 or 30 days (its chart on the media page), asked when the period changes, then every minute; a day not listed is no bar, never 0. Needs `media-service` 0.8.0 |
-| `GET` | `/home/sauna` | The cabin of the sauna - the phase, the temperature with `measuredAt` and `stale`, the open session (the Sauna page, the administrator alone), polled every 15 s; a temperature left out is no reading, never 0. Needs `sauna-service` 0.2.0 |
+| `GET` | `/home/sauna` | The cabin of the sauna - the phase, the temperature with `measuredAt` and `stale`, the open session, and the preheat plug with its automation (the Sauna page, the administrator alone), polled every 15 s; a temperature left out is no reading, never 0; a plug not reachable is not known, never off. Needs `sauna-service` 0.2.0, the preheat 0.5.0, its automation 0.6.0 |
 | `GET` | `/home/sauna/temperature/history?from=&to=` | The temperature of the cabin for the session, 24 hours or 7 days (its chart), asked when the period changes, then every minute. Needs `sauna-service` 0.2.0 |
 | `GET` | `/home/sauna/sessions?from=&to=` | The sessions of the last 365 days, the newest first (the sessions card, the chart and the cabin), every minute. Needs `sauna-service` 0.3.0 |
 | `GET` | `/home/sauna/statistics` | The totals of every session and the months (the statistics card), every minute. Needs `sauna-service` 0.3.0 |
 | `POST` | `/home/sauna/session/end?source=dashboard&member=` | Ends the open session by hand, after a question, the member of the profile with it; sent once, the sauna and the sessions read back, its answer not used. `NO_SESSION`, `UNKNOWN_MEMBER`, `REGISTRY_UNAVAILABLE` worded. Needs `sauna-service` 0.3.0 |
+| `POST` | `/home/sauna/preheat?state=on\|off&source=dashboard&member=` | Switches the preheat plug of the vestibule - on after a question, off at once - the member of the profile with it; sent once, the sauna read back, its answer not used. `INVALID_STATE`, `UNKNOWN_MEMBER`, `REGISTRY_UNAVAILABLE`, `PREHEAT_UNREACHABLE` worded. Needs `sauna-service` 0.5.0 |
+| `PUT` | `/home/sauna/preheat/automation` | The switch of the automation of the preheat (`{"enabled"}`), sent once, the sauna read back; never flipped by itself. `INVALID_AUTOMATION` worded. Needs `sauna-service` 0.6.0 |
 | `POST` | `/home/safety/{id}/mute?source=dashboard`, `/home/safety/{id}/self-test?source=dashboard` | Mutes a detector or starts its self test, after a question (the safety page; the mute also on the banner for the administrator and on my room); the detectors are read back at once and 2.5 s later, the answer is not used. `NOT_FOUND_DETECTOR`, `COMMAND_TOO_SOON` worded. Needs `safety-service` 0.4.0 or later |
 | `GET` | `/home/safety/status` | The technical monitor - the bases (reachable, last heard, signal, silent) and the open alerts (the safety page, the banner of the administrator), polled every 30 s for the administrator alone. Needs `safety-service` 0.3.0 or later |
 | `GET` | `/home/safety/alarms?from=&to=` | The alarm episodes of 7 or 30 days, the newest first (safety), asked when the period changes, then every minute; `INVALID_RANGE` worded. Needs `safety-service` 0.2.0 or later |

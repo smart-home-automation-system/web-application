@@ -583,7 +583,9 @@ e2e/              # Playwright tests
     /home/media/televisions/{id}/power` and `/home/media/amplifiers/{id}/power`, `?state=on|off&source=dashboard&member=`,
     at once with no question, the media page - the administrator); and since HAS-599 the end of a session of the sauna
     (`POST /home/sauna/session/end?source=dashboard&member=`, after a question) and its lights (on / off of each, both off -
-    at once with no question), the Sauna page - the administrator. (The blinds page adds the
+    at once with no question), and the preheat plug of the vestibule (`POST /home/sauna/preheat?state=on|off&source=
+    dashboard&member=`, on after a question, off at once) with the switch of its automation (`PUT
+    /home/sauna/preheat/automation`), the Sauna page - the administrator. (The blinds page adds the
     switch of a schedule of the blinds, and its editor - HAS-253 - makes, changes and removes
     the schedules.)
 - **The blinds** (HAS-252, `features/blinds/`, the administrator's; route `/blinds`, after the
@@ -1182,14 +1184,22 @@ e2e/              # Playwright tests
   administrator's alone (owner, 2026-12-08: no `data.access`), after Media in the menu; domain colour of the heating -
   the sauna is a fire of its own; photo `sauna` - the cabin of a wood-fired sauna with its vestibule, tones `46-255`;
   `SaunaApi` in `data-access/sauna/`; from `sauna-service` >= 0.2.0 (the state and the history) and >= 0.3.0 (the
-  sessions, the statistics and the end by hand) behind the gateway >= 0.15.0). What the owner set on the preview, each
+  sessions, the statistics and the end by hand), >= 0.5.0 (the preheat plug) and >= 0.6.0 (its automation) behind the
+  gateway >= 0.15.0). What the owner set on the preview, each
   easy to undo by accident:
-  - **The layout**: a page of 1800 px **centred** (`margin-inline: auto` - the first version stuck to the left on a
-    wide screen); the top row a narrow column (the cabin and the light, 7 : 18 of the row - narrowed to 70 % on the
-    preview) beside the chart, **the chart down to the bottom of its card** (`fill` of `HistoryFrame` and
-    `HistoryChart` - the line chart has the `fill` of `BarsChart` since this task); the bottom row the sessions (3) and
-    the statistics (2), one column below 1100 px.
-  - **One card per call**: the cabin (`GET /sauna` every 15 s), the light (`GET /light/rooms/sauna` of light-service
+  - **The layout** (owner, 2026-12-11 - it replaced the narrow column beside the chart of 2026-12-10): a page of 1800 px
+    **centred** (`margin-inline: auto` - the first version stuck to the left on a wide screen); the top row three cards
+    of one width and height - the cabin, the light, the preheat; the chart under them across the page at its fixed
+    height (280 px); the bottom row the sessions (3) and the statistics (2); one column below 1100 px. **The cards of
+    the top row are low** (the owner: much empty space moved the page down): the cabin and the preheat put their facts
+    beside the state in two columns (a container query - one column on a narrow card), and **the commands of every card
+    stand in its bottom right corner at one height** - `mat-card-content` of `sauna-card.scss` is a column that fills
+    the card; the read error strip of the light and the preheat is rendered only while there is one (an empty strip is a
+    flex item, and its gap lifted the commands 10 px off the corner); the list of the lights keeps `align-content: start`
+    (stretched, it spread Main and Cooling apart).
+  - **One card per call**: the cabin (`GET /sauna` every 15 s - **and the preheat card reads the same call**, an exception
+    to "one resource, one card" the owner accepted with the look of 2026-12-11: each of the two tells its freshness and
+    its failure), the light (`GET /light/rooms/sauna` of light-service
     every 10 s), the chart (`/sauna/temperature/history`, a `queryResource`), the sessions (`/sauna/sessions` of the
     last 365 days up to the midnight after today, held by the page - the chart and the cabin read them too) and the
     statistics (`/sauna/statistics` every minute).
@@ -1217,19 +1227,34 @@ e2e/              # Playwright tests
   - **The statistics**: the total of every session and **the months of half a year** (`SAUNA_MONTHS_SHOWN` 6, owner
     2026-12-10 - the service answers every month since the first session; the older counted under the table, and in the
     total).
-  - **Not here until the backend has them**: the preheat plug of the vestibule (HAS-595/596) and `readyForecastAt`
-    (HAS-602).
+  - **The preheat of the vestibule** (`SaunaPreheatCard`, `toPreheatView` in `sauna-preheat-views.ts`; the plug of
+    HAS-595, its automation HAS-596): the output of the plug with the since of the open preheat, its draw, why it is on
+    (by hand / with the session, a word of a newer service as it came), when a preheat by hand ends and when the timer
+    of the plug switches it off. **Missing is never off**: a plug not reachable - or a reachable one without `on` - is
+    "not known", with no draw or timer. On and off are `MediaPower` of the media page (its `confirm` and
+    `reserveOutcome` since this task): **on after a question** (`ConfirmDialog`, testId `preheat-question`, "Leave it
+    off" focused - a heater of the vestibule; none when the plug already reads on), **off at once** - the safe direction,
+    as offered to the owner with the look; sent once with the member of the profile, the sauna read again; the question
+    goes for good once the plug reads on. No place reserved under the bar (owner, 2026-12-11: the card grows while an
+    outcome is told). Under a line, a row of its own: the switch "Preheat with the session" (`PUT
+    /sauna/preheat/automation`, sent once, read back, `disableToggleValue`), what it does, and **the trial mode** while
+    `automatic` is false (production until the camera is moved off the plug - it only logs); no `automation` (a
+    service before 0.6.0) is a note with no switch.
+  - **Not here until the backend has it**: `readyForecastAt` (HAS-602).
   - **The heating views no longer show the sauna** (`ROOMS_OUTSIDE_HEATING`, `isHeatingRoom` in
     `shared/room-heating/room-views.ts`): the rooms of the heating page, its sensors and the overview leave it out - it leaves
     heating-service with HAS-601. The rooms page and the lights page keep it (its cabin probe is a temperature of the
     room there; review of HAS-599).
-  - The codes `INVALID_RANGE`, `NO_SESSION`, `UNKNOWN_MEMBER`, `REGISTRY_UNAVAILABLE` have texts in `SAUNA_ERROR_TEXTS`
+  - The codes `INVALID_RANGE`, `NO_SESSION`, `UNKNOWN_MEMBER`, `REGISTRY_UNAVAILABLE`, `INVALID_STATE`,
+    `PREHEAT_UNREACHABLE`, `INVALID_AUTOMATION` have texts in `SAUNA_ERROR_TEXTS`
     (its spec lists them).
   - **Mock** (`sauna.fixtures.ts`, invented): lit 80 minutes ago and ready after 50, evenings of the eight months before
     (one abandoned, one ended from the dashboard), the cabin warming and cooling by a model; `localStorage['mock-sauna']`
     = `idle` | `heating` | `stale` | `no-readings` | `old` (the 404 of a service before 0.2.0); the end by hand checks the
     member and answers `409 NO_SESSION` without a session. The mock lights have the two LEDs of the sauna (127 lit
-    orange, 128 off).
+    orange, 128 off). The preheat follows the mock session with its automation (on, 2 kW) until a command by hand;
+    `localStorage['mock-preheat']` = `dry-run` (`automatic` false) | `unreachable` | `refused` (503
+    `PREHEAT_UNREACHABLE`) | `old` (no automation - a service before 0.6.0) | `none` (no plug - before 0.5.0).
 - **The gate page** (HAS-454, `features/gate/`, route `/gate` of every member - owner 2026-11-19: a page in the menu
   of everyone right after My room, not a card on My room, whose cards belong to the room; the target of the push of a
   ring; from `gate-service` >= 0.10.0). Three calls in the strip of sources (`GET /gate`, `/gate/garage` every 5 s,

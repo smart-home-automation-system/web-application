@@ -49,6 +49,8 @@ import {
   saunaSessions,
   saunaState,
   saunaStatistics,
+  saveSaunaAutomation,
+  switchSaunaPreheat,
 } from './sauna.fixtures';
 import { furnaceDays, furnaceHistory } from './furnace.fixtures';
 import {
@@ -737,6 +739,21 @@ export const MOCK_HANDLERS: readonly MockHandler[] = [
     method: 'POST',
     path: '/home/sauna/session/end',
     reply: (request) => endSaunaSession(request.params.get('source'), request.params.get('member')),
+  },
+  {
+    method: 'POST',
+    path: '/home/sauna/preheat',
+    reply: (request) =>
+      switchSaunaPreheat(
+        request.params.get('state'),
+        request.params.get('source'),
+        request.params.get('member'),
+      ),
+  },
+  {
+    method: 'PUT',
+    path: '/home/sauna/preheat/automation',
+    reply: (request) => saveSaunaAutomation(request.body),
   },
   // HAS-469: the fire detectors of safety-service - the detectors, the monitor, the alarms, the switches, the commands
   {

@@ -53,6 +53,32 @@ test('ends the session by hand after a question, and lists how it ended', async 
   await expect(page.getByTestId('sauna-session').first()).toContainText('from the dashboard');
 });
 
+test('switches the preheat off at once and on after a question, and its automation', async ({
+  page,
+}) => {
+  await page.goto('/sauna');
+  const preheat = page.getByTestId('sauna-preheat');
+  // the mock session switched the heater on with the automation
+  await expect(preheat.getByTestId('preheat-state')).toHaveAttribute('data-power', 'on');
+  await expect(preheat.getByTestId('preheat-reason')).toHaveText('with the session');
+
+  await preheat.getByTestId('power-off').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(preheat.getByTestId('preheat-state')).toHaveAttribute('data-power', 'off');
+
+  await preheat.getByTestId('power-on').click();
+  await expect(page.getByTestId('preheat-question')).toBeVisible();
+  await page.getByRole('dialog').getByTestId('confirm-yes').click();
+  await expect(preheat.getByTestId('preheat-state')).toHaveAttribute('data-power', 'on');
+  await expect(preheat.getByTestId('preheat-reason')).toHaveText('by hand');
+
+  const automation = preheat.getByRole('switch', { name: 'Preheat with the session' });
+  await expect(automation).toBeChecked();
+  await automation.click();
+  await expect(automation).not.toBeChecked();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
 test.describe('a resident', () => {
   test.use({ profile: 'resident' });
 
