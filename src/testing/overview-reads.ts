@@ -57,6 +57,8 @@ export const OVERVIEW_READS: readonly string[] = [
   '/home/gate',
   // HAS-469: the safety tile - the resource of the banner of the shell
   '/home/safety',
+  // HAS-604: the sauna tile - the state, the cabin and the preheat of one call
+  '/home/sauna',
 ];
 
 export function isShellRead(request: HttpRequest<unknown>): boolean {

@@ -3,7 +3,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 
 import { APP_CONFIG } from '../../core/config/app-config';
-import { houseDay } from '../../core/time/house-date-time';
+import { dayAwareFormat, houseDay } from '../../core/time/house-date-time';
 import { Ticker } from '../../core/time/ticker';
 import { ApplianceStore } from '../../data-access/appliance/appliance-store';
 import { MemberRequestsApi } from '../../data-access/household/member-requests-api';
@@ -46,6 +46,14 @@ import { GateApi, GarageState } from '../../data-access/gate/gate-api';
 import { drivewayStateOf, garageStateOf, openedFor } from '../../shared/gate/gate-labels';
 import { SafetyStore } from '../../data-access/safety/safety-store';
 import { describeSafetyError, summariseSafety } from '../../shared/safety/safety-labels';
+import { SaunaApi } from '../../data-access/sauna/sauna-api';
+import { toSaunaStateView } from '../sauna/sauna-views';
+import { toPreheatView } from '../sauna/sauna-preheat-views';
+import {
+  PREHEAT_POWER_LABELS,
+  SAUNA_PHASE_LABELS,
+  describeSaunaError,
+} from '../sauna/sauna-labels';
 import {
   batteryDirectionLabel,
   gridDirectionLabel,
@@ -231,6 +239,18 @@ export class Overview {
   protected readonly safety = inject(SafetyStore).safety;
   protected readonly safetySummary = computed(() => summariseSafety(this.safety.value()));
   protected readonly describeSafetyError = describeSafetyError;
+  // HAS-604: the sauna tile - the state, the cabin and the preheat of the vestibule, one call every 30 s; it presses nothing
+  protected readonly sauna = inject(SaunaApi).watchState(30_000);
+  protected readonly saunaState = computed(() => toSaunaStateView(this.sauna.value()));
+  protected readonly saunaPreheat = computed(() => toPreheatView(this.sauna.value()));
+  protected readonly SAUNA_PHASE_LABELS = SAUNA_PHASE_LABELS;
+  protected readonly PREHEAT_POWER_LABELS = PREHEAT_POWER_LABELS;
+  protected readonly describeSaunaError = describeSaunaError;
+
+  /** The time alone today, with the date on another day. */
+  protected saunaTimeFormat(text: string): Intl.DateTimeFormatOptions {
+    return dayAwareFormat(text, houseDay(this.ticker.now(), this.zone));
+  }
   // HAS-282: the resource of the notice of the shell - one poller, so the two never disagree
   protected readonly appliances = inject(ApplianceStore).appliances;
   // HAS-341: the energy at a glance, once a minute - the flows, the battery and the grid as the

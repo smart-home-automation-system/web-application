@@ -18,6 +18,7 @@ import { Appliance } from '../../data-access/appliance/appliance-api';
 import { ApplianceStore } from '../../data-access/appliance/appliance-store';
 import { Detector, SafetyRead } from '../../data-access/safety/safety-api';
 import { SafetyStore } from '../../data-access/safety/safety-store';
+import { SaunaApi, SaunaState } from '../../data-access/sauna/sauna-api';
 import { BlindsApi, RoomBlinds } from '../../data-access/blinds/blinds-api';
 import {
   Battery,
@@ -112,7 +113,8 @@ type Tile =
   | 'aircon'
   | 'requests'
   | 'safety'
-  | 'gate';
+  | 'gate'
+  | 'sauna';
 
 describe('Overview', () => {
   let heating: FakeResource<HeatingStatus>;
@@ -140,6 +142,7 @@ describe('Overview', () => {
   let safety: FakeResource<SafetyRead | null>;
   let garages: FakeResource<readonly GarageGate[] | null>;
   let gateRead: FakeResource<GateRead | null>;
+  let sauna: FakeResource<SaunaState | null>;
 
   beforeEach(() => {
     vi.useFakeTimers({ now: NOW, toFake: ['Date', 'setInterval', 'clearInterval'] });
@@ -166,6 +169,7 @@ describe('Overview', () => {
     safety = fakeResource();
     garages = fakeResource();
     gateRead = fakeResource();
+    sauna = fakeResource();
     TestBed.configureTestingModule({
       providers: [
         provideI18nTesting(),
@@ -230,6 +234,7 @@ describe('Overview', () => {
           provide: GateApi,
           useValue: { watchGaragesForTile: () => garages, watchGate: () => gateRead },
         },
+        { provide: SaunaApi, useValue: { watchState: () => sauna } },
       ],
     });
     fixture = TestBed.createComponent(Overview);
@@ -369,6 +374,8 @@ describe('Overview', () => {
     expect(await link('blinds')).toBe('/blinds');
     // the page of the units (HAS-395); the tile came first and led nowhere (the owner on HAS-431)
     expect(await link('aircon')).toBe('/aircon');
+    // HAS-604: the Sauna page
+    expect(await link('sauna')).toBe('/sauna');
   });
 
   // one tile for the heating (owner, 2026-10-21, HAS-266): the state, the rooms, the silent
@@ -1214,6 +1221,80 @@ describe('Overview', () => {
 
       expect(shown.querySelector('[data-testid="tile-signal"]')).toBeNull();
       expect(words(shown)).toContain('Not fully known 1');
+    });
+  });
+
+  // HAS-604: the sauna - the state with since when, the cabin and the preheat of one call; missing is never zero or off
+  describe('the sauna', () => {
+    it('tells a session with since when, the cabin, the preheat and the age of the reading', async () => {
+      answer(sauna, {
+        temperature: 81.43,
+        measuredAt: '2026-10-10T18:29:50',
+        stale: false,
+        session: {
+          state: 'ready',
+          startedAt: '2026-10-10T17:40:00',
+          readyAt: '2026-10-10T18:20:00',
+          peak: 82,
+        },
+        preheat: { reachable: true, on: true, power: 2000 },
+      });
+
+      const text = words(await tile('sauna'));
+
+      expect(text).toContain('State Ready since 18:20');
+      expect(text).toContain('Cabin 81.4 °C');
+      expect(text).toContain('Vestibule preheat On');
+      expect(text).toContain('Read');
+      expect(
+        (await tile('sauna')).querySelector('[data-testid="sauna-measured"]')?.className,
+      ).not.toContain('tile__detail--alert');
+    });
+
+    it('says not lit with no session, and not known for a plug that does not answer - never off', async () => {
+      answer(sauna, {
+        temperature: 12.5,
+        measuredAt: '2026-10-10T18:29:50',
+        stale: false,
+        preheat: { reachable: false },
+      });
+
+      const text = words(await tile('sauna'));
+
+      expect(text).toContain('State Not lit');
+      expect(text).not.toContain('since');
+      expect(text).toContain('Vestibule preheat Not known');
+    });
+
+    it('says no reading rather than zero, and no preheat row against a service without the plug', async () => {
+      answer(sauna, { stale: true });
+
+      const tileOf = await tile('sauna');
+
+      expect(words(tileOf)).toContain('Cabin No reading yet');
+      expect(tileOf.querySelector('[data-testid="sauna-preheat"]')).toBeNull();
+      expect(tileOf.querySelector('[data-testid="sauna-measured"]')).toBeNull();
+    });
+
+    it('marks an out-of-date reading and offers nothing to press', async () => {
+      answer(sauna, { temperature: 40, measuredAt: '2026-10-10T18:00:00', stale: true });
+
+      const tileOf = await tile('sauna');
+
+      expect(tileOf.querySelector('[data-testid="sauna-measured"]')?.className).toContain(
+        'tile__detail--alert',
+      );
+      expect(tileOf.querySelectorAll('button')).toHaveLength(0);
+    });
+
+    it('tells a failed read in the tile, and claims no state for it', async () => {
+      fail(sauna, new ApiError('server', 502));
+
+      const shown = await tile('sauna');
+
+      expect(words(shown.querySelector('[role="alert"]'))).toContain('(error 502)');
+      expect(words(shown)).toContain('State State not known');
+      expect(words(shown)).toContain('Cabin No reading yet');
     });
   });
 

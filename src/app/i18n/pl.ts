@@ -79,6 +79,13 @@ export const pl: Messages = {
     boiler: {
       title: 'Kotłownia',
     },
+    sauna: {
+      title: 'Sauna',
+      state: 'Stan',
+      cabin: 'Kabina',
+      preheat: 'Podgrzewanie przedsionka',
+      measured: 'Odczyt {{ age }}',
+    },
     presence: {
       title: 'Teraz w domu',
       late: 'Ostatnie sprawdzenie {{ age }} - wykrywanie może nie działać.',
@@ -1928,6 +1935,7 @@ export const pl: Messages = {
       dashboard: 'z panelu',
       rule: 'przez regułę',
       emptyHouse: 'przez pusty dom',
+      sauna: 'przez saunę',
       external: 'z zewnątrz',
       switch: 'włącznikiem',
       button: 'przyciskiem',

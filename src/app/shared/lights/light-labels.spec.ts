@@ -14,6 +14,7 @@ describe('light labels', () => {
   it('names a source it knows, and prints one it does not as it came', () => {
     expect(lightSourceText('rule')).toEqual({ key: 'lights.source.rule' });
     expect(lightSourceText('empty-house')).toEqual({ key: 'lights.source.emptyHouse' });
+    expect(lightSourceText('sauna')).toEqual({ key: 'lights.source.sauna' });
     // the word of a Shelly device
     expect(lightSourceText('HTTP_in')).toEqual({ literal: 'HTTP_in' });
     expect(lightSourceText(undefined)).toEqual({ key: 'lights.source.unknown' });

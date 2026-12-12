@@ -162,7 +162,8 @@ const AT_THE_START: readonly StoredLight[] = [
     rgb: [255, 98, 24],
     white: 0,
     changedSecondsAgo: 80 * 60 + 5,
-    source: 'switch',
+    // HAS-604: coloured by sauna-service
+    source: 'sauna',
     reachable: true,
   },
   {

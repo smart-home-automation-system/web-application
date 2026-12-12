@@ -24,6 +24,8 @@ const SOURCES: Readonly<Record<string, MessageKey>> = {
   dashboard: 'lights.source.dashboard',
   rule: 'lights.source.rule',
   'empty-house': 'lights.source.emptyHouse',
+  // HAS-604: sauna-service colours the lights of the sauna by its cabin
+  sauna: 'lights.source.sauna',
   external: 'lights.source.external',
   switch: 'lights.source.switch',
   button: 'lights.source.button',

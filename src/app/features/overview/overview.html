@@ -248,6 +248,70 @@
       </dl>
     </app-domain-tile>
 
+    <!-- HAS-604: the sauna - the state of a session with since when, the cabin and the preheat of the vestibule, from
+         the one call of the Sauna page (GET /sauna); missing is never zero or off, and the tile presses nothing -->
+    <app-domain-tile
+      heading="overview.sauna.title"
+      icon="sauna"
+      domain="heating"
+      link="/sauna"
+      waitingLabel="sauna.loading"
+      [resource]="sauna"
+      [describeWith]="describeSaunaError"
+      data-testid="tile-sauna"
+    >
+      @let cabin = saunaState();
+      @let preheat = saunaPreheat();
+      <dl class="tile__rows">
+        <div class="tile__row" [attr.data-state]="cabin.phase" data-testid="sauna-phase">
+          <dt>{{ t('overview.sauna.state') }}</dt>
+          <dd>
+            <strong [class.tile__quiet]="cabin.phase === 'idle' || cabin.phase === 'unknown'">{{
+              cabin.word ?? t(SAUNA_PHASE_LABELS[cabin.phase])
+            }}</strong>
+            @if (cabin.since; as since) {
+              <span class="tile__quiet">
+                {{
+                  t('sauna.state.since', { time: since | houseDateTime: saunaTimeFormat(since) })
+                }}</span
+              >
+            }
+          </dd>
+        </div>
+        <div class="tile__row" data-testid="sauna-cabin">
+          <dt>{{ t('overview.sauna.cabin') }}</dt>
+          <dd>
+            @if (cabin.temperature !== undefined) {
+              <strong [class.tile__quiet]="cabin.stale"
+                >{{ cabin.temperature | localNumber: ONE_DECIMAL }} °C</strong
+              >
+            } @else {
+              <strong class="tile__quiet">{{ t('sauna.state.noReading') }}</strong>
+            }
+          </dd>
+        </div>
+        @if (preheat.known) {
+          <div class="tile__row" [attr.data-state]="preheat.power" data-testid="sauna-preheat">
+            <dt>{{ t('overview.sauna.preheat') }}</dt>
+            <dd>
+              <strong [class.tile__quiet]="preheat.power !== 'on'">{{
+                t(PREHEAT_POWER_LABELS[preheat.power])
+              }}</strong>
+            </dd>
+          </div>
+        }
+      </dl>
+      @if (cabin.measuredAt | houseAge; as age) {
+        <p
+          class="tile__detail"
+          [class.tile__detail--alert]="cabin.stale"
+          data-testid="sauna-measured"
+        >
+          {{ t('overview.sauna.measured', { age }) }}
+        </p>
+      }
+    </app-domain-tile>
+
     <app-domain-tile
       heading="overview.presence.title"
       icon="location_home"
