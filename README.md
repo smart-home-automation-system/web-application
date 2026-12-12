@@ -50,7 +50,7 @@ dashboards:
   the rooms with a light on, and whether the house is empty and acted on) and the appliances
   (HAS-282: which of the washing machine, the dryer and the dishwasher runs and which waits to be
   emptied - nothing to press there) and the energy (HAS-341: the panels, the house and the grid now, the
-  state of charge of the battery, a lost grid in red; since HAS-373 tomorrow of the production forecast in a line - "Tomorrow: poor, about 6 kWh") and the requests (HAS-438: how many wait for the member of the profile, the first three named). Every call has its own freshness and its own failure, so the
+  state of charge of the battery, a lost grid in red; since HAS-373 tomorrow of the production forecast in a line - "Tomorrow: poor, about 6 kWh") and the requests (HAS-438: how many wait for the member of the profile, the first three named) and the sauna (HAS-604: the state of a session with since when, the cabin, the preheat of the vestibule and the age of the reading - nothing to press there). Every call has its own freshness and its own failure, so the
   page stays whole while one service is down; the title of a tile leads to the dashboard that has
   the rest.
 - **The weather strip**: in the panel of every page, for every member and on the profile picker:
@@ -385,7 +385,9 @@ dashboards:
   the preheat in one row, the chart across the page under them. Needs `sauna-service` 0.2.0 (the state and the
   history), 0.3.0 (the sessions, the statistics and the end), 0.5.0 (the preheat) and 0.6.0 (its automation) behind the
   gateway 0.15.0; against an older one a card shows the 404 and the rest works.
-  The heating page, its sensors and the overview no longer show the sauna (it leaves `heating-service` with HAS-601).
+  The heating page, its sensors and its rooms no longer show the sauna as a heated room (it leaves `heating-service` with HAS-601).
+  Since HAS-604 the overview has a tile of the sauna, and a light coloured by `sauna-service` (light-service 0.16.0, the
+  source `sauna`) says "by the sauna" in the tooltip of its state.
 - **The fire alarm** (HAS-469): above every page, for every member with a profile, a red strip for each detector in
   alarm - the room and the detector, "muted" once it is - with no close: it goes when the service no longer reports
   the alarm. The administrator alone gets **Mute** on it, after a question, and a strip for a base station of the

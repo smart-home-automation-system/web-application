@@ -80,6 +80,14 @@ export const en = {
     boiler: {
       title: 'Boiler room',
     },
+    // HAS-604: the sauna tile
+    sauna: {
+      title: 'Sauna',
+      state: 'State',
+      cabin: 'Cabin',
+      preheat: 'Vestibule preheat',
+      measured: 'Read {{ age }}',
+    },
     presence: {
       title: 'At home now',
       late: 'Last checked {{ age }} - the detection may be down.',
@@ -1945,6 +1953,7 @@ export const en = {
       dashboard: 'from the dashboard',
       rule: 'by a rule',
       emptyHouse: 'by the empty house',
+      sauna: 'by the sauna',
       external: 'from outside',
       switch: 'by a switch',
       button: 'by a button',

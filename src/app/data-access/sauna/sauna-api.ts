@@ -150,10 +150,10 @@ const POLL_HISTORY_EVERY_MS = 60_000;
 export class SaunaApi {
   private readonly api = inject(ApiClient);
 
-  /** `GET /sauna` every 15 s: the cabin and the open session. */
-  watchState(): PollingResource<SaunaState | null> {
+  /** `GET /sauna` every 15 s (the tile of the overview asks less often): the cabin and the open session. */
+  watchState(intervalMs = POLL_STATE_EVERY_MS): PollingResource<SaunaState | null> {
     return pollingResource(() => this.api.get<SaunaState | null>('/sauna'), {
-      intervalMs: POLL_STATE_EVERY_MS,
+      intervalMs,
     });
   }
 

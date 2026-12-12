@@ -53,7 +53,9 @@ for (const language of ['en', 'pl'] as const) {
 
       test('overview', async ({ page }, testInfo) => {
         await page.goto('/');
-        await expect(page.getByText(TEXTS[language].enabled)).toBeVisible();
+        await expect(
+          page.getByTestId('heating-state').getByText(TEXTS[language].enabled),
+        ).toBeVisible();
         await page.screenshot({ path: shot(testInfo.project.name, scheme, language, 'overview') });
       });
 
@@ -61,7 +63,7 @@ for (const language of ['en', 'pl'] as const) {
         await useScenario(page, 'offline');
         await page.goto('/');
         // every call has told its failure before the picture is taken (HAS-282: eleven of them)
-        await expect(page.getByRole('alert')).toHaveCount(26, { timeout: 15_000 });
+        await expect(page.getByRole('alert')).toHaveCount(27, { timeout: 15_000 });
         await expect(page.getByTestId('offline-notice')).toContainText(TEXTS[language].offline);
         await page.screenshot({
           path: shot(testInfo.project.name, scheme, language, 'overview-offline'),
@@ -71,7 +73,9 @@ for (const language of ['en', 'pl'] as const) {
       // the banner with the time of the last answer: the house answered, then the connection went
       test('overview, connection lost', async ({ page }, testInfo) => {
         await page.goto('/');
-        await expect(page.getByText(TEXTS[language].enabled)).toBeVisible();
+        await expect(
+          page.getByTestId('heating-state').getByText(TEXTS[language].enabled),
+        ).toBeVisible();
         await page.evaluate(() => localStorage.setItem('mock-scenario', 'offline'));
         await page.reload();
         await expect(page.getByTestId('offline-notice')).toContainText(/\d{2}:\d{2}/);
@@ -927,7 +931,9 @@ for (const language of ['en', 'pl'] as const) {
 
       test('language menu', async ({ page }, testInfo) => {
         await page.goto('/');
-        await expect(page.getByText(TEXTS[language].enabled)).toBeVisible();
+        await expect(
+          page.getByTestId('heating-state').getByText(TEXTS[language].enabled),
+        ).toBeVisible();
         await page.locator('.language-menu__trigger').click();
         await expect(page.getByRole('menuitemradio', { name: 'Polski' })).toBeVisible();
         // the menu fades in: wait until it is fully opaque

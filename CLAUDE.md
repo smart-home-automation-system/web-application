@@ -1241,6 +1241,15 @@ e2e/              # Playwright tests
     `automatic` is false (production until the camera is moved off the plug - it only logs); no `automation` (a
     service before 0.6.0) is a note with no switch.
   - **Not here until the backend has it**: `readyForecastAt` (HAS-602).
+  - **The tile of the overview** (HAS-604, owner 2026-12-11: a shortcut to the sauna as for every other domain;
+    `tile-sauna`, after the boiler room, domain colour of the heating): `GET /sauna` every 30 s - one call - read by the
+    views of the page (`toSaunaStateView`, `toPreheatView`): the phase with since when for an open session, the cabin
+    (quiet while `stale`, "No reading yet" with no temperature - never zero), the preheat of the vestibule (no row
+    against a service without the plug, "not known" for a plug that does not answer - never off) and the age of the
+    reading, red while out of date. It presses nothing; `overview-reads.ts` has `/home/sauna`.
+  - **The source `sauna` of a light** (HAS-604, light-service >= 0.16.0): sauna-service colouring the lights 127 and 128
+    is worded "by the sauna" / "przez saunę" in `lightSourceText` (the tooltip of the state on the lights page, the
+    window of a room and My room) - an automatic source of light-service, like `rule`: no manual hold.
   - **The heating views no longer show the sauna** (`ROOMS_OUTSIDE_HEATING`, `isHeatingRoom` in
     `shared/room-heating/room-views.ts`): the rooms of the heating page, its sensors and the overview leave it out - it leaves
     heating-service with HAS-601. The rooms page and the lights page keep it (its cabin probe is a temperature of the
