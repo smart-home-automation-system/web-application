@@ -10,6 +10,7 @@ import {
   fakeQueryResource,
   fakeResource,
 } from '../../../testing/fake-resource';
+import { FakeCameraTransport, fakeCameraTransport } from '../../../testing/fake-camera';
 import { provideI18nTesting } from '../../../testing/i18n';
 import { ApiError } from '../../core/api/api-error';
 import { HistoryRange } from '../../core/time/history-range';
@@ -20,6 +21,7 @@ import {
   GateEvent,
   GateRead,
 } from '../../data-access/gate/gate-api';
+import { CAMERA_TRANSPORT } from '../../shared/camera/camera-transport';
 import { GatePage } from './gate-page';
 
 const READ: GateRead = {
@@ -66,6 +68,7 @@ describe('GatePage', () => {
   let pulsed: { id: number; member: string }[];
   let refusal: ApiError | undefined;
   let answering: boolean;
+  let cameras: FakeCameraTransport;
 
   const reply = (): Observable<void> =>
     !answering ? NEVER : refusal === undefined ? of(undefined) : throwError(() => refusal);
@@ -83,6 +86,7 @@ describe('GatePage', () => {
     pulsed = [];
     refusal = undefined;
     answering = true;
+    cameras = fakeCameraTransport();
     localStorage.setItem(
       'smart-home.profile',
       JSON.stringify({ name: 'Celina', role: 'resident', rooms: ['bedroom'] }),
@@ -91,6 +95,7 @@ describe('GatePage', () => {
       providers: [
         provideI18nTesting(),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
+        { provide: CAMERA_TRANSPORT, useValue: cameras },
         {
           provide: GateApi,
           useValue: {
@@ -136,6 +141,36 @@ describe('GatePage', () => {
     fixture.detectChanges();
     await fixture.whenStable();
   }
+
+  // HAS-611: every member sees the four cameras, between the cards of the gates and the timeline
+  it('shows the cameras of the driveway between the gates and the timeline', async () => {
+    await render();
+
+    const cards = [...page().querySelectorAll<HTMLElement>('[data-testid="camera-card"]')];
+    expect(cards.map((card) => card.dataset['place'])).toEqual([
+      'gate',
+      'garage',
+      'front',
+      'driveway',
+    ]);
+    expect(cards.map((card) => words(card.querySelector('mat-card-title')))).toEqual([
+      'Gate',
+      'Garage',
+      'Front',
+      'Driveway',
+    ]);
+    expect(cameras.frames.map((frame) => frame.place)).toEqual([
+      'gate',
+      'garage',
+      'front',
+      'driveway',
+    ]);
+    const order = [...page().querySelectorAll('[data-testid]')].map((element) =>
+      element.getAttribute('data-testid'),
+    );
+    expect(order.indexOf('gate-row')).toBeLessThan(order.indexOf('gate-cameras'));
+    expect(order.indexOf('gate-cameras')).toBeLessThan(order.indexOf('gate-timeline'));
+  });
 
   it('tells the driveway gate, the last opening with who made it, the last ring and the station', async () => {
     await render();

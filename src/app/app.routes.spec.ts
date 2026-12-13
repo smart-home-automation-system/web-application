@@ -22,6 +22,15 @@ describe('routes', () => {
     expect(clashing).toEqual([]);
   });
 
+  // HAS-611: the ingress sends /camera to the camera relay - the same holds for its prefix
+  it('keep clear of the /camera prefix, which belongs to the camera relay', () => {
+    const clashing = allPaths(routes).filter(
+      (path) => path === 'camera' || path.startsWith('camera/'),
+    );
+
+    expect(clashing).toEqual([]);
+  });
+
   it('exist for every navigation entry', () => {
     const paths = allPaths(routes);
 

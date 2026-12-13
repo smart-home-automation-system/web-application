@@ -4,6 +4,8 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { DeviceCommands } from '../../core/api/device-commands';
 import { GateApi } from '../../data-access/gate/gate-api';
 import { MessageKey } from '../../i18n/messages';
+import { CameraRow } from '../../shared/camera/camera-row';
+import { GATE_CAMERAS } from '../../shared/camera/camera-places';
 import { gateReadBack } from '../../shared/gate/gate-read-back';
 import { Source, SourcesStrip } from '../../shared/sources-strip/sources-strip';
 import { GateAlerts } from './gate-alerts';
@@ -21,7 +23,15 @@ import { GateTimeline } from './gate-timeline';
  */
 @Component({
   selector: 'app-gate-page',
-  imports: [TranslocoDirective, GateAlerts, GateDriveway, GateGarages, GateTimeline, SourcesStrip],
+  imports: [
+    TranslocoDirective,
+    CameraRow,
+    GateAlerts,
+    GateDriveway,
+    GateGarages,
+    GateTimeline,
+    SourcesStrip,
+  ],
   template: `
     <ng-container *transloco="let t">
       <header class="page-header">
@@ -42,6 +52,8 @@ import { GateTimeline } from './gate-timeline';
             [driveway]="gate.value()?.gate?.id"
           />
         </div>
+        <!-- HAS-611: the cameras of the driveway, between the gates and the timeline -->
+        <app-camera-row class="cameras" data-testid="gate-cameras" [places]="cameras" />
         <app-gate-timeline class="timeline" [garages]="garages.value()" />
       </div>
     </ng-container>
@@ -58,6 +70,10 @@ import { GateTimeline } from './gate-timeline';
     .card-row {
       width: 100%;
     }
+    .cameras {
+      --app-domain: var(--app-domain-gate);
+      max-width: 1800px;
+    }
     .timeline {
       max-width: 1000px;
       width: 100%;
@@ -71,6 +87,7 @@ export class GatePage {
   protected readonly gate = this.api.watchGate();
   protected readonly garages = this.api.watchGarages();
   protected readonly alerts = this.api.watchAlerts();
+  protected readonly cameras = GATE_CAMERAS;
 
   protected readonly sources: readonly Source[] = [
     { id: 'gate', label: 'gate.page.sources.gate' as MessageKey, resource: this.gate },

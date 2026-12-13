@@ -2476,6 +2476,30 @@ export const en = {
     },
   },
   // HAS-454: the gate page - the driveway gate, the door station, the garage gates, their alarms and the timeline
+  // HAS-611: the cameras of the relay, shared by the pages that show them
+  camera: {
+    title: 'Cameras',
+    choose: 'Camera',
+    place: {
+      gate: 'Gate',
+      garage: 'Garage',
+      front: 'Front',
+      driveway: 'Driveway',
+    },
+    play: 'Play the live picture: {{ name }}',
+    stop: 'Stop the live picture: {{ name }}',
+    enlarge: 'Enlarge: {{ name }}',
+    close: 'Close',
+    live: 'Live',
+    liveNow: 'Live picture',
+    frameAt: 'Frame of',
+    reading: 'Reading the camera…',
+    noPicture: 'No picture from the camera',
+    liveFailed: 'The live picture did not start',
+    liveBroke: 'The live picture broke off',
+    lastFrame: 'Last frame',
+    noFrameYet: 'No frame yet',
+  },
   gate: {
     page: {
       title: 'Gate',
