@@ -33,7 +33,8 @@ export const CAMERA_TRANSPORT = new InjectionToken<CameraTransport>('camera tran
   factory: () => relayTransport(inject(DOCUMENT).defaultView as Window & typeof globalThis),
 });
 
-function relayTransport(view: Window & typeof globalThis): CameraTransport {
+/** The real relay - exported for its test. */
+export function relayTransport(view: Window & typeof globalThis): CameraTransport {
   return {
     frame: async (place, signal) => {
       // `ngsw-bypass`: the service worker never answers for a frame; `no-store` as the relay says

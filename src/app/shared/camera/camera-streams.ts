@@ -34,7 +34,8 @@ export class CameraStreams {
   /** `owner` starts a stream: on a phone every other one stops first. */
   claim(owner: StreamOwner): void {
     if (this.narrow()) {
-      for (const other of [...this.playing]) {
+      // a Set may lose an entry while it is iterated: the stopped one releases itself
+      for (const other of this.playing) {
         if (other !== owner) {
           other.stop();
         }

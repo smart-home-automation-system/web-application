@@ -1,4 +1,4 @@
-import { Page } from '@playwright/test';
+import { Page, TestInfo } from '@playwright/test';
 
 import { expect, test } from './support';
 
@@ -23,6 +23,11 @@ async function openGate(page: Page): Promise<void> {
   await page.getByTestId('camera-picture').first().scrollIntoViewIfNeeded();
 }
 
+/** A test of one layout: the cards of a desktop, or the one card of a phone. */
+function onlyOn(testInfo: TestInfo, project: 'desktop' | 'phone', why: string): void {
+  testInfo.skip(testInfo.project.name !== project, why);
+}
+
 const cameras = (page: Page) => page.getByTestId('gate-cameras');
 const picture = (page: Page, place: string) =>
   cameras(page).locator(`[data-testid="camera-picture"][data-place="${place}"]`);
@@ -30,7 +35,7 @@ const picture = (page: Page, place: string) =>
 test('shows the four cameras between the gates and the timeline, each with its frame', async ({
   page,
 }, testInfo) => {
-  test.skip(testInfo.project.name !== 'desktop', 'a card per camera on a desktop');
+  onlyOn(testInfo, 'desktop', 'a card per camera on a desktop');
   await openGate(page);
 
   await expect(cameras(page).getByTestId('camera-card')).toHaveCount(4);
@@ -54,7 +59,7 @@ test('shows the four cameras between the gates and the timeline, each with its f
 test('plays every camera by itself on a desktop, and a tap stops one', async ({
   page,
 }, testInfo) => {
-  test.skip(testInfo.project.name !== 'desktop', 'autoplay is the desktop layout');
+  onlyOn(testInfo, 'desktop', 'autoplay is the desktop layout');
   await openGate(page);
 
   for (const place of ['gate', 'garage', 'front', 'driveway']) {
@@ -66,15 +71,19 @@ test('plays every camera by itself on a desktop, and a tap stops one', async ({
 
   await expect(picture(page, 'gate')).toHaveAttribute('data-live', 'off');
   await expect(picture(page, 'gate').getByTestId('camera-frame')).toBeVisible();
-  // a tap holds it: it does not start again by itself
-  await page.waitForTimeout(2_000);
+  // a tap holds it: with the frame back on screen nothing starts it again by itself
+  await expect(
+    cameras(page)
+      .locator('[data-testid="camera-card"][data-place="gate"]')
+      .getByTestId('camera-time'),
+  ).toContainText('Frame of');
   await expect(picture(page, 'gate')).toHaveAttribute('data-live', 'off');
 });
 
 test('enlarges a camera into a window that plays it, and gives the card its stream back', async ({
   page,
 }, testInfo) => {
-  test.skip(testInfo.project.name !== 'desktop', 'the cards of a desktop');
+  onlyOn(testInfo, 'desktop', 'the cards of a desktop');
   await openGate(page);
   const card = cameras(page).locator('[data-testid="camera-card"][data-place="front"]');
   await expect(picture(page, 'front')).toHaveAttribute('data-live', 'playing');
@@ -90,7 +99,7 @@ test('enlarges a camera into a window that plays it, and gives the card its stre
 });
 
 test('shows one camera with a choice on a phone, played on a tap', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'phone', 'the phone layout');
+  onlyOn(testInfo, 'phone', 'the phone layout');
   await openGate(page);
 
   await expect(cameras(page).getByTestId('camera-card')).toHaveCount(1);

@@ -36,18 +36,15 @@ export function mockCameraTransport(): CameraTransport {
     frame: (place, signal) =>
       new Promise<CameraFrame>((resolve, reject) => {
         const silent = silentHere(place);
-        const timer = setTimeout(
-          () => {
-            if (silent) {
-              reject(new Error('mock camera silent'));
-              return;
-            }
-            const canvas = canvasOf(document, place);
-            draw(canvas, place, Date.now());
-            resolve({ src: canvas.toDataURL('image/jpeg', 0.8), release: () => undefined });
-          },
-          mode() === 'relay-missing' ? 0 : silent ? SILENCE_MS : FRAME_MS,
-        );
+        const timer = setTimeout(() => {
+          if (silent) {
+            reject(new Error('mock camera silent'));
+            return;
+          }
+          const canvas = canvasOf(document, place);
+          draw(canvas, place, Date.now());
+          resolve({ src: canvas.toDataURL('image/jpeg', 0.8), release: () => undefined });
+        }, frameDelay(silent));
         signal.addEventListener('abort', () => {
           clearTimeout(timer);
           reject(new Error('aborted'));
@@ -57,25 +54,22 @@ export function mockCameraTransport(): CameraTransport {
       let ended = false;
       const canvas = canvasOf(document, place);
       let animation: ReturnType<typeof setInterval> | undefined;
-      const start = setTimeout(
-        () => {
-          if (ended || silentHere(place)) {
-            if (!ended) {
-              events.failed();
-            }
-            return;
+      const start = setTimeout(() => {
+        if (ended || silentHere(place)) {
+          if (!ended) {
+            events.failed();
           }
-          if (mode() === 'no-live') {
-            return;
-          }
-          draw(canvas, place, Date.now());
-          animation = setInterval(() => draw(canvas, place, Date.now()), 1000 / 15);
-          video.srcObject = canvas.captureStream(15);
-          video.addEventListener('playing', () => !ended && events.playing(), { once: true });
-          video.play().catch(() => undefined);
-        },
-        mode() === 'relay-missing' ? 0 : silentHere(place) ? SILENCE_MS : LIVE_START_MS,
-      );
+          return;
+        }
+        if (mode() === 'no-live') {
+          return;
+        }
+        draw(canvas, place, Date.now());
+        animation = setInterval(() => draw(canvas, place, Date.now()), 1000 / 15);
+        video.srcObject = canvas.captureStream(15);
+        video.addEventListener('playing', () => !ended && events.playing(), { once: true });
+        video.play().catch(() => undefined);
+      }, liveDelay(place));
       const session: LiveSession = {
         stop: () => {
           ended = true;
@@ -93,6 +87,22 @@ export function mockCameraTransport(): CameraTransport {
 function mode(): MockCameraMode {
   const value = readText('mock-camera');
   return value === 'silent' || value === 'relay-missing' || value === 'no-live' ? value : 'default';
+}
+
+/** How long the mock relay takes to answer a frame: a missing relay at once, a silent camera as the real one. */
+function frameDelay(silent: boolean): number {
+  if (mode() === 'relay-missing') {
+    return 0;
+  }
+  return silent ? SILENCE_MS : FRAME_MS;
+}
+
+/** How long a mock stream takes to start, or to fail. */
+function liveDelay(place: CameraPlace): number {
+  if (mode() === 'relay-missing') {
+    return 0;
+  }
+  return silentHere(place) ? SILENCE_MS : LIVE_START_MS;
 }
 
 function silentHere(place: CameraPlace): boolean {
