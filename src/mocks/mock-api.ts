@@ -11,6 +11,8 @@ import { Observable, delay, of, switchMap, throwError, timer } from 'rxjs';
 import { MOCK_HANDLERS, MockReply } from './handlers';
 import { PUSH_PLATFORM } from '../app/core/push/push-platform';
 import { mockPushPlatform } from './mock-push';
+import { CAMERA_TRANSPORT } from '../app/shared/camera/camera-transport';
+import { mockCameraTransport } from './mock-camera';
 
 /**
  * Mock API: answers every `/home/**` call from fixtures, without a backend. It replaces
@@ -62,6 +64,8 @@ export const mockApiInterceptors: readonly HttpInterceptorFn[] = [mockApiInterce
 // HAS-284: no service worker in the mock build - the Web Push of the browser is faked
 export const mockApiProviders: readonly Provider[] = [
   { provide: PUSH_PLATFORM, useFactory: mockPushPlatform },
+  // HAS-611: the camera relay is no call of the API - frames and streams are drawn in the page
+  { provide: CAMERA_TRANSPORT, useFactory: mockCameraTransport },
 ];
 
 function answer(

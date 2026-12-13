@@ -88,8 +88,10 @@ if (worker !== undefined) {
   const urls = groups.flatMap((group) => group.urls);
   const backend = [
     ...urls.filter((url) => url === '/home' || url.startsWith('/home/')),
+    // HAS-611: nor a frame of a camera
+    ...urls.filter((url) => url === '/camera' || url.startsWith('/camera/')),
     // patterns are regular expressions; none is expected, and none may reach for the backend
-    ...groups.flatMap((group) => group.patterns).filter((pattern) => pattern.includes('home')),
+    ...groups.flatMap((group) => group.patterns).filter((pattern) => pattern.includes('home') || pattern.includes('camera')),
   ];
   if (backend.length > 0) {
     problems.push(`ngsw.json keeps paths of the backend: ${backend.join(', ')}`);

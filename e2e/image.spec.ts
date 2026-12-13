@@ -206,6 +206,26 @@ test.describe('container image', () => {
     });
   }
 
+  // HAS-611: /camera belongs to the camera relay - a frame must never be the index.html of the application
+  for (const path of ['/camera', '/camera/gate/frame.jpg', '/camera/gate/live']) {
+    test(`answers ${path} with a 404 when no camera relay is routed`, async ({ request }) => {
+      const response = await request.get(path);
+
+      expect(response.status()).toBe(404);
+      expect(response.headers()['content-type'] ?? '').not.toContain('image/');
+    });
+  }
+
+  test('lets the camera views play a blob: of the media source and show a blob: of a frame', async ({
+    request,
+  }) => {
+    const policy = (await request.get('/')).headers()['content-security-policy'];
+
+    expect(policy).toContain("media-src 'self' blob:");
+    expect(policy).toContain("img-src 'self' data: blob:");
+    expect(policy).toContain("connect-src 'self'");
+  });
+
   test('serves a path that merely starts with "home" as a page of the application', async ({
     request,
   }) => {

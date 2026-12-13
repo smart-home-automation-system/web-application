@@ -1324,6 +1324,47 @@ e2e/              # Playwright tests
     step-by-step gate (a closed one opens, an open one closes, its sensor at once); `localStorage['mock-driveway']` =
     `open` (25 min, with its alarm) | `unknown` | `unconfirmed` (`lastCommandConfirmed: false`) | `none` (no state - an
     older gate-service).
+- **The cameras** (HAS-611, epic HAS-608; `shared/camera/`, shared - the Sauna page uses it next, HAS-600): the camera
+  relay of `deployment-tools` (HAS-610, go2rtc and nginx) serves fixed paths per place on the host of the dashboard -
+  `/camera/<place>/frame.jpg`, `/live` (the MSE WebSocket of the sub stream), `/live-main` (not the front camera: its
+  main stream is H.265), `/hls/stream.m3u8`. **A camera is known here by its place alone** (`CAMERA_PLACES`: its name,
+  its ratio - 4:3, the front camera 8:3 - and whether the relay serves its main stream); no address, model or MAC of a
+  camera is in this repository. What to keep:
+  - **One door, `CAMERA_TRANSPORT`** (`camera-transport.ts`), as `PUSH_PLATFORM`: the frame is a `fetch` of the relay
+    (`no-store`, the header `ngsw-bypass`, an answer that is not an image - the index.html or an error page of a missing
+    relay - is a failure) shown as a `blob:`; the stream is our own player of the MSE protocol of go2rtc
+    (`mse-player.ts` - chosen over go2rtc's `video-rtc.js`: no WebRTC, MJPEG or audio needed, typed and tested; the client
+    sends `{"type":"mse","value":"<codecs>"}` once the socket is open and the source ready, then appends the fMP4
+    segments one at a time and keeps the video within 1.5 s of the live edge), a `ManagedMediaSource` given as
+    `srcObject` on an iPhone (iOS 17.1+), the HLS of the relay where MSE is missing. Nothing comes from a CDN.
+  - **The stream lives only while it is watched** (`CameraView`): it stops when the picture leaves the screen
+    (`IntersectionObserver`), the tab is hidden, the view is destroyed or the enlarged window opens, and on a phone when
+    another camera starts (`CameraStreams`, one stream at a time below 840 px). The relay sees the WebSocket close - in
+    the access log of ingress-nginx, the relay itself logs no access.
+  - **On a desktop the live picture starts by itself while it is seen** (owner, 2026-12-13, the `autoplay` of the cards):
+    only while the frames come (a camera that gives no frame is told in words, never tried as a stream), again when the
+    picture comes back into view or the enlarged window closes, once more 30 s after a failure; a tap that stops it holds
+    it until the picture leaves the screen. On a phone a tap starts it.
+  - **Missing is never a picture**: a frame is read at once and every 10 s while seen and no stream plays, bounded by
+    8 s; a frame older than 30 s is taken away; a stream that does not move within 12 s did not start, one whose picture
+    stands still for 10 s broke off - each told in words ("No picture from the camera", "The live picture did not start",
+    "... broke off") with the time of the last frame by the clock of the page. No spinner without a bound.
+  - **The look** (owner, the preview 2026-12-13): on a desktop a card per camera in one row (`CameraRow`), each card
+    growing by the ratio of its camera from a basis of its chrome (`--camera-card-chrome`, 34 px: the padding and the
+    edges), so every picture is of one height and the front panorama twice as wide; on a phone one card "Cameras" with
+    a choice of the camera. One button over the whole picture (a tap plays, a tap stops), "Live" in the top left corner
+    while it plays, "Frame of 13:24:09" and "enlarge" under it; the enlarged window (`CameraDialog`) plays the main
+    stream (the front camera its sub stream) as large as the screen allows in the ratio of the camera.
+  - **The gate page shows gate, garage, front and driveway** (`GATE_CAMERAS`) for every member, between the cards of
+    the gates and the timeline, in the colour of the gates.
+  - **No route may start with `/camera`** (`app.routes.spec`), `/camera/**` is out of `navigationUrls` and of every asset
+    group (`check:bundle`), nginx answers `/camera/**` with a 404 when the ingress does not send it to the relay, and the
+    CSP has `media-src 'self' blob:` and `img-src ... blob:` (`connect-src 'self'` covers `wss:` of the host).
+  - **Mock** (`src/mocks/mock-camera.ts`, through `mockApiProviders`): a frame drawn in the page per camera and a moving
+    canvas played through `captureStream`; `localStorage['mock-camera']` = `silent` (the garage camera fails after 3.5 s)
+    | `relay-missing` (every camera fails at once) | `no-live` (frames, no stream ever moves). A unit test takes
+    `fakeCameraTransport()` of `src/testing/fake-camera.ts`; a picture below the fold reads nothing, so a browser test
+    scrolls the cameras into view first.
 - **The fire detectors are one resource for the whole application** (HAS-469, epic HAS-455; `SafetyStore` in
   `data-access/safety/`, `GET /safety` of `safety-service` every 30 s - the pattern of `ApplianceStore`): the banner of
   the shell, the tile of the overview, the card of My room and the safety page read the same `safety`, so an alarm is
@@ -2403,6 +2444,7 @@ up in a production build.
   (204) and is refused with `409 NOTHING_TO_ACKNOWLEDGE` for one that does not wait, `writes-fail`
   answers it with a 500. Runs and samples are fixed pictures. `resetAppliances()` for a unit test
   that changed them.
+- **The mock camera relay** (`mock-camera.ts`, HAS-611): see "The cameras" above - `mock-camera` switches its modes.
 - **And so can the mock sauna** (`sauna.fixtures.ts`, HAS-599): see "The Sauna page" above - `mock-sauna` switches
   the scenarios; the end by hand is kept by the page until a reload.
 - **And so can the mock fire detectors** (`safety.fixtures.ts`, HAS-469): see "The safety page" above - `mock-fire`

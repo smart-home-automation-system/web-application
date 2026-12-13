@@ -149,8 +149,14 @@ dashboards:
   (>= 0.16.0). **The rings and openings** of 7 or 30 days, the newest
   twenty first and twenty more with every "Show more": the rings and ended calls, the unlocks from the screen, the
   openings from a wall panel, the openings and pulses with who pressed, the opening and closing of a garage gate - and
-  of the driveway gate (>= 0.15.0) - with how long it stood open. No
-  picture - the door station gives none.
+  of the driveway gate (>= 0.15.0) - with how long it stood open. The door station gives no
+  picture; **the cameras of the driveway** do (HAS-611, through the camera relay of the cluster on the same host -
+  `/camera/<place>/...`): gate, garage, front and driveway between the gates and the timeline, for every member. A
+  still frame at once, read again every 10 s with its time; on a desktop a card per camera whose live picture starts by
+  itself while it is seen, on a phone one card with a choice of the camera, played on a tap; "enlarge" opens a window
+  with the main stream (the front panorama its own). The stream stops when the picture is not seen; a silent camera or a
+  missing relay is told in words ("No picture from the camera") with the time of the last frame, and the rest of the
+  page works.
 - **Safety** (HAS-469, the administrator's, `/safety` after the air conditioning; from `safety-service` >= 0.1.0 for the
   detectors, >= 0.2.0 for the alarms, >= 0.3.0 for the base, >= 0.4.0 for the commands, >= 0.5.0 for the reactions; gateway
   >= 0.13.0): **the smoke, CO and heat detectors** of the house by floor and room, a card of one size each - the state
