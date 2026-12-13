@@ -15,16 +15,19 @@ describe('CameraRow', () => {
 
   beforeEach(() => {
     narrow = false;
-    window.matchMedia = vi.fn(
-      () =>
-        ({
-          matches: narrow,
-          addEventListener: vi.fn(),
-          removeEventListener: vi.fn(),
-          // the breakpoints of the CDK still listen the old way
-          addListener: vi.fn(),
-          removeListener: vi.fn(),
-        }) as unknown as MediaQueryList,
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(
+        () =>
+          ({
+            matches: narrow,
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+            // the breakpoints of the CDK still listen the old way
+            addListener: vi.fn(),
+            removeListener: vi.fn(),
+          }) as unknown as MediaQueryList,
+      ),
     );
     transport = fakeCameraTransport();
     TestBed.configureTestingModule({
@@ -39,7 +42,7 @@ describe('CameraRow', () => {
   afterEach(() => {
     TestBed.inject(MatDialog).closeAll();
     fixture?.destroy();
-    Reflect.deleteProperty(window, 'matchMedia');
+    vi.unstubAllGlobals();
   });
 
   async function render(): Promise<void> {

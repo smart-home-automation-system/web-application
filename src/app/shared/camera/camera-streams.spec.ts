@@ -10,20 +10,23 @@ describe('CameraStreams', () => {
   beforeEach(() => {
     narrow = false;
     changed = undefined;
-    window.matchMedia = vi.fn((query: string) => {
-      expect(query).toBe(PHONE_QUERY);
-      return {
-        get matches() {
-          return narrow;
-        },
-        addEventListener: (_type: string, listener: () => void) => (changed = listener),
-        removeEventListener: vi.fn(),
-      } as unknown as MediaQueryList;
-    });
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => {
+        expect(query).toBe(PHONE_QUERY);
+        return {
+          get matches() {
+            return narrow;
+          },
+          addEventListener: (_type: string, listener: () => void) => (changed = listener),
+          removeEventListener: vi.fn(),
+        } as unknown as MediaQueryList;
+      }),
+    );
   });
 
   afterEach(() => {
-    Reflect.deleteProperty(window, 'matchMedia');
+    vi.unstubAllGlobals();
   });
 
   const owner = (): { stop: Mock<() => void> } => ({ stop: vi.fn<() => void>() });
