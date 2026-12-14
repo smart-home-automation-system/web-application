@@ -10,13 +10,14 @@ import { LiveSession } from '../app/shared/camera/mse-player';
  * The camera relay of the mock build (HAS-611): a frame drawn in the page for every camera - an invented scene, its
  * place and the time - and, for the live picture, a short loop of a canvas played through `captureStream`, so the
  * cards, the window and every state can be looked at and tested without a camera. `localStorage['mock-camera']`:
- * - `silent` - the garage camera is silent: its frame and its stream fail after 3.5 s, as the relay answers a 503;
+ * - `silent` - the garage and the sauna cameras are silent: their frames and streams fail after 3.5 s, as the relay
+ *   answers a 503 (the sauna camera while its preheat plug is off is not read at all - `mock-preheat` of the sauna);
  * - `relay-missing` - no relay at all: every frame and stream fails at once;
  * - `no-live` - frames as usual, no stream ever moves (the bound of the view tells it).
  */
 export type MockCameraMode = 'default' | 'silent' | 'relay-missing' | 'no-live';
 
-const SILENT_PLACE: CameraPlace = 'garage';
+const SILENT_PLACES: ReadonlySet<CameraPlace> = new Set<CameraPlace>(['garage', 'sauna']);
 const SILENCE_MS = 3_500;
 const FRAME_MS = 250;
 const LIVE_START_MS = 900;
@@ -27,6 +28,7 @@ const SKY: Readonly<Record<CameraPlace, readonly [string, string]>> = {
   garage: ['#6d7b8c', '#d4dbe2'],
   front: ['#4f7aa8', '#d9e4ee'],
   driveway: ['#7091b3', '#e0e8ef'],
+  sauna: ['#6b4a2f', '#b98a5a'],
 };
 
 export function mockCameraTransport(): CameraTransport {
@@ -106,7 +108,7 @@ function liveDelay(place: CameraPlace): number {
 }
 
 function silentHere(place: CameraPlace): boolean {
-  return mode() === 'relay-missing' || (mode() === 'silent' && place === SILENT_PLACE);
+  return mode() === 'relay-missing' || (mode() === 'silent' && SILENT_PLACES.has(place));
 }
 
 function canvasOf(document: Document, place: CameraPlace): HTMLCanvasElement {
@@ -120,6 +122,11 @@ function canvasOf(document: Document, place: CameraPlace): HTMLCanvasElement {
 function draw(canvas: HTMLCanvasElement, place: CameraPlace, now: number): void {
   const context = canvas.getContext('2d');
   if (!context) {
+    return;
+  }
+  if (place === 'sauna') {
+    drawSauna(context, canvas, now);
+    stamp(context, canvas.width, place, now);
     return;
   }
   const { width, height } = canvas;
@@ -156,7 +163,16 @@ function draw(canvas: HTMLCanvasElement, place: CameraPlace, now: number): void 
   context.arc(position + 24, height * 0.68 + 36, 10, 0, Math.PI * 2);
   context.arc(position + 86, height * 0.68 + 36, 10, 0, Math.PI * 2);
   context.fill();
-  // the stamp of the camera, as a real one prints it
+  stamp(context, width, place, now);
+}
+
+/** The stamp of the camera, as a real one prints it. */
+function stamp(
+  context: CanvasRenderingContext2D,
+  width: number,
+  place: CameraPlace,
+  now: number,
+): void {
   context.fillStyle = 'rgba(0, 0, 0, 0.55)';
   context.fillRect(0, 0, width, 22);
   context.fillStyle = '#fff';
@@ -166,4 +182,45 @@ function draw(canvas: HTMLCanvasElement, place: CameraPlace, now: number): void 
     8,
     15,
   );
+}
+
+/** An invented cabin (HAS-600): plank walls, two benches, a stove whose fire flickers with the time. */
+function drawSauna(
+  context: CanvasRenderingContext2D,
+  canvas: HTMLCanvasElement,
+  now: number,
+): void {
+  const { width, height } = canvas;
+  const [dark, light] = SKY.sauna;
+  const wall = context.createLinearGradient(0, 0, 0, height);
+  wall.addColorStop(0, dark);
+  wall.addColorStop(1, light);
+  context.fillStyle = wall;
+  context.fillRect(0, 0, width, height);
+  // the planks of the walls
+  context.strokeStyle = 'rgba(60, 35, 15, 0.45)';
+  context.lineWidth = 1;
+  for (let y = 26; y < height; y += 18) {
+    context.beginPath();
+    context.moveTo(0, y);
+    context.lineTo(width, y);
+    context.stroke();
+  }
+  // two benches, the upper one deeper in the picture
+  context.fillStyle = '#d9b27c';
+  context.fillRect(width * 0.05, height * 0.55, width * 0.6, height * 0.07);
+  context.fillRect(width * 0.05, height * 0.78, width * 0.7, height * 0.08);
+  // the stove and its fire
+  context.fillStyle = '#2b2b2e';
+  context.fillRect(width * 0.75, height * 0.4, width * 0.18, height * 0.55);
+  const flicker = 0.6 + 0.4 * Math.abs(Math.sin(now / 180));
+  context.fillStyle = `rgba(255, ${Math.round(120 + 60 * flicker)}, 40, ${flicker})`;
+  context.fillRect(width * 0.78, height * 0.62, width * 0.12, height * 0.14);
+  // the stones on top
+  context.fillStyle = '#6e6a66';
+  for (let x = width * 0.76; x < width * 0.92; x += 12) {
+    context.beginPath();
+    context.arc(x + 6, height * 0.4, 6, Math.PI, 0);
+    context.fill();
+  }
 }

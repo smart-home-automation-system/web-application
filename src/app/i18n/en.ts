@@ -2485,6 +2485,7 @@ export const en = {
       garage: 'Garage',
       front: 'Front',
       driveway: 'Driveway',
+      sauna: 'Sauna camera',
     },
     play: 'Play the live picture: {{ name }}',
     stop: 'Stop the live picture: {{ name }}',
@@ -2499,6 +2500,8 @@ export const en = {
     liveBroke: 'The live picture broke off',
     lastFrame: 'Last frame',
     noFrameYet: 'No frame yet',
+    // HAS-600: the sauna camera is fed by the preheat plug of the vestibule - off with it, a normal state
+    offWithPreheat: 'The camera is off with the preheat of the vestibule',
   },
   gate: {
     page: {

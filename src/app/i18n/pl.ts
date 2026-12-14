@@ -2462,6 +2462,7 @@ export const pl: Messages = {
       garage: 'Garaż',
       front: 'Przód domu',
       driveway: 'Podjazd',
+      sauna: 'Kamera sauny',
     },
     play: 'Odtwórz obraz na żywo: {{ name }}',
     stop: 'Zatrzymaj obraz na żywo: {{ name }}',
@@ -2476,6 +2477,8 @@ export const pl: Messages = {
     liveBroke: 'Obraz na żywo się urwał',
     lastFrame: 'Ostatnia klatka',
     noFrameYet: 'Jeszcze bez klatki',
+    // HAS-600: the sauna camera is fed by the preheat plug of the vestibule - off with it, a normal state
+    offWithPreheat: 'Kamera jest wyłączona razem z podgrzewaniem przedsionka',
   },
   gate: {
     page: {

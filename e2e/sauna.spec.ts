@@ -79,6 +79,51 @@ test('switches the preheat off at once and on after a question, and its automati
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
+// HAS-600: the camera of the sauna is the shared camera row of the gate page, with the place sauna
+test('shows the sauna camera beside the chart, its picture live', async ({ page }, testInfo) => {
+  await page.goto('/sauna');
+  const camera = page.getByTestId('sauna-camera');
+  await camera.scrollIntoViewIfNeeded();
+
+  await expect(camera.getByTestId('camera-card')).toHaveCount(1);
+  await expect(camera.locator('mat-card-title')).toHaveText('Sauna camera');
+  await expect(camera.getByTestId('camera-choice')).toHaveCount(0);
+  await expect(camera.getByTestId('camera-frame')).toBeVisible();
+  const box = await camera.getByTestId('camera-picture').boundingBox();
+  expect((box?.width ?? 0) / (box?.height ?? 1)).toBeCloseTo(16 / 9, 1);
+  // a desktop plays it by itself, a phone on a tap
+  if (testInfo.project.name === 'phone') {
+    await camera.getByTestId('camera-tap').click();
+  }
+  await expect(camera.getByTestId('camera-live')).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('tells calmly that the camera is off with the preheat plug, and reads nothing', async ({
+  page,
+}) => {
+  // the automation only logs: the mock plug stays off
+  await page.addInitScript(() => localStorage.setItem('mock-preheat', 'dry-run'));
+  await page.goto('/sauna');
+  const camera = page.getByTestId('sauna-camera');
+  await camera.scrollIntoViewIfNeeded();
+
+  await expect(camera.getByTestId('camera-off')).toHaveText(
+    /The camera is off with the preheat of the vestibule/,
+  );
+  await expect(camera.getByTestId('camera-frame')).toHaveCount(0);
+  await expect(camera.getByTestId('camera-tap')).toHaveCount(0);
+  await expect(camera.getByTestId('camera-missing')).toHaveCount(0);
+
+  // switched on by hand, the camera is read again
+  await page.getByTestId('sauna-preheat').getByTestId('power-on').click();
+  await page.getByRole('dialog').getByTestId('confirm-yes').click();
+  await expect(camera.getByTestId('camera-off')).toHaveCount(0);
+  // a picture out of view reads nothing (the preheat card is above it on a phone)
+  await camera.scrollIntoViewIfNeeded();
+  await expect(camera.getByTestId('camera-frame')).toBeVisible();
+});
+
 test.describe('a resident', () => {
   test.use({ profile: 'resident' });
 
