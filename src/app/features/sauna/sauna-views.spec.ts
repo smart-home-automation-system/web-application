@@ -62,6 +62,28 @@ describe('sauna views', () => {
       expect(ready).toMatchObject({ phase: 'ready', since: '2026-12-10T18:20:00', open: true });
     });
 
+    // HAS-602
+    it('takes the forecast of the readiness of a heating session, and leaves out what is not a time', () => {
+      const session = { state: 'heating', startedAt: '2026-12-10T17:30:00', peak: 45 } as const;
+      expect(
+        toSaunaStateView({
+          temperature: 45,
+          stale: false,
+          session: { ...session, readyForecastAt: '2026-12-10T17:48:12' },
+        }).readyForecastAt,
+      ).toBe('2026-12-10T17:48:12');
+      expect(
+        toSaunaStateView({ temperature: 45, stale: false, session }).readyForecastAt,
+      ).toBeUndefined();
+      expect(
+        toSaunaStateView({
+          temperature: 45,
+          stale: false,
+          session: { ...session, readyForecastAt: 'soon' },
+        }).readyForecastAt,
+      ).toBeUndefined();
+    });
+
     it('keeps a word of a newer service, the session still open', () => {
       expect(
         toSaunaStateView({

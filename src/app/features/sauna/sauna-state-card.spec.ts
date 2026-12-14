@@ -83,6 +83,27 @@ describe('SaunaStateCard', () => {
     expect(shown.querySelector('[data-testid="sauna-end"]')).toBeTruthy();
   });
 
+  // HAS-602
+  it('tells when a heating session is expected to be ready, and nothing when the service does not say', async () => {
+    answer(state, {
+      temperature: 45,
+      measuredAt: '2026-12-10T17:40:00',
+      stale: false,
+      session: {
+        state: 'heating',
+        startedAt: '2026-12-10T17:30:00',
+        peak: 45,
+        readyForecastAt: '2026-12-10T17:48:12',
+      },
+    });
+    let shown = await card();
+    expect(words(shown.querySelector('[data-testid="sauna-forecast"]'))).toContain('17:48');
+
+    answer(state, READY);
+    shown = await card();
+    expect(shown.querySelector('[data-testid="sauna-forecast"]')).toBeNull();
+  });
+
   it('offers no end while no session is open, and tells a missing reading as none - never 0', async () => {
     answer(state, { stale: false });
     const shown = await card();

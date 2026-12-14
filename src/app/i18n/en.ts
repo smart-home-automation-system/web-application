@@ -3112,6 +3112,8 @@ export const en = {
       old: 'out of date',
       started: 'Session started',
       peak: 'Peak of the session',
+      forecast: 'Ready',
+      about: 'about {{ time }}',
     },
     end: {
       button: 'End the session',

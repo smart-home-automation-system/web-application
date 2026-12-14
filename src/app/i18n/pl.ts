@@ -3131,6 +3131,8 @@ export const pl: Messages = {
       old: 'nieaktualny',
       started: 'Początek sesji',
       peak: 'Szczyt sesji',
+      forecast: 'Gotowa',
+      about: 'około {{ time }}',
     },
     end: {
       button: 'Zakończ sesję',

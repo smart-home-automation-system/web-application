@@ -395,7 +395,8 @@ dashboards:
   gateway 0.15.0; against an older one a card shows the 404 and the rest works.
   The heating page, its sensors and its rooms no longer show the sauna as a heated room (it leaves `heating-service` with HAS-601).
   Since HAS-604 the overview has a tile of the sauna, and a light coloured by `sauna-service` (light-service 0.16.0, the
-  source `sauna`) says "by the sauna" in the tooltip of its state.
+  source `sauna`) says "by the sauna" in the tooltip of its state. Since HAS-602 a heating session shows when it is
+  expected to be ready ("Ready - about 18:46") while the service has a sound forecast (`sauna-service` 0.8.0).
 - **The fire alarm** (HAS-469): above every page, for every member with a profile, a red strip for each detector in
   alarm - the room and the detector, "muted" once it is - with no close: it goes when the service no longer reports
   the alarm. The administrator alone gets **Mute** on it, after a question, and a strip for a base station of the
@@ -745,7 +746,7 @@ Endpoints used today:
 | `PUT` | `/home/media/treadmill/automation` | The switch of the television rule of the treadmill, `{"enabled": bool}`, sent once with no question and read back; its answer is not used. `INVALID_AUTOMATION` worded. Needs `media-service` 0.9.0 |
 | `GET` | `/home/media/treadmill/sessions?from=&to=` | The sessions of the treadmill of 7 or 30 days with their length and energy, the newest first (the use of the treadmill on the media page, the administrator alone), asked when the period changes, then every minute; an energy left out is shown as unknown. Needs `media-service` 0.8.0 |
 | `GET` | `/home/media/treadmill/days?from=&to=` | The minutes, sessions and energy of the treadmill per day of 7 or 30 days (its chart on the media page), asked when the period changes, then every minute; a day not listed is no bar, never 0. Needs `media-service` 0.8.0 |
-| `GET` | `/home/sauna` | The cabin of the sauna - the phase, the temperature with `measuredAt` and `stale`, the open session, and the preheat plug with its automation (the Sauna page, the administrator alone), polled every 15 s; a temperature left out is no reading, never 0; a plug not reachable is not known, never off. Needs `sauna-service` 0.2.0, the preheat 0.5.0, its automation 0.6.0 |
+| `GET` | `/home/sauna` | The cabin of the sauna - the phase, the temperature with `measuredAt` and `stale`, the open session with, while heating, the forecast of its readiness (`readyForecastAt`, sauna-service 0.8.0 - left out unless the rise is steady), and the preheat plug with its automation (the Sauna page, the administrator alone), polled every 15 s; a temperature left out is no reading, never 0; a plug not reachable is not known, never off. Needs `sauna-service` 0.2.0, the preheat 0.5.0, its automation 0.6.0 |
 | `GET` | `/home/sauna/temperature/history?from=&to=` | The temperature of the cabin for the session, 24 hours or 7 days (its chart), asked when the period changes, then every minute. Needs `sauna-service` 0.2.0 |
 | `GET` | `/home/sauna/sessions?from=&to=` | The sessions of the last 365 days, the newest first (the sessions card, the chart and the cabin), every minute. Needs `sauna-service` 0.3.0 |
 | `GET` | `/home/sauna/statistics` | The totals of every session and the months (the statistics card), every minute. Needs `sauna-service` 0.3.0 |
