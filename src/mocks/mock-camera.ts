@@ -17,7 +17,7 @@ import { LiveSession } from '../app/shared/camera/mse-player';
  */
 export type MockCameraMode = 'default' | 'silent' | 'relay-missing' | 'no-live';
 
-const SILENT_PLACES: readonly CameraPlace[] = ['garage', 'sauna'];
+const SILENT_PLACES: ReadonlySet<CameraPlace> = new Set<CameraPlace>(['garage', 'sauna']);
 const SILENCE_MS = 3_500;
 const FRAME_MS = 250;
 const LIVE_START_MS = 900;
@@ -108,7 +108,7 @@ function liveDelay(place: CameraPlace): number {
 }
 
 function silentHere(place: CameraPlace): boolean {
-  return mode() === 'relay-missing' || (mode() === 'silent' && SILENT_PLACES.includes(place));
+  return mode() === 'relay-missing' || (mode() === 'silent' && SILENT_PLACES.has(place));
 }
 
 function canvasOf(document: Document, place: CameraPlace): HTMLCanvasElement {
