@@ -220,6 +220,46 @@ describe('CameraView', () => {
     expect(transport.streams[0].stopped).toBe(true);
   });
 
+  describe('a camera without power', () => {
+    it('reads nothing and says why, calmly, with nothing to press', async () => {
+      fixture = TestBed.createComponent(CameraView);
+      fixture.componentRef.setInput('place', 'sauna');
+      fixture.componentRef.setInput('autoplay', true);
+      fixture.componentRef.setInput('enlargeable', true);
+      fixture.componentRef.setInput('off', 'camera.offWithPreheat');
+      await flush(FRAME_EVERY_MS * 3);
+
+      expect(transport.frames).toHaveLength(0);
+      expect(transport.streams).toHaveLength(0);
+      expect(words('camera-off')).toBe('The camera is off with the preheat of the vestibule');
+      expect(byTestId('camera-missing')).toBeNull();
+      expect(byTestId('camera-tap')).toBeNull();
+      expect(byTestId('camera-enlarge')).toBeNull();
+      expect(words('camera-time')).toBe('');
+    });
+
+    it('ends a playing stream and drops the last frame when the power goes, reading again when it comes back', async () => {
+      await render('sauna', { autoplay: true });
+      transport.frames[0].answer('before');
+      await flush();
+      transport.streams[0].events.playing();
+      await flush();
+
+      fixture.componentRef.setInput('off', 'camera.offWithPreheat');
+      await flush();
+      expect(transport.streams[0].stopped).toBe(true);
+      expect(live()).toBe('off');
+      expect(byTestId('camera-frame')).toBeNull();
+      expect(transport.released).toEqual(['before']);
+      expect(transport.frames).toHaveLength(1);
+
+      fixture.componentRef.setInput('off', undefined);
+      await flush();
+      expect(byTestId('camera-off')).toBeNull();
+      expect(transport.frames).toHaveLength(2);
+    });
+  });
+
   describe('playing by itself', () => {
     it('starts after the first frame', async () => {
       await render('gate', { autoplay: true });

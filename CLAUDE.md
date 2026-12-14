@@ -1240,6 +1240,14 @@ e2e/              # Playwright tests
     /sauna/preheat/automation`, sent once, read back, `disableToggleValue`), what it does, and **the trial mode** while
     `automatic` is false (production until the camera is moved off the plug - it only logs); no `automation` (a
     service before 0.6.0) is a note with no switch.
+  - **The camera of the sauna** (HAS-600, the relay HAS-598; owner on the preview 2026-12-13): the shared `CameraRow`
+    with `SAUNA_CAMERAS` (the place `sauna`, 16:9, its main stream enlarged) in a middle row beside the chart (3 : 2,
+    the columns of the bottom row; one column below 1100 px), the card as tall as the chart (`.camera-row` fills a
+    stretched host). **The camera is fed by the preheat plug until HAS-613**: while `toPreheatView` reads the plug off,
+    the page passes `off` - the view reads no frame and no stream and says calmly "The camera is off with the preheat of
+    the vestibule" (`camera.offWithPreheat`, no tap, no enlarge; an open enlarged window closes) - never an alarm. A
+    plug not known leaves the camera read as usual (missing is never off); the minute of its boot after the plug comes
+    on is the generic "No picture from the camera". Nothing of the player is the page's own.
   - **Not here until the backend has it**: `readyForecastAt` (HAS-602).
   - **The tile of the overview** (HAS-604, owner 2026-12-11: a shortcut to the sauna as for every other domain;
     `tile-sauna`, after the boiler room, domain colour of the heating): `GET /sauna` every 30 s - one call - read by the
@@ -1324,7 +1332,7 @@ e2e/              # Playwright tests
     step-by-step gate (a closed one opens, an open one closes, its sensor at once); `localStorage['mock-driveway']` =
     `open` (25 min, with its alarm) | `unknown` | `unconfirmed` (`lastCommandConfirmed: false`) | `none` (no state - an
     older gate-service).
-- **The cameras** (HAS-611, epic HAS-608; `shared/camera/`, shared - the Sauna page uses it next, HAS-600): the camera
+- **The cameras** (HAS-611, epic HAS-608; `shared/camera/`, shared by the gate page and the Sauna page, HAS-600): the camera
   relay of `deployment-tools` (HAS-610, go2rtc and nginx) serves fixed paths per place on the host of the dashboard -
   `/camera/<place>/frame.jpg`, `/live` (the MSE WebSocket of the sub stream), `/live-main` (not the front camera: its
   main stream is H.265), `/hls/stream.m3u8`. **A camera is known here by its place alone** (`CAMERA_PLACES`: its name,
@@ -1355,13 +1363,17 @@ e2e/              # Playwright tests
     a choice of the camera. One button over the whole picture (a tap plays, a tap stops), "Live" in the top left corner
     while it plays, "Frame of 13:24:09" and "enlarge" under it; the enlarged window (`CameraDialog`) plays the main
     stream (the front camera its sub stream) as large as the screen allows in the ratio of the camera.
+  - **A camera known to be without power** (HAS-600): `off` of `CameraView` (a message key) and of `CameraRow` (per
+    place) - no frame, no stream, the words on a calm panel (`camera-off`), a playing stream ended and the last frame
+    dropped; the row closes the enlarged window of such a camera. **A row of one camera** is one card under its name
+    with no choice on a phone.
   - **The gate page shows gate, garage, front and driveway** (`GATE_CAMERAS`) for every member, between the cards of
     the gates and the timeline, in the colour of the gates.
   - **No route may start with `/camera`** (`app.routes.spec`), `/camera/**` is out of `navigationUrls` and of every asset
     group (`check:bundle`), nginx answers `/camera/**` with a 404 when the ingress does not send it to the relay, and the
     CSP has `media-src 'self' blob:` and `img-src ... blob:` (`connect-src 'self'` covers `wss:` of the host).
   - **Mock** (`src/mocks/mock-camera.ts`, through `mockApiProviders`): a frame drawn in the page per camera and a moving
-    canvas played through `captureStream`; `localStorage['mock-camera']` = `silent` (the garage camera fails after 3.5 s)
+    canvas played through `captureStream`; `localStorage['mock-camera']` = `silent` (the garage and the sauna cameras fail after 3.5 s; the sauna one is drawn as a cabin)
     | `relay-missing` (every camera fails at once) | `no-live` (frames, no stream ever moves). A unit test takes
     `fakeCameraTransport()` of `src/testing/fake-camera.ts`; a picture below the fold reads nothing, so a browser test
     scrolls the cameras into view first.

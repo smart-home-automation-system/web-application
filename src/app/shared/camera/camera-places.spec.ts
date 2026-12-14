@@ -1,6 +1,7 @@
 import {
   CAMERA_PLACES,
   GATE_CAMERAS,
+  SAUNA_CAMERAS,
   enlargedQuality,
   frameUrl,
   hlsUrl,
@@ -30,5 +31,11 @@ describe('camera places', () => {
     expect(GATE_CAMERAS).toEqual(['gate', 'garage', 'front', 'driveway']);
     expect(CAMERA_PLACES.front.ratio).toBe(8 / 3);
     expect(CAMERA_PLACES.gate.ratio).toBe(4 / 3);
+  });
+
+  it('knows the camera of the sauna page, 16:9 with its main stream enlarged', () => {
+    expect(SAUNA_CAMERAS).toEqual(['sauna']);
+    expect(CAMERA_PLACES.sauna.ratio).toBe(16 / 9);
+    expect(enlargedQuality('sauna')).toBe('main');
   });
 });
