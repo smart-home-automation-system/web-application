@@ -1248,7 +1248,10 @@ e2e/              # Playwright tests
     the vestibule" (`camera.offWithPreheat`, no tap, no enlarge; an open enlarged window closes) - never an alarm. A
     plug not known leaves the camera read as usual (missing is never off); the minute of its boot after the plug comes
     on is the generic "No picture from the camera". Nothing of the player is the page's own.
-  - **Not here until the backend has it**: `readyForecastAt` (HAS-602).
+  - **The forecast of the readiness** (HAS-602, sauna-service >= 0.8.0): `session.readyForecastAt` while heating is a fact of the
+    cabin, "Ready - about 18:46" / "Gotowa - około 18:46" (`houseDateTime`, the date only on another day). The service answers it
+    only while the rise is steady and leaves it out otherwise - so a missing forecast is no fact at all, never "not known"
+    and never worked out here. The mock `heating` carries one from 20 C on.
   - **The tile of the overview** (HAS-604, owner 2026-12-11: a shortcut to the sauna as for every other domain;
     `tile-sauna`, after the boiler room, domain colour of the heating): `GET /sauna` every 30 s - one call - read by the
     views of the page (`toSaunaStateView`, `toPreheatView`): the phase with since when for an open session, the cabin

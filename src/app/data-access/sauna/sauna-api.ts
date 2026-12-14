@@ -18,6 +18,12 @@ export interface OpenSaunaSession {
   readonly readyAt?: string;
   /** The highest reading of the session so far, in °C. */
   readonly peak?: number;
+  /**
+   * When the heating session is expected to be ready (sauna-service >= 0.8.0, HAS-602): the rise of the last 5 min
+   * carried on to the threshold. Left out while ready, below 20 °C, while the rise is not steady or slower than 1 °C a
+   * minute, and while the cabin is out of date - nothing to say, never a guess.
+   */
+  readonly readyForecastAt?: string;
 }
 
 /**

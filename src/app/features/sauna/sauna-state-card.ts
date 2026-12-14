@@ -50,9 +50,10 @@ const ONE_DECIMAL: Intl.NumberFormatOptions = {
 
 /**
  * The sauna now (HAS-599, `GET /sauna`): idle, heating or ready with since when, the cabin with the age of its reading,
- * the peak of the open session - and while a session lasts "End the session" in the bottom right corner, which asks
- * first in a window over the page ("Keep it going" focused), then sends `POST /sauna/session/end` once with the member
- * of the profile and reads the state and the sessions again; only that read moves what is on screen.
+ * the peak of the open session, while heating when it is expected to be ready (HAS-602) - and while a session lasts
+ * "End the session" in the bottom right corner, which asks first in a window over the page ("Keep it going" focused),
+ * then sends `POST /sauna/session/end` once with the member of the profile and reads the state and the sessions again;
+ * only that read moves what is on screen.
  *
  * Missing is never off: no answer is "not known", no reading is "no reading yet", never 0 °C.
  */
@@ -157,6 +158,15 @@ const ONE_DECIMAL: Intl.NumberFormatOptions = {
                       }
                     </dd>
                   </div>
+                  <!-- HAS-602: only while heating and while the service says it - its absence is no failure -->
+                  @if (view.readyForecastAt; as forecast) {
+                    <div>
+                      <dt>{{ t('sauna.state.forecast') }}</dt>
+                      <dd data-testid="sauna-forecast">
+                        {{ t('sauna.state.about', { time: forecast | houseDateTime: formatOf(forecast) }) }}
+                      </dd>
+                    </div>
+                  }
                   <div>
                     <dt>{{ t('sauna.state.peak') }}</dt>
                     <dd data-testid="sauna-peak">

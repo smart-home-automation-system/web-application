@@ -25,6 +25,8 @@ export interface SaunaStateView {
   /** The reading is older than 3 minutes, or there is none: not the cabin of now. */
   readonly stale: boolean;
   readonly peak?: number;
+  /** Heating: when the session is expected to be ready (HAS-602); left out when the service says nothing. */
+  readonly readyForecastAt?: string;
   /** A session is open - the end by hand is offered. */
   readonly open: boolean;
 }
@@ -63,7 +65,12 @@ export function toSaunaStateView(answer: SaunaState | null | undefined): SaunaSt
   const common = { open: true, startedAt, peak, ...reading };
   switch (session.state) {
     case 'heating':
-      return { phase: 'heating', since: startedAt, ...common };
+      return {
+        phase: 'heating',
+        since: startedAt,
+        readyForecastAt: dateTime(session.readyForecastAt),
+        ...common,
+      };
     case 'ready':
       return { phase: 'ready', since: readyAt, ...common };
     default:

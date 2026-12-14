@@ -20,8 +20,9 @@ import { houseTime } from './house-time';
  * of an unheated building. All of it is worked out from the clock of the call: the open session moves on with it.
  *
  * `localStorage['mock-sauna']`: `idle` - no session open (the last one ended an hour ago), `heating` - lit 25 minutes
- * ago and not ready yet, `old` - every read answers the 404 of a gateway that does not route `/sauna` (HAS-597), `stale`
- * - the probe silent for 6 minutes, `no-readings` - the service just started: no reading, no session read back yet.
+ * ago and not ready yet (with the forecast of its readiness, HAS-602), `old` - every read answers the 404 of a gateway
+ * that does not route `/sauna` (HAS-597), `stale` - the probe silent for 6 minutes, `no-readings` - the service just
+ * started: no reading, no session read back yet.
  * The scenario of services that just started (`fresh`) is `no-readings` too.
  *
  * `POST /home/sauna/session/end` ends the open session in the memory of the page (`dashboard`), as the service does;
@@ -272,11 +273,15 @@ function openSession(
 ): OpenSaunaSession {
   const ready = open.ready === undefined ? undefined : start + open.ready * MINUTE_MS;
   const isReady = ready !== undefined && ready <= nowWall;
+  // HAS-602: heating from 20 °C on, the rise of the mock cabin (2 °C a minute) carried on to 65 °C
+  const forecast =
+    !isReady && peak >= 20 ? nowWall + Math.round(((65 - peak) / 2) * MINUTE_MS) : undefined;
   return {
     state: isReady ? 'ready' : 'heating',
     startedAt: local(start),
     ...(isReady ? { readyAt: local(ready) } : {}),
     peak,
+    ...(forecast === undefined ? {} : { readyForecastAt: local(forecast) }),
   };
 }
 
