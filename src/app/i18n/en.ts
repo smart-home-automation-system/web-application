@@ -2500,8 +2500,6 @@ export const en = {
     liveBroke: 'The live picture broke off',
     lastFrame: 'Last frame',
     noFrameYet: 'No frame yet',
-    // HAS-600: the sauna camera is fed by the preheat plug of the vestibule - off with it, a normal state
-    offWithPreheat: 'The camera is off with the preheat of the vestibule',
   },
   gate: {
     page: {
@@ -3152,7 +3150,7 @@ export const en = {
           'A session switches the heater on at its start and off at its end. Never during the load shedding of the house.',
         unknown: 'The switch of the automation is not known yet.',
         missing: 'The automation needs sauna-service 0.6.0.',
-        dryRun: 'Trial mode: it only logs, nothing is sent while the camera is on the plug.',
+        dryRun: 'Trial mode: it only logs, nothing is sent to the plug.',
         saveFailed: 'The automation was not switched.',
         noAnswer: 'The switch got no answer and may have been carried out.',
       },

@@ -27,7 +27,7 @@ export const CAMERA_PLACES: Readonly<Record<CameraPlace, CameraPlaceInfo>> = {
   garage: { name: 'camera.place.garage', ratio: 4 / 3, main: true },
   front: { name: 'camera.place.front', ratio: 8 / 3, main: false },
   driveway: { name: 'camera.place.driveway', ratio: 4 / 3, main: true },
-  // HAS-600: the camera of the sauna (HAS-598), powered by the preheat plug of the vestibule until HAS-613
+  // HAS-600: the camera of the sauna (HAS-598), on a socket of its own since HAS-613
   sauna: { name: 'camera.place.sauna', ratio: 16 / 9, main: true },
 };
 
