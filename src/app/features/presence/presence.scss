@@ -155,6 +155,8 @@ mat-card-content {
 
 .who {
   margin-bottom: 12px;
+  // positioned, so a .visually-hidden text inside scrolls and is clipped with it (HAS-616)
+  position: relative;
   max-width: 100%;
   overflow-x: auto;
 }

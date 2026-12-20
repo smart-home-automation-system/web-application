@@ -19,6 +19,8 @@ mat-card-content {
 
 // a phone gets the table scrolled inside the card, never the page
 .table {
+  // positioned, so a .visually-hidden text inside scrolls and is clipped with it (HAS-616)
+  position: relative;
   overflow-x: auto;
 }
 

@@ -171,7 +171,10 @@ import { anyOperator, operatorDays, operatorTotals } from './energy-operator-vie
       padding: 8px 12px 12px;
     }
 
+    // positioned: the hidden header of the last column is absolute, and without this frame as its
+    // containing block it stayed outside the screen and let the whole page pan sideways (HAS-616)
     .operator__scroll {
+      position: relative;
       overflow-x: auto;
     }
 

@@ -212,6 +212,8 @@ const ONE_DECIMAL: Intl.NumberFormatOptions = {
     // a phone: the table scrolls within the card rather than squeezing its columns
     @media (max-width: 599.98px) {
       mat-card-content {
+        // positioned, so a .visually-hidden text inside scrolls and is clipped with it (HAS-616)
+        position: relative;
         overflow-x: auto;
       }
     }

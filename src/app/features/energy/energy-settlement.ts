@@ -274,6 +274,8 @@ import { BILLING_YEAR_STARTS, billingYearOf, monthsOf, numberOf, storedNow } fro
     }
 
     .settlement__scroll {
+      // positioned, so a .visually-hidden text inside scrolls and is clipped with it (HAS-616)
+      position: relative;
       overflow-x: auto;
     }
 

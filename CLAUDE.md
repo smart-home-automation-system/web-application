@@ -174,6 +174,14 @@ e2e/              # Playwright tests
   by default and the card stays as tall as its content. **A list that grows is the newest five, five more with every
   "Show more"** (the count and the button at the right under the list - the outages and the charges of the energy page,
   the timeline of the gate page with twenty), so a card never runs a row long.
+- **No page can be dragged sideways on a phone, and a frame that scrolls sideways is positioned** (HAS-616, owner
+  2026-12-20): a table or a chart wider than its card scrolls in a frame of its own (`overflow-x: auto`), and that
+  frame carries `position: relative`. `.visually-hidden` is `position: absolute`: inside a frame that is not its
+  containing block it neither scrolls nor is clipped with the content, stays at the far end of it and widens the page -
+  the hidden header of the last column of the Tauron meter table let the Energy page pan by 107 px at 390 px. **The page
+  scrolls in `main.shell__content`, not in the document**, so a test of `document.documentElement.scrollWidth` alone
+  cannot see it; `e2e/sideways.spec.ts` measures both on every page at the width of a phone - **a new route goes into
+  its list**.
 - **Profiles, no login** — see "Profiles" below. A feature learns who uses the application
   from `ProfileStore.profile()` (name, role, rooms) and from nowhere else.
 - **Who may open a page is `data.access` of its route** (`core/profile/access.ts`): `member`

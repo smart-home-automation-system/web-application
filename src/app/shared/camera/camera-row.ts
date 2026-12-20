@@ -124,6 +124,8 @@ import { CameraView } from './camera-view';
     }
     .camera-card__choice {
       justify-self: start;
+      // positioned, so a .visually-hidden text inside scrolls and is clipped with it (HAS-616)
+      position: relative;
       max-width: 100%;
       overflow-x: auto;
     }
