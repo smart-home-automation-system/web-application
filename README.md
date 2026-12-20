@@ -389,8 +389,8 @@ dashboards:
   the totals and six months; the preheat plug of the vestibule (its state, draw and timer, **on** after a question,
   **off** at once, read back) and the switch **Preheat with the session** of its automation. The cabin, the light and
   the preheat in one row, the chart and the **sauna camera** (HAS-600, the shared camera card of the gate page, through
-  the camera relay - `/camera/sauna/...`) under them, the sessions and the statistics at the bottom. The camera is fed
-  by the preheat plug: while the plug is off the card says calmly that the camera is off with it and reads nothing. Needs `sauna-service` 0.2.0 (the state and the
+  the camera relay - `/camera/sauna/...`) under them, the sessions and the statistics at the bottom. The camera has a
+  socket of its own since HAS-613 and is read whatever the preheat plug does. Needs `sauna-service` 0.2.0 (the state and the
   history), 0.3.0 (the sessions, the statistics and the end), 0.5.0 (the preheat) and 0.6.0 (its automation) behind the
   gateway 0.15.0; against an older one a card shows the 404 and the rest works.
   The heating page, its sensors and its rooms no longer show the sauna as a heated room (it leaves `heating-service` with HAS-601).
