@@ -34,6 +34,8 @@ mat-button-toggle-group {
 }
 
 .report__scroll {
+  // positioned, so a .visually-hidden text inside scrolls and is clipped with it (HAS-616)
+  position: relative;
   overflow-x: auto;
 }
 

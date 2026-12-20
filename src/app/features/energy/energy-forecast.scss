@@ -12,6 +12,8 @@
 // the columns of the days: the two closed days, then seven from today - a row on a wide card, a
 // scroll of its own on a phone (nine columns do not fit 390 px)
 .forecast__chart {
+  // positioned, so a .visually-hidden text inside scrolls and is clipped with it (HAS-616)
+  position: relative;
   margin-top: 12px;
   overflow-x: auto;
 }
