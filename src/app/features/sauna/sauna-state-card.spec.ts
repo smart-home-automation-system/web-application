@@ -115,6 +115,39 @@ describe('SaunaStateCard', () => {
     expect(shown.querySelector('[data-testid="sauna-end"]')).toBeNull();
   });
 
+  // HAS-603: the vestibule beside the cabin - its thermometer with the age of its reading
+  it('tells the vestibule beside the cabin, out of date when the service says so', async () => {
+    answer(state, {
+      ...READY,
+      vestibule: { temperature: 9.8, measuredAt: '2026-12-10T18:39:00', stale: false },
+    });
+    let shown = await card();
+    expect(words(shown.querySelector('[data-testid="sauna-cabin"]'))).toContain('81.4');
+    expect(words(shown.querySelector('[data-testid="vestibule-temperature"]'))).toContain('9.8');
+    expect(words(shown.querySelector('[data-testid="vestibule-measured"]'))).not.toContain(
+      'out of date',
+    );
+
+    answer(state, {
+      ...READY,
+      vestibule: { temperature: 9.8, measuredAt: '2026-12-10T18:30:00', stale: true },
+    });
+    shown = await card();
+    expect(words(shown.querySelector('[data-testid="vestibule-measured"]'))).toContain(
+      'out of date',
+    );
+  });
+
+  it('tells a vestibule not read yet as no reading - never 0', async () => {
+    answer(state, READY);
+    const shown = await card();
+
+    expect(words(shown.querySelector('[data-testid="vestibule-temperature"]'))).toBe(
+      'No reading yet',
+    );
+    expect(words(shown.querySelector('[data-testid="vestibule-measured"]'))).toBe('not read yet');
+  });
+
   it('asks in a window first and sends nothing for the safe answer', async () => {
     answer(state, READY);
     (await card()).querySelector<HTMLButtonElement>('[data-testid="sauna-end"]')!.click();

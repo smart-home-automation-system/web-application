@@ -3120,7 +3120,9 @@ export const pl: Messages = {
       unknown: 'Stan nieznany',
     },
     state: {
-      title: 'Kabina',
+      title: 'Kabina i przedsionek',
+      cabin: 'Kabina',
+      vestibule: 'Przedsionek',
       since: 'od {{ time }}',
       idleSince: 'ostatnia sesja skończona {{ time }}',
       noReading: 'Jeszcze bez odczytu',

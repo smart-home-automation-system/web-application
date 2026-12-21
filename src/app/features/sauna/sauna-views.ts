@@ -7,6 +7,7 @@ import {
   SaunaSession,
   SaunaState,
   SaunaStatistics,
+  SaunaVestibule,
 } from '../../data-access/sauna/sauna-api';
 
 /** What the sauna is doing: no open session, heating, ready - or not known (no answer, or a word of a newer service). */
@@ -37,6 +38,32 @@ const finite = (value: unknown): value is number =>
 const dateTime = (value: unknown): string | undefined =>
   typeof value === 'string' && parseHouseDateTime(value) !== undefined ? value : undefined;
 
+/** The vestibule half of the state card (HAS-603): the thermometer of the vestibule. */
+export interface VestibuleView {
+  /** In °C; `undefined` - no reading, never zero. */
+  readonly temperature?: number;
+  /** When the gateway heard the sensor. */
+  readonly measuredAt?: string;
+  /** Nothing heard for 5 minutes, or no reading: not the vestibule of now. */
+  readonly stale: boolean;
+}
+
+/**
+ * `vestibule` of `GET /sauna` (sauna-service >= 0.10.0). An answer without it - the service has not read the
+ * thermometer since its start, or is older - is "no reading yet", never a made-up value; a temperature that is not a
+ * finite number is no reading, a time that is no date-time of the house is left out, only `stale: false` is fresh.
+ */
+export function toVestibuleView(answer: SaunaState | null | undefined): VestibuleView {
+  const read: unknown = isRecord(answer) ? (answer as SaunaState).vestibule : undefined;
+  const vestibule: SaunaVestibule = isRecord(read) ? (read as SaunaVestibule) : {};
+  const temperature = finite(vestibule.temperature) ? vestibule.temperature : undefined;
+  return {
+    temperature,
+    measuredAt: dateTime(vestibule.measuredAt),
+    stale: vestibule.stale !== false || temperature === undefined,
+  };
+}
+
 /**
  * The answer of `GET /sauna` as the state card shows it. Nothing checks an answer at runtime: no answer is "not known",
  * an answer without `session` is idle, a temperature that is not a number is "no reading" - never zero.
@@ -53,9 +80,7 @@ export function toSaunaStateView(answer: SaunaState | null | undefined): SaunaSt
     measuredAt,
     stale: read.stale !== false || temperature === undefined,
   };
-  const session: OpenSaunaSession | undefined = isRecord(read.session)
-    ? read.session
-    : undefined;
+  const session: OpenSaunaSession | undefined = isRecord(read.session) ? read.session : undefined;
   if (session === undefined) {
     return { phase: 'idle', open: false, ...reading };
   }
@@ -99,7 +124,10 @@ export interface SaunaSessionRow {
 }
 
 /** Seconds between two local date-times of the house; `undefined` when either is unreadable or they go backwards. */
-export function secondsBetween(from: string | undefined, to: string | undefined): number | undefined {
+export function secondsBetween(
+  from: string | undefined,
+  to: string | undefined,
+): number | undefined {
   if (from === undefined || to === undefined) {
     return undefined;
   }

@@ -86,7 +86,8 @@ import { sessionsRange, toSaunaSessionRows, toSaunaStateView } from './sauna-vie
       align-items: stretch;
     }
 
-    // the cabin, its light and the preheat in one row, the chart under them across the page
+    // the cabin with its vestibule (two halves, HAS-603), its light and the preheat in one row of three cards of one
+    // width (owner, the preview of HAS-603), the chart under them
     .row--top {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }

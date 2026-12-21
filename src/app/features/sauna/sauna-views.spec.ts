@@ -5,6 +5,7 @@ import {
   toSaunaSessionRows,
   toSaunaStateView,
   toSaunaStatisticsView,
+  toVestibuleView,
 } from './sauna-views';
 
 // HAS-599: the answers of sauna-service as the Sauna page reads them - missing is never off, never zero
@@ -91,6 +92,44 @@ describe('sauna views', () => {
           session: { state: 'steaming' as never, startedAt: '2026-12-10T17:30:00', peak: 50 },
         }),
       ).toMatchObject({ phase: 'unknown', word: 'steaming', open: true });
+    });
+  });
+
+  // HAS-603
+  describe('toVestibuleView', () => {
+    it('reads no answer, and an answer without the vestibule, as no reading - never zero', () => {
+      for (const answer of [undefined, null, { temperature: 60, stale: false }]) {
+        expect(toVestibuleView(answer)).toEqual({
+          temperature: undefined,
+          measuredAt: undefined,
+          stale: true,
+        });
+      }
+    });
+
+    it('takes a fresh reading with when the gateway heard it', () => {
+      expect(
+        toVestibuleView({
+          vestibule: { temperature: 9.8, measuredAt: '2026-12-21T10:04:31', stale: false },
+        }),
+      ).toEqual({ temperature: 9.8, measuredAt: '2026-12-21T10:04:31', stale: false });
+    });
+
+    it('reads a missing stale as out of date, and leaves out what is not a number or a time', () => {
+      expect(toVestibuleView({ vestibule: { temperature: 12 } }).stale).toBe(true);
+      expect(
+        toVestibuleView({
+          vestibule: { temperature: Number.NaN, measuredAt: 'yesterday', stale: false },
+        }),
+      ).toEqual({ temperature: undefined, measuredAt: undefined, stale: true });
+    });
+
+    it('keeps 0 °C as a reading', () => {
+      expect(
+        toVestibuleView({
+          vestibule: { temperature: 0, measuredAt: '2026-12-21T06:00:00', stale: false },
+        }).temperature,
+      ).toBe(0);
     });
   });
 

@@ -124,48 +124,6 @@ const WHOLE: Intl.NumberFormatOptions = { maximumFractionDigits: 0 };
                     {{ t('sauna.preheat.unreachable') }}
                   </p>
                 }
-
-                <dl class="facts">
-                  <div>
-                    <dt>{{ t('sauna.preheat.draw') }}</dt>
-                    <dd data-testid="preheat-draw">
-                      @if (view.watts !== undefined) {
-                        {{ view.watts | localNumber: whole }} W
-                      } @else {
-                        {{ t('sauna.unknown') }}
-                      }
-                    </dd>
-                  </div>
-                  @if (view.since) {
-                    <div>
-                      <dt>{{ t('sauna.preheat.reason') }}</dt>
-                      <dd data-testid="preheat-reason">
-                        @let reason = reasonText(view.reason);
-                        @if (reason.key; as key) {
-                          {{ t(key) }}
-                        } @else {
-                          {{ reason.literal }}
-                        }
-                      </dd>
-                    </div>
-                  }
-                  @if (view.endsAt; as endsAt) {
-                    <div>
-                      <dt>{{ t('sauna.preheat.endsAt') }}</dt>
-                      <dd data-testid="preheat-ends-at">
-                        {{ endsAt | houseDateTime: formatOf(endsAt) }}
-                      </dd>
-                    </div>
-                  }
-                  @if (view.safetyOffAt; as offAt) {
-                    <div>
-                      <dt>{{ t('sauna.preheat.safetyOffAt') }}</dt>
-                      <dd data-testid="preheat-safety">
-                        {{ offAt | houseDateTime: formatOf(offAt) }}
-                      </dd>
-                    </div>
-                  }
-                </dl>
               </div>
 
               <div class="split__controls">
@@ -181,6 +139,48 @@ const WHOLE: Intl.NumberFormatOptions = { maximumFractionDigits: 0 };
                 />
               </div>
             </div>
+            <!-- the facts of the plug just above the line of the automation (owner, the preview of HAS-603) -->
+            <dl class="facts facts--low">
+              <div>
+                <dt>{{ t('sauna.preheat.draw') }}</dt>
+                <dd data-testid="preheat-draw">
+                  @if (view.watts !== undefined) {
+                    {{ view.watts | localNumber: whole }} W
+                  } @else {
+                    {{ t('sauna.unknown') }}
+                  }
+                </dd>
+              </div>
+              @if (view.since) {
+                <div>
+                  <dt>{{ t('sauna.preheat.reason') }}</dt>
+                  <dd data-testid="preheat-reason">
+                    @let reason = reasonText(view.reason);
+                    @if (reason.key; as key) {
+                      {{ t(key) }}
+                    } @else {
+                      {{ reason.literal }}
+                    }
+                  </dd>
+                </div>
+              }
+              @if (view.endsAt; as endsAt) {
+                <div>
+                  <dt>{{ t('sauna.preheat.endsAt') }}</dt>
+                  <dd data-testid="preheat-ends-at">
+                    {{ endsAt | houseDateTime: formatOf(endsAt) }}
+                  </dd>
+                </div>
+              }
+              @if (view.safetyOffAt; as offAt) {
+                <div>
+                  <dt>{{ t('sauna.preheat.safetyOffAt') }}</dt>
+                  <dd data-testid="preheat-safety">
+                    {{ offAt | houseDateTime: formatOf(offAt) }}
+                  </dd>
+                </div>
+              }
+            </dl>
             <!-- the automation in a row of its own under the plug (owner, 2026-12-11) -->
             <div class="automation">
               @if (view.automation; as automation) {
@@ -247,7 +247,8 @@ const WHOLE: Intl.NumberFormatOptions = { maximumFractionDigits: 0 };
       align-content: start;
     }
 
-    @container (min-width: 380px) {
+    // the state and the commands side by side from 280 px (the quarter of the top row, HAS-603): a lower card
+    @container (min-width: 280px) {
       .split {
         // the facts as wide as they need, so a name stands near its value; the controls at the right edge
         grid-template-columns: max-content max-content;
@@ -257,6 +258,12 @@ const WHOLE: Intl.NumberFormatOptions = { maximumFractionDigits: 0 };
 
     mat-slide-toggle {
       display: block;
+    }
+
+    // the facts and the automation at the bottom of the card (owner, the preview of HAS-603): the card is as tall as the
+    // cabin beside it, the room left over stands between the plug and its facts
+    .facts--low {
+      margin-top: auto;
     }
 
     .automation {

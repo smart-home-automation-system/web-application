@@ -30,6 +30,28 @@ test('tells the state of the sauna, its lights, the chart, the sessions and the 
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
+// HAS-603: the vestibule in the second half of the cabin card, its temperature level with the cabin's
+test('tells the vestibule beside the cabin, out of date when its thermometer is silent', async ({
+  page,
+}) => {
+  await page.goto('/sauna');
+
+  const cabin = page.getByTestId('sauna-temperature');
+  const vestibule = page.getByTestId('vestibule-temperature');
+  await expect(vestibule).toContainText('°C');
+  await expect(page.getByTestId('vestibule-measured')).not.toContainText('out of date');
+  const [cabinBox, vestibuleBox] = [await cabin.boundingBox(), await vestibule.boundingBox()];
+  expect(Math.abs(cabinBox!.y - vestibuleBox!.y)).toBeLessThan(2);
+
+  await page.evaluate(() => localStorage.setItem('mock-vestibule', 'stale'));
+  await page.reload();
+  await expect(page.getByTestId('vestibule-measured')).toContainText('out of date');
+
+  await page.evaluate(() => localStorage.setItem('mock-vestibule', 'none'));
+  await page.reload();
+  await expect(page.getByTestId('vestibule-temperature')).toHaveText('No reading yet');
+});
+
 test('turns both lights off at once, with no question, and reads them back', async ({ page }) => {
   await page.goto('/sauna');
   await expect(page.getByTestId('sauna-led').nth(0)).toHaveAttribute('data-state', 'on');
