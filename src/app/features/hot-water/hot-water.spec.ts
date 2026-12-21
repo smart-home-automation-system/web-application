@@ -78,6 +78,7 @@ describe('HotWater', () => {
             watchHeatingDemand: () => demand,
             // the history is a card of its own, with tests of its own (water-history.spec)
             watchHistory: () => fakeQueryResource(),
+            watchPressureHistory: () => fakeQueryResource(),
             watchValve: () => valve,
             watchConsumptionTotals: () => totals,
             // the bills are a card of their own, with tests of their own (water-bills.spec)
@@ -414,6 +415,10 @@ describe('HotWater', () => {
         words((await part('usage'))!.querySelector('[data-testid="valve-usage-counter"]')),
       ).toBe('Counter, in all 61.896 m³');
       expect(card.querySelector('.tile__measured--old')).toBeNull();
+      // the lamp of an open valve (HAS-620): lit in the colour of the water
+      expect(card.querySelector('[data-testid="valve-lamp"]')?.classList).toContain(
+        'valve__lamp--open',
+      );
     });
 
     // missing is never off: what the answer leaves out is not known - never closed, never zero
@@ -428,6 +433,10 @@ describe('HotWater', () => {
         words((await part('usage'))!.querySelector('[data-testid="valve-usage-counter"]')),
       ).toBe('Counter, in all not known');
       expect(words(card)).not.toContain('Closed');
+      // a valve not known is a hollow ring, neither lit nor red
+      const lamp = card.querySelector('[data-testid="valve-lamp"]');
+      expect(lamp?.classList).not.toContain('valve__lamp--open');
+      expect(lamp?.classList).not.toContain('valve__lamp--closed');
     });
 
     it('shows a closed valve without a flow as it is', async () => {
@@ -436,6 +445,10 @@ describe('HotWater', () => {
       const card = (await part('valve'))!;
       expect(words(card.querySelector('[data-testid="valve-state"]'))).toContain('Closed');
       expect(words(card.querySelector('[data-testid="valve-flow"]'))).toBe('Flow 0.0 l/min');
+      // owner, 2026-12-21 (HAS-620): a closed valve plain at a glance - the lamp glows red
+      expect(card.querySelector('[data-testid="valve-lamp"]')?.classList).toContain(
+        'valve__lamp--closed',
+      );
     });
 
     it('says the valve is not heard once its newest report is older than 3 minutes', async () => {
@@ -759,9 +772,14 @@ describe('HotWater', () => {
       const card = (fixture.nativeElement as HTMLElement).querySelector('app-circulation-runs');
 
       expect(card).toBeTruthy();
-      // the history of the tank and of the circulation, two cards of one row (owner, 2026-11-09)
+      // the histories in one row (HAS-620): the pressure of the valve, then the tank and the circulation
       const history = card!.previousElementSibling;
-      expect(history?.classList).toContain('row--two');
+      expect(history?.getAttribute('data-testid')).toBe('histories');
+      expect([...history!.children].map((one) => one.tagName.toLowerCase())).toEqual([
+        'app-pressure-history',
+        'app-water-history',
+        'app-water-history',
+      ]);
       expect(
         [...history!.querySelectorAll('app-water-history')].map((one) => one.getAttribute('line')),
       ).toEqual(['water', 'circulation']);

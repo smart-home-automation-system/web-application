@@ -91,4 +91,24 @@ describe('WaterApi', () => {
       expect(history.value()).toBeUndefined();
     });
   });
+
+  // HAS-620: the pressure of the water valve (water-service >= 0.20.0)
+  describe('the pressure history', () => {
+    it('asks with the two ends of the range and answers with the range it asked for', () => {
+      const history = TestBed.runInInjectionContext(() =>
+        TestBed.inject(WaterApi).watchPressureHistory(() => DAY),
+      );
+      vi.advanceTimersByTime(1);
+      const call = http.expectOne(
+        (request) => request.method === 'GET' && request.url === '/home/water/pressure/history',
+      );
+      const answer = { from: DAY.from, to: DAY.to, bucketSeconds: 300, points: [] };
+
+      expect(call.request.params.keys().sort()).toEqual(['from', 'to']);
+      expect(call.request.params.get('from')).toBe('2026-10-09T19:00:00');
+      call.flush(answer);
+
+      expect(history.value()).toEqual({ query: DAY, answer });
+    });
+  });
 });

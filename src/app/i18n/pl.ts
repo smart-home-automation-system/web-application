@@ -363,6 +363,15 @@ export const pl: Messages = {
       title: 'Zużycie wody',
       loading: 'Wczytywanie zużycia wody',
     },
+    pressureHistory: {
+      title: 'Ciśnienie wody',
+      chart: 'Ciśnienie na zaworze wody w okresie: średnia, najniższy i najwyższy odczyt',
+      average: 'Średnia',
+      spread: 'Najniższe – najwyższe',
+      reports: 'Odczyty',
+      noMains: 'Brak wody z sieci',
+      note: 'Zacieniowane: najniższy – najwyższy odczyt. Przerywana: poniżej {{ bound }}\u00a0bar dom dostaje informację o braku wody z sieci.',
+    },
     unknown: 'nieznane',
     valve: {
       title: 'Zawór wody',

@@ -38,6 +38,15 @@
                       : 'water.valve.closed'
                 )
               }}
+              <!-- the lamp of the valve (HAS-620, owner 2026-12-21): a closed valve plain at a glance; the words say it
+                   for a screen reader -->
+              <span
+                class="valve__lamp"
+                aria-hidden="true"
+                data-testid="valve-lamp"
+                [class.valve__lamp--open]="view.open === true"
+                [class.valve__lamp--closed]="view.open === false"
+              ></span>
             </p>
             <dl class="tile__rows">
               <div class="tile__row" data-testid="valve-flow">
@@ -414,8 +423,10 @@
   </section>
   <!-- the water softener (HAS-402): its state and commands -->
   <app-softener-card class="wide" />
-  <!-- the history of the tank and of the circulation, two cards of one row (owner, 2026-11-09) -->
-  <section class="wide row row--two">
+  <!-- the histories of the page, three cards of one row (HAS-620): the pressure of the valve, the tank and the
+       circulation (two cards since 2026-11-09, the owner) -->
+  <section class="wide row" data-testid="histories">
+    <app-pressure-history />
     <app-water-history line="water" />
     <app-water-history line="circulation" />
   </section>

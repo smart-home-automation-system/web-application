@@ -1,4 +1,4 @@
-import { ChartLine } from './chart-data';
+import { ChartLine, ChartSpread } from './chart-data';
 import {
   ChartColors,
   ChartInput,
@@ -535,5 +535,77 @@ describe('tooltipTime', () => {
   // shown as the house had it: never moved into the zone of whoever looks
   it('prints the wall clock of the house as it is', () => {
     expect(tooltipTime(at('2026-10-08T00:20:00'), 'en-GB')).toBe('Thu 8 Oct, 00:20');
+  });
+});
+
+// HAS-620: the lowest - highest of every bucket as a band behind the line (the pressure of the water valve)
+describe('the band of the lowest - highest', () => {
+  const SPREAD: ChartSpread = {
+    key: 'pressure',
+    name: 'Lowest – highest',
+    color: 1,
+    points: [
+      [at('2026-10-08T00:00:00'), 4.85, 4.95],
+      [at('2026-10-08T00:05:00'), null, null],
+      [at('2026-10-08T00:10:00'), 3.3, 4.9],
+    ],
+  };
+  interface Drawn {
+    legend: { data: string[] };
+    series: {
+      id: string;
+      name: string;
+      data: [number, number | null][];
+      stack?: string;
+      silent?: boolean;
+      tooltip?: { show: boolean };
+      areaStyle?: { color: string };
+      lineStyle?: { opacity: number };
+    }[];
+    tooltip: { formatter(hovered: unknown): string };
+  }
+  const drawn = (spread?: ChartSpread) =>
+    chartOption(input({ unit: 'bar', spread }), COLORS) as unknown as Drawn;
+
+  it('is two series stacked after every line: the lowest drawn as nothing, the distance up to the highest shaded', () => {
+    const series = drawn(SPREAD).series;
+
+    expect(series[0].id).toBe('water');
+    const [low, high] = series.slice(1);
+    expect(low.id).toBe('pressure-low');
+    expect(low.data).toEqual([
+      [at('2026-10-08T00:00:00'), 4.85],
+      [at('2026-10-08T00:05:00'), null],
+      [at('2026-10-08T00:10:00'), 3.3],
+    ]);
+    expect(low.lineStyle?.opacity).toBe(0);
+    expect(high.stack).toBe(low.stack);
+    expect(
+      high.data.map(([, height]) => (height === null ? null : Math.round(height * 100) / 100)),
+    ).toEqual([0.1, null, 1.6]);
+    expect(high.areaStyle?.color).toBe('rgb(1, 1, 1)');
+    expect([low, high].every((one) => one.silent && one.tooltip?.show === false)).toBe(true);
+  });
+
+  it('has one entry in the legend, after the lines', () => {
+    expect(drawn(SPREAD).legend.data).toEqual(['Tank', 'Lowest – highest']);
+  });
+
+  it('says both ends in the tooltip at a measured moment, nothing in a gap', () => {
+    const tooltip = drawn(SPREAD).tooltip;
+    const hovered = (when: string, reading: number | null) => [
+      { seriesName: 'Tank', seriesIndex: 0, value: [at(when), reading], marker: '<i></i>' },
+    ];
+
+    expect(tooltip.formatter(hovered('2026-10-08T00:10:00', 4.45))).toContain(
+      'Lowest – highest: <strong>3.3 – 4.9 bar</strong>',
+    );
+    expect(tooltip.formatter(hovered('2026-10-08T00:05:00', null))).not.toContain('Lowest');
+  });
+
+  it('is absent from a chart that has none, or has no bucket', () => {
+    expect(drawn().series.map((one) => one.id)).toEqual(['water']);
+    expect(drawn({ ...SPREAD, points: [] }).series.map((one) => one.id)).toEqual(['water']);
+    expect(drawn().legend.data).toEqual(['Tank']);
   });
 });

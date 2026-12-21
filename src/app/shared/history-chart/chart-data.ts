@@ -45,6 +45,25 @@ export interface ChartLine {
   readonly bars?: boolean;
 }
 
+/**
+ * A point of a band of values over time (HAS-620): where on the wall-clock timeline it lies, and the lowest and the
+ * highest value of its bucket. Both `null` is a break, as in a line.
+ */
+export type SpreadPoint = readonly [at: number, low: number | null, high: number | null];
+
+/**
+ * The lowest - highest of every bucket of a history as a shaded band behind its line (HAS-620: the pressure of the water
+ * valve, its average a line, its minimum - maximum the band). Named in the legend; the tooltip says both ends.
+ */
+export interface ChartSpread {
+  /** A name for tests and tracking; never shown. */
+  readonly key: string;
+  /** The name in the legend and the tooltip, in the language of the interface. */
+  readonly name: string;
+  readonly color: ChartColor;
+  readonly points: readonly SpreadPoint[];
+}
+
 /** The lowest and the highest value of a line. */
 export interface LineSummary {
   readonly lowest: number;
@@ -122,6 +141,34 @@ export function toLine(
     line.push([at, value]);
   });
   return line;
+}
+
+/**
+ * The lowest - highest of the buckets of a history as a band (HAS-620), by the rules of `toLine`: a bucket without both
+ * values is left out, a silence up to `solidGapSeconds` is drawn through, a longer one breaks the band - at the same
+ * moments as the line of the same answer, so the band never stands where its line has a gap.
+ */
+export function toSpread(
+  points: unknown,
+  bucketSeconds: unknown,
+  lowOf: (point: Record<string, unknown>) => unknown,
+  highOf: (point: Record<string, unknown>) => unknown,
+  solidGapSeconds: number | undefined = solidGapOf(bucketSeconds),
+): SpreadPoint[] {
+  const low = toLine(
+    points,
+    bucketSeconds,
+    (point) => (finite(highOf(point)) ? lowOf(point) : undefined),
+    solidGapSeconds,
+  );
+  const high = toLine(
+    points,
+    bucketSeconds,
+    (point) => (finite(lowOf(point)) ? highOf(point) : undefined),
+    solidGapSeconds,
+  );
+  // the same points pass both readings, so both have the same moments and the same breaks
+  return low.map(([at, value], index) => [at, value, high[index]?.[1] ?? null]);
 }
 
 /**

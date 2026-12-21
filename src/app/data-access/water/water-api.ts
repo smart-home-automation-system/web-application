@@ -64,6 +64,35 @@ export interface WaterHistory {
   readonly points?: readonly WaterHistoryPoint[];
 }
 
+/** One bucket of the pressure history (HAS-618): the lowest, the highest and the average report in it, in bar. */
+export interface PressureHistoryPoint {
+  /** House wall-clock time the bucket starts at, aligned to the clock of the house. */
+  readonly at?: string;
+  readonly min?: number;
+  readonly max?: number;
+  readonly avg?: number;
+}
+
+/**
+ * `GET /home/water/pressure/history?from=&to=` (`water-service` >= 0.20.0, HAS-618): the pressure of the water valve
+ * over a range of at most 366 days, in buckets the service chooses - 5 minutes up to 2 days, 30 minutes up to 8, 2 hours
+ * up to 31. **A bucket in which the valve was not heard has no point** - a gap, never 0. Stored from the deploy of
+ * 0.20.0 on: a range before it is simply empty. A refused range is 400 `INVALID_RANGE`.
+ */
+export interface PressureHistory {
+  readonly from?: string;
+  readonly to?: string;
+  readonly bucketSeconds?: number;
+  readonly points?: readonly PressureHistoryPoint[];
+}
+
+/**
+ * Below this pressure `water-service` tells that the house has no water from the mains (`water.alarm.pressure-low-below`,
+ * 100 kPa). **A copy of that setting**, which no endpoint exposes - change both; drawn as the reference line of the
+ * pressure history.
+ */
+export const NO_MAINS_BELOW_BAR = 1;
+
 /**
  * How old a reading may be before it is out of date: two missed cycles of the 3-minute poll of
  * `water-service`. A copy of that interval (`WaterSensorCron`), which no endpoint exposes.
@@ -219,6 +248,8 @@ const POLL_VALVE_EVERY_MS = 15_000;
 const POLL_CONSUMPTION_EVERY_MS = 60_000;
 // a bucket is 5 minutes at its narrowest, and a new reading arrives every 3
 const POLL_HISTORY_EVERY_MS = 3 * 60_000;
+// the service stores the pressure of every minute; a bucket is 5 minutes at its narrowest
+const POLL_PRESSURE_HISTORY_EVERY_MS = 2 * 60_000;
 // the service reads the Uni every 15 s, every 5 s while a run goes on - and a run lasts 3 minutes at most
 const POLL_CIRCULATION_EVERY_MS = 10_000;
 // a run lasts minutes; the page reads them again after a start of its own
@@ -250,6 +281,20 @@ export class WaterApi {
       range,
       (asked) => this.api.get<WaterHistory | null>('/water/temperature/history', { ...asked }),
       { intervalMs: POLL_HISTORY_EVERY_MS },
+    );
+  }
+
+  /**
+   * The pressure history of the water valve (HAS-620) for the range `range()` gives - asked again whenever that changes,
+   * the answer tagged with the range it is for. Call in an injection context: the polling lives as long as the caller.
+   */
+  watchPressureHistory(
+    range: () => HistoryRange,
+  ): QueryResource<HistoryRange, PressureHistory | null> {
+    return queryResource(
+      range,
+      (asked) => this.api.get<PressureHistory | null>('/water/pressure/history', { ...asked }),
+      { intervalMs: POLL_PRESSURE_HISTORY_EVERY_MS },
     );
   }
 

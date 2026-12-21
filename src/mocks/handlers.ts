@@ -16,7 +16,7 @@ import {
   startAirconPowerCycle,
 } from './aircon.fixtures';
 import { HttpRequest } from '@angular/common/http';
-
+import { readText } from '../app/core/storage/browser-storage';
 import {
   acknowledgeAppliance,
   applianceRuns,
@@ -91,6 +91,7 @@ import {
 import {
   energyHistory,
   isHistoryRefusal,
+  pressureHistory,
   roomHistory,
   waterHistory,
   weatherHistory,
@@ -984,6 +985,16 @@ export const MOCK_HANDLERS: readonly MockHandler[] = [
     method: 'GET',
     path: '/home/water/temperature/history',
     reply: (request, fresh) => history(waterHistory(from(request), to(request), fresh)),
+  },
+  {
+    // HAS-620: the pressure of the water valve (water-service >= 0.20.0)
+    method: 'GET',
+    path: '/home/water/pressure/history',
+    // `localStorage['mock-water-pressure']` = `old` answers the 404 of a water-service before 0.20.0
+    reply: (request, fresh) =>
+      readText('mock-water-pressure') === 'old'
+        ? { status: 404, body: { status: 404, error: 'Not Found' } }
+        : history(pressureHistory(from(request), to(request), fresh)),
   },
   {
     // HAS-316: just after a start the service has heard nothing of the valve - an empty object, never zeros

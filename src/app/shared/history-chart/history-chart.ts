@@ -10,7 +10,7 @@ import {
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 
 import { LanguageStore } from '../../core/i18n/language-store';
-import { ChartLine, gapAround } from './chart-data';
+import { ChartLine, ChartSpread, gapAround } from './chart-data';
 import { drawChart } from './chart-drawing';
 import { ChartBand, chartOption } from './chart-option';
 
@@ -72,6 +72,8 @@ export class HistoryChart {
   /** What the picture shows, for whoever cannot see it. */
   readonly label = input.required<string>();
   readonly band = input<ChartBand>();
+  /** The lowest - highest of every bucket as a shaded band behind the lines (HAS-620). */
+  readonly spread = input<ChartSpread>();
   /** Moments marked across the chart (HAS-402), on the wall-clock timeline of the house. */
   readonly marks = input<readonly number[]>([]);
   readonly unit = input('°C');
@@ -110,6 +112,7 @@ export class HistoryChart {
       from: this.from(),
       to: this.to(),
       band: this.band(),
+      spread: this.spread(),
       marks: this.marks(),
       unit: this.unit(),
       locale: this.locale(),

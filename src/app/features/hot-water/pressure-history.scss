@@ -1,0 +1,11 @@
+// The pressure card (HAS-620) beside the two cards of the hot water: its note is two lines, so the place its chart and
+// what it says keep while another period is asked for is taller than theirs - the chart (280 px), the numbers (8 + 15)
+// and two lines of the note (4 + 2 x 16). A card that shrank to its progress bar would move the row and every row under
+// it (owner, 2026-11-09).
+:host {
+  --app-frame-body-min-height: 344px;
+
+  @media (max-width: 640px) {
+    --app-frame-body-min-height: 300px;
+  }
+}

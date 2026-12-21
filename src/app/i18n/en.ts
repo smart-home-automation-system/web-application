@@ -369,6 +369,16 @@ export const en = {
       title: 'Water used',
       loading: 'Loading the water used',
     },
+    pressureHistory: {
+      title: 'Water pressure',
+      chart:
+        'The pressure of the water valve over the period: its average, the lowest and the highest reading',
+      average: 'Average',
+      spread: 'Lowest – highest',
+      reports: 'Readings',
+      noMains: 'No mains water',
+      note: 'Shaded: the lowest – highest reading. Dashed: below {{ bound }}\u00a0bar the house is told it has no water from the mains.',
+    },
     unknown: 'not known',
     valve: {
       title: 'Water valve',

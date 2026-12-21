@@ -793,12 +793,12 @@ test.describe('hot water', () => {
 
     await page.goto('/water');
 
-    // fifteen calls, sixteen cards that tell them - the valve, the totals and the consumption (HAS-322), the bills
+    // sixteen calls, seventeen cards that tell them - the valve, the totals and the consumption (HAS-322), the bills
     // (HAS-323), the temperatures, the demand, the history in the cards of the tank and of the circulation (one call,
-    // a card each since 2026-11-09), the pump and its runs of today (HAS-406), and the softener (HAS-402): its state,
-    // the salt and the regenerations, the days and the meter, the alerts of the cloud
+    // a card each since 2026-11-09), the pressure history (HAS-620), the pump and its runs of today (HAS-406), and the
+    // softener (HAS-402): its state, the salt and the regenerations, the days and the meter, the alerts of the cloud
     const alerts = page.getByRole('alert');
-    await expect(alerts).toHaveCount(16);
+    await expect(alerts).toHaveCount(17);
     for (const alert of await alerts.all()) {
       await expect(alert).toContainText('The service is not available right now (error 502).');
     }

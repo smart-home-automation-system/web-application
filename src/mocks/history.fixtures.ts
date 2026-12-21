@@ -1,5 +1,9 @@
 import { RoomHistory } from '../app/data-access/heating/heating-api';
-import { WaterHistory } from '../app/data-access/water/water-api';
+import {
+  PressureHistory,
+  PressureHistoryPoint,
+  WaterHistory,
+} from '../app/data-access/water/water-api';
 import { WeatherHistory } from '../app/data-access/weather/weather-api';
 import { onGenerator } from './energy.fixtures';
 import { houseTime } from './house-time';
@@ -123,6 +127,47 @@ export function waterHistory(
           circulation: round(28 + 3 * Math.sin(2 * dayAngle(at) - 0.6)),
         })),
   };
+}
+
+/** The hours of the mock house in which water is taken - the morning and the evening -, as [from, to) hours. */
+const WATER_TAKEN: readonly (readonly [number, number])[] = [
+  [6.5, 7.5],
+  [12, 12.5],
+  [19, 21],
+];
+
+/**
+ * `GET /home/water/pressure/history` (HAS-620), in the shape of a real answer: a mains pressure of about 4.9 bar at rest
+ * that falls while water is taken in the morning, at noon and in the evening - the lowest report of such a bucket well
+ * below its average. Invented values; the silence of yesterday's small hours is a gap here too. `fresh` is a service
+ * without a stored minute.
+ */
+export function pressureHistory(
+  from: string | null,
+  to: string | null,
+  fresh: boolean,
+  now: Date = new Date(),
+): PressureHistory | HistoryRefusal {
+  const range = readRange(from, to, WATER_BUCKETS);
+  if (isHistoryRefusal(range)) {
+    return range;
+  }
+  return {
+    from: localDateTime(range.from),
+    to: localDateTime(range.to),
+    bucketSeconds: range.bucket,
+    points: fresh ? [] : buckets(range, now).map((at) => pressureAt(at, range.bucket)),
+  };
+}
+
+function pressureAt(at: number, bucket: number): PressureHistoryPoint {
+  const hour = (at % DAY) / HOUR;
+  // a wide bucket holds a moment of taking water whenever one of its hours does
+  const taken = WATER_TAKEN.some(([start, end]) => hour < end && hour + bucket / HOUR > start);
+  const rest = 4.9 + 0.08 * Math.sin(dayAngle(at) + Math.floor(at / DAY));
+  return taken
+    ? { at: localDateTime(at), avg: round(rest - 0.45), min: round(rest - 1.6), max: round(rest) }
+    : { at: localDateTime(at), avg: round(rest), min: round(rest - 0.04), max: round(rest + 0.04) };
 }
 
 /** The room of the mock house whose thermometer reports on a change only, and how often. */
