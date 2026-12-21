@@ -2477,8 +2477,6 @@ export const pl: Messages = {
     liveBroke: 'Obraz na żywo się urwał',
     lastFrame: 'Ostatnia klatka',
     noFrameYet: 'Jeszcze bez klatki',
-    // HAS-600: the sauna camera is fed by the preheat plug of the vestibule - off with it, a normal state
-    offWithPreheat: 'Kamera jest wyłączona razem z podgrzewaniem przedsionka',
   },
   gate: {
     page: {
@@ -3170,8 +3168,7 @@ export const pl: Messages = {
           'Sesja włącza grzejnik na swój start i wyłącza na koniec. Nigdy podczas odciążania domu.',
         unknown: 'Stan przełącznika automatyki nie jest jeszcze znany.',
         missing: 'Automatyka wymaga sauna-service 0.6.0.',
-        dryRun:
-          'Tryb próbny: tylko zapis w logu, nic nie idzie do wtyczki, dopóki jest na niej kamera.',
+        dryRun: 'Tryb próbny: tylko zapis w logu, nic nie idzie do wtyczki.',
         saveFailed: 'Automatyka nie została przełączona.',
         noAnswer: 'Przełączenie nie dostało odpowiedzi i mogło zostać wykonane.',
       },

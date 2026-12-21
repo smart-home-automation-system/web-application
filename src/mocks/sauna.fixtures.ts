@@ -31,7 +31,7 @@ import { houseTime } from './house-time';
  * The preheat plug of the vestibule (sauna-service >= 0.5.0, its automation >= 0.6.0): on with the open session and off
  * without one, as the automation does. `POST /home/sauna/preheat` switches it by hand and `PUT .../automation` stores the
  * switch, both in the memory of the page. `localStorage['mock-preheat']`: `dry-run` - the automation only logs (`automatic`
- * false, production while the camera is on the plug: the plug stays off), `unreachable` - the plug does not answer,
+ * false, production until HAS-613: the plug stays off), `unreachable` - the plug does not answer,
  * `refused` - an on or an off answers `503 PREHEAT_UNREACHABLE`, `old` - a service before 0.6.0 (no automation, the
  * `PUT` a 404), `none` - a service before 0.5.0 (no preheat at all).
  */

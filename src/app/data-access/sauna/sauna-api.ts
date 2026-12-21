@@ -30,8 +30,8 @@ export interface OpenSaunaSession {
  * The automation of the preheat, `preheat.automation` of `GET /sauna` (sauna-service >= 0.6.0, HAS-596) - also the
  * answer of `PUT /sauna/preheat/automation`. `enabled` is the switch (a session switches the heater on at its start,
  * renews its timer and switches it off at its end), left out until the service read it - missing is not known, never
- * off. `automatic` false: the automation only decides and logs and sends nothing, whatever the switch (production,
- * until the camera the plug feeds is moved off it).
+ * off. `automatic` false: the automation only decides and logs and sends nothing, whatever the switch (production
+ * until HAS-613 switched it on, 2026-12-20).
  */
 export interface PreheatAutomation {
   readonly enabled?: boolean;

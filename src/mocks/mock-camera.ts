@@ -11,7 +11,7 @@ import { LiveSession } from '../app/shared/camera/mse-player';
  * place and the time - and, for the live picture, a short loop of a canvas played through `captureStream`, so the
  * cards, the window and every state can be looked at and tested without a camera. `localStorage['mock-camera']`:
  * - `silent` - the garage and the sauna cameras are silent: their frames and streams fail after 3.5 s, as the relay
- *   answers a 503 (the sauna camera while its preheat plug is off is not read at all - `mock-preheat` of the sauna);
+ *   answers a 503;
  * - `relay-missing` - no relay at all: every frame and stream fails at once;
  * - `no-live` - frames as usual, no stream ever moves (the bound of the view tells it).
  */

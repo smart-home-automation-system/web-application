@@ -20,7 +20,6 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslocoDirective } from '@jsverse/transloco';
 
 import { Ticker } from '../../core/time/ticker';
-import { MessageKey } from '../../i18n/messages';
 import { LocalDateTimePipe } from '../local-date-time/local-date-time.pipe';
 import { CAMERA_PLACES, CameraPlace, CameraQuality } from './camera-places';
 import { CameraStreams, StreamOwner } from './camera-streams';
@@ -93,56 +92,47 @@ interface ShownFrame extends CameraFrame {
           [class.camera__video--shown]="live() === 'playing'"
         ></video>
 
-        @if (off(); as words) {
-          <p class="camera__missing camera__missing--off" data-testid="camera-off" role="status">
-            <mat-icon aria-hidden="true">power_off</mat-icon>
-            <span class="camera__missing-what">{{ t(words) }}</span>
-          </p>
-        } @else {
-          <button
-            type="button"
-            class="camera__tap"
-            data-testid="camera-tap"
-            [attr.aria-label]="
-              live() === 'off'
-                ? t('camera.play', { name: t(name()) })
-                : t('camera.stop', { name: t(name()) })
-            "
-            (click)="toggle()"
-          >
-            @switch (live()) {
-              @case ('off') {
-                <span class="camera__round" aria-hidden="true"
-                  ><mat-icon>play_arrow</mat-icon></span
-                >
-              }
-              @case ('starting') {
-                <span class="camera__round" aria-hidden="true">
-                  <mat-progress-spinner mode="indeterminate" diameter="28" />
-                </span>
-              }
-              @case ('playing') {
-                <span class="camera__live" data-testid="camera-live">
-                  <span class="camera__dot" aria-hidden="true"></span>{{ t('camera.live') }}
-                </span>
-                <span class="camera__stop" aria-hidden="true"><mat-icon>stop</mat-icon></span>
-              }
+        <button
+          type="button"
+          class="camera__tap"
+          data-testid="camera-tap"
+          [attr.aria-label]="
+            live() === 'off'
+              ? t('camera.play', { name: t(name()) })
+              : t('camera.stop', { name: t(name()) })
+          "
+          (click)="toggle()"
+        >
+          @switch (live()) {
+            @case ('off') {
+              <span class="camera__round" aria-hidden="true"><mat-icon>play_arrow</mat-icon></span>
             }
-          </button>
-
-          @if (problem(); as words) {
-            <p class="camera__missing" data-testid="camera-missing" role="status">
-              <mat-icon aria-hidden="true">videocam_off</mat-icon>
-              <span class="camera__missing-what">{{ t(words) }}</span>
-              <span class="camera__missing-when">
-                @if (frame(); as last) {
-                  {{ t('camera.lastFrame') }}&ngsp;{{ last.at | localDateTime: FRAME_TIME }}
-                } @else {
-                  {{ t('camera.noFrameYet') }}
-                }
+            @case ('starting') {
+              <span class="camera__round" aria-hidden="true">
+                <mat-progress-spinner mode="indeterminate" diameter="28" />
               </span>
-            </p>
+            }
+            @case ('playing') {
+              <span class="camera__live" data-testid="camera-live">
+                <span class="camera__dot" aria-hidden="true"></span>{{ t('camera.live') }}
+              </span>
+              <span class="camera__stop" aria-hidden="true"><mat-icon>stop</mat-icon></span>
+            }
           }
+        </button>
+
+        @if (problem(); as words) {
+          <p class="camera__missing" data-testid="camera-missing" role="status">
+            <mat-icon aria-hidden="true">videocam_off</mat-icon>
+            <span class="camera__missing-what">{{ t(words) }}</span>
+            <span class="camera__missing-when">
+              @if (frame(); as last) {
+                {{ t('camera.lastFrame') }}&ngsp;{{ last.at | localDateTime: FRAME_TIME }}
+              } @else {
+                {{ t('camera.noFrameYet') }}
+              }
+            </span>
+          </p>
         }
       </div>
 
@@ -152,11 +142,11 @@ interface ShownFrame extends CameraFrame {
             {{ t('camera.liveNow') }}
           } @else if (shownFrame(); as shown) {
             {{ t('camera.frameAt') }}&ngsp;{{ shown.at | localDateTime: FRAME_TIME }}
-          } @else if (!problem() && !off()) {
+          } @else if (!problem()) {
             {{ t('camera.reading') }}
           }
         </span>
-        @if (enlargeable() && !off()) {
+        @if (enlargeable()) {
           <button
             matIconButton
             type="button"
@@ -184,12 +174,6 @@ export class CameraView {
    * when its words have stood for FRAME_STALE_MS. A tap that stops it holds it until the picture leaves the screen.
    */
   readonly autoplay = input(false);
-  /**
-   * The camera is known to be without power (HAS-600: the sauna camera while the preheat plug that feeds it is off) -
-   * a normal state, not a failure: no frame is read and no stream plays, these words stand calmly in place of the
-   * picture. `undefined`: the camera is read as usual (its power on, or not known).
-   */
-  readonly off = input<MessageKey | undefined>(undefined);
   /** Offers "enlarge" beside the time; the owner opens the window. */
   readonly enlargeable = input(false);
   /** "Enlarge" was pressed - the stream of this view has already stopped. */
@@ -261,23 +245,10 @@ export class CameraView {
   constructor() {
     const destroyRef = inject(DestroyRef);
 
-    // a camera without power: a playing stream ends, the last frame goes (it would be read as the place now)
-    effect(() => {
-      if (this.off() !== undefined) {
-        untracked(() => {
-          this.stop();
-          this.liveProblem.set(undefined);
-          this.frameFailed.set(false);
-          this.frame()?.release();
-          this.frame.set(undefined);
-        });
-      }
-    });
-
-    // the frames: read while the picture is seen, the camera has power and no stream plays, at once and every
+    // the frames: read while the picture is seen and no stream plays, at once and every
     // FRAME_EVERY_MS
     effect((onCleanup) => {
-      if (!this.visible() || this.off() !== undefined || this.live() !== 'off') {
+      if (!this.visible() || this.live() !== 'off') {
         return;
       }
       const place = this.place();
@@ -330,7 +301,6 @@ export class CameraView {
     effect(() => {
       if (
         this.autoplay() &&
-        this.off() === undefined &&
         this.rendered() &&
         this.visible() &&
         this.live() === 'off' &&
@@ -391,7 +361,7 @@ export class CameraView {
 
   /** Starts the stream; on a phone every other one stops. */
   play(): void {
-    if (this.live() !== 'off' || this.off() !== undefined) {
+    if (this.live() !== 'off') {
       return;
     }
     this.liveProblem.set(undefined);

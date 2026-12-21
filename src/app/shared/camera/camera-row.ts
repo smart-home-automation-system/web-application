@@ -1,20 +1,10 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  effect,
-  inject,
-  input,
-  linkedSignal,
-  signal,
-  untracked,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, linkedSignal } from '@angular/core';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 
-import { MessageKey } from '../../i18n/messages';
 import { openCameraDialog } from './camera-dialog';
 import { CAMERA_PLACES, CameraPlace } from './camera-places';
 import { CameraStreams } from './camera-streams';
@@ -60,7 +50,6 @@ import { CameraView } from './camera-view';
               <app-camera-view
                 #view
                 [place]="place"
-                [off]="off()[place]"
                 [enlargeable]="true"
                 (enlarge)="enlarge(place, view)"
               />
@@ -86,7 +75,6 @@ import { CameraView } from './camera-view';
                 <app-camera-view
                   #view
                   [place]="place"
-                  [off]="off()[place]"
                   [enlargeable]="true"
                   [autoplay]="true"
                   (enlarge)="enlarge(place, view)"
@@ -135,11 +123,6 @@ import { CameraView } from './camera-view';
 export class CameraRow {
   /** The cameras, in their order. */
   readonly places = input.required<readonly CameraPlace[]>();
-  /**
-   * The cameras known to be without power, with the words that say why (HAS-600: the sauna camera while the preheat plug
-   * that feeds it is off) - read neither as frames nor as a stream, never told as a failure.
-   */
-  readonly off = input<Partial<Record<CameraPlace, MessageKey>>>({});
 
   protected readonly PLACES = CAMERA_PLACES;
   protected readonly phone = inject(CameraStreams).phone;
@@ -152,30 +135,10 @@ export class CameraRow {
       previous && places.includes(previous.value) ? previous.value : places[0],
   });
 
-  /** The enlarged window open from this row, with its camera. */
-  private readonly enlarged = signal<
-    { readonly place: CameraPlace; readonly ref: MatDialogRef<unknown, unknown> } | undefined
-  >(undefined);
-
-  constructor() {
-    // a camera that loses its power closes its enlarged window: the card beside says why, calmly (HAS-600)
-    effect(() => {
-      const open = this.enlarged();
-      if (open && this.off()[open.place] !== undefined) {
-        untracked(() => open.ref.close());
-      }
-    });
-  }
-
   /** The card's stream stopped for the window; it plays again (if it plays by itself) once the window closes. */
   protected enlarge(place: CameraPlace, view: CameraView): void {
-    const ref = openCameraDialog(this.dialog, place);
-    this.enlarged.set({ place, ref });
-    ref.afterClosed().subscribe(() => {
-      if (this.enlarged()?.ref === ref) {
-        this.enlarged.set(undefined);
-      }
-      view.resume();
-    });
+    openCameraDialog(this.dialog, place)
+      .afterClosed()
+      .subscribe(() => view.resume());
   }
 }

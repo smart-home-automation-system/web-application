@@ -1246,16 +1246,15 @@ e2e/              # Playwright tests
     goes for good once the plug reads on. No place reserved under the bar (owner, 2026-12-11: the card grows while an
     outcome is told). Under a line, a row of its own: the switch "Preheat with the session" (`PUT
     /sauna/preheat/automation`, sent once, read back, `disableToggleValue`), what it does, and **the trial mode** while
-    `automatic` is false (production until the camera is moved off the plug - it only logs); no `automation` (a
+    `automatic` is false (`sauna.preheat.automatic` of the manifest; production until HAS-613 switched it on on
+    2026-12-20 - it only logs); no `automation` (a
     service before 0.6.0) is a note with no switch.
   - **The camera of the sauna** (HAS-600, the relay HAS-598; owner on the preview 2026-12-13): the shared `CameraRow`
     with `SAUNA_CAMERAS` (the place `sauna`, 16:9, its main stream enlarged) in a middle row beside the chart (3 : 2,
     the columns of the bottom row; one column below 1100 px), the card as tall as the chart (`.camera-row` fills a
-    stretched host). **The camera is fed by the preheat plug until HAS-613**: while `toPreheatView` reads the plug off,
-    the page passes `off` - the view reads no frame and no stream and says calmly "The camera is off with the preheat of
-    the vestibule" (`camera.offWithPreheat`, no tap, no enlarge; an open enlarged window closes) - never an alarm. A
-    plug not known leaves the camera read as usual (missing is never off); the minute of its boot after the plug comes
-    on is the generic "No picture from the camera". Nothing of the player is the page's own.
+    stretched host). **The camera is on a socket of its own since HAS-613** (owner, 2026-12-20): the page reads it
+    whatever the preheat plug does - the `off` of the camera views and `camera.offWithPreheat` of HAS-600, the camera
+    told off with the plug, were removed with it. Nothing of the player is the page's own.
   - **The forecast of the readiness** (HAS-602, sauna-service >= 0.8.0): `session.readyForecastAt` while heating is a fact of the
     cabin, "Ready - about 18:46" / "Gotowa - około 18:46" (`houseDateTime`, the date only on another day). The service answers it
     only while the rise is steady and leaves it out otherwise - so a missing forecast is no fact at all, never "not known"
@@ -1374,10 +1373,8 @@ e2e/              # Playwright tests
     a choice of the camera. One button over the whole picture (a tap plays, a tap stops), "Live" in the top left corner
     while it plays, "Frame of 13:24:09" and "enlarge" under it; the enlarged window (`CameraDialog`) plays the main
     stream (the front camera its sub stream) as large as the screen allows in the ratio of the camera.
-  - **A camera known to be without power** (HAS-600): `off` of `CameraView` (a message key) and of `CameraRow` (per
-    place) - no frame, no stream, the words on a calm panel (`camera-off`), a playing stream ended and the last frame
-    dropped; the row closes the enlarged window of such a camera. **A row of one camera** is one card under its name
-    with no choice on a phone.
+  - **A row of one camera** is one card under its name with no choice on a phone. (A camera known to be without power,
+    `off` of HAS-600, went with HAS-613: no camera depends on a plug of the house any more.)
   - **The gate page shows gate, garage, front and driveway** (`GATE_CAMERAS`) for every member, between the cards of
     the gates and the timeline, in the colour of the gates.
   - **No route may start with `/camera`** (`app.routes.spec`), `/camera/**` is out of `navigationUrls` and of every asset

@@ -7,7 +7,7 @@ import { PowerState } from '../media/media-power';
 export interface PreheatAutomationView {
   /** The switch; `undefined` until the service read it - no switch offered then. */
   readonly enabled?: boolean;
-  /** `false`: the automation only decides and logs (production, while the camera is on the plug). */
+  /** `false`: the automation only decides and logs (`sauna.preheat.automatic` false in the manifest; production until HAS-613). */
   readonly automatic?: boolean;
 }
 

@@ -6,13 +6,11 @@ import { sameRange } from '../../core/time/history-range';
 import { houseDay } from '../../core/time/house-date-time';
 import { Ticker } from '../../core/time/ticker';
 import { SaunaApi } from '../../data-access/sauna/sauna-api';
-import { MessageKey } from '../../i18n/messages';
-import { CameraPlace, SAUNA_CAMERAS } from '../../shared/camera/camera-places';
+import { SAUNA_CAMERAS } from '../../shared/camera/camera-places';
 import { CameraRow } from '../../shared/camera/camera-row';
 import { ChartedSession, SaunaChartCard } from './sauna-chart-card';
 import { SaunaLightsCard } from './sauna-lights-card';
 import { SaunaPreheatCard } from './sauna-preheat-card';
-import { toPreheatView } from './sauna-preheat-views';
 import { SaunaSessionsCard } from './sauna-sessions-card';
 import { SaunaStateCard } from './sauna-state-card';
 import { SaunaStatisticsCard } from './sauna-statistics-card';
@@ -23,7 +21,7 @@ import { sessionsRange, toSaunaSessionRows, toSaunaStateView } from './sauna-vie
  * 2026-12-08: the route has no `data.access`, the entry is offered to no other profile - UI-only, as everything behind
  * the gateway). The cabin now with the end of a session by hand, the colour of its LEDs, the chart of the session, the
  * sessions and their figures, the preheat plug of the vestibule with its automation, and the camera of the sauna
- * (HAS-600, the shared camera row) - off with that plug, which feeds it.
+ * (HAS-600, the shared camera row - on a socket of its own since HAS-613, read whatever the plug does).
  *
  * The page holds the read of the sauna and of the sessions: the state card, the preheat card and the chart share the
  * first (the open session, the plug), the sessions card and the chart the second (the last session). Against a sauna-service that is not there
@@ -58,13 +56,8 @@ import { sessionsRange, toSaunaSessionRows, toSaunaStateView } from './sauna-vie
         </div>
         <div class="row row--middle">
           <app-sauna-chart-card [open]="open()" [sessions]="rows()" />
-          <!-- HAS-600: the camera of the sauna, off with the preheat plug that feeds it -->
-          <app-camera-row
-            class="camera"
-            data-testid="sauna-camera"
-            [places]="cameras"
-            [off]="cameraOff()"
-          />
+          <!-- HAS-600: the camera of the sauna -->
+          <app-camera-row class="camera" data-testid="sauna-camera" [places]="cameras" />
         </div>
         <div class="row row--bottom">
           <app-sauna-sessions-card [resource]="sessions" [rows]="rows()" />
@@ -126,19 +119,6 @@ export class SaunaPage {
   protected readonly state = this.api.watchState();
 
   protected readonly cameras = SAUNA_CAMERAS;
-
-  /**
-   * The camera is fed by the preheat plug of the vestibule (until HAS-613): while the plug reads off, the relay answers
-   * 503 on every path - a normal state, told calmly and not read. A plug not known (no answer, not reachable, an older
-   * service) leaves the camera to be read as usual: missing is never off.
-   */
-  protected readonly cameraOff = computed(
-    (): Partial<Record<CameraPlace, MessageKey>> =>
-      toPreheatView(this.state.value()).power === 'off' ? { sauna: 'camera.offWithPreheat' } : {},
-    {
-      equal: (a, b) => a.sauna === b.sauna,
-    },
-  );
 
   /** The last 365 days, moved on at midnight - the same object for the whole day. */
   private readonly range = computed(() => sessionsRange(houseDay(this.ticker.now(), this.zone)), {

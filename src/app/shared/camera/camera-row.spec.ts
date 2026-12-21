@@ -4,7 +4,6 @@ import { MatDialog } from '@angular/material/dialog';
 
 import { FakeCameraTransport, fakeCameraTransport } from '../../../testing/fake-camera';
 import { provideI18nTesting } from '../../../testing/i18n';
-import { MessageKey } from '../../i18n/messages';
 import { CameraPlace, GATE_CAMERAS, SAUNA_CAMERAS } from './camera-places';
 import { CameraRow } from './camera-row';
 import { CAMERA_TRANSPORT } from './camera-transport';
@@ -46,13 +45,9 @@ describe('CameraRow', () => {
     vi.unstubAllGlobals();
   });
 
-  async function render(
-    places: readonly CameraPlace[] = GATE_CAMERAS,
-    off: Partial<Record<CameraPlace, MessageKey>> = {},
-  ): Promise<void> {
+  async function render(places: readonly CameraPlace[] = GATE_CAMERAS): Promise<void> {
     fixture = TestBed.createComponent(CameraRow);
     fixture.componentRef.setInput('places', places);
-    fixture.componentRef.setInput('off', off);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -110,16 +105,6 @@ describe('CameraRow', () => {
     ]);
   });
 
-  it('reads no camera known to be without power and tells it on its picture', async () => {
-    await render(['gate', 'sauna'], { sauna: 'camera.offWithPreheat' });
-
-    expect(transport.frames.map((frame) => frame.place)).toEqual(['gate']);
-    expect(all('[data-testid="camera-off"]')).toHaveLength(1);
-    expect(
-      all('[data-testid="camera-off"]')[0].closest('[data-place]')?.getAttribute('data-place'),
-    ).toBe('sauna');
-  });
-
   it('enlarges a camera into a window that plays its main stream, the front camera its sub stream', async () => {
     await render();
     transport.frames.forEach((frame) => frame.answer());
@@ -146,24 +131,5 @@ describe('CameraRow', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     expect(document.querySelector('[data-testid="camera-dialog"]')).toBeNull();
-  });
-
-  it('closes the enlarged window of a camera that loses its power', async () => {
-    await render(SAUNA_CAMERAS);
-    transport.frames.forEach((frame) => frame.answer());
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.nativeElement.querySelector('[data-testid="camera-enlarge"]')?.click();
-    fixture.detectChanges();
-    await fixture.whenStable();
-    expect(document.querySelector('[data-testid="camera-dialog"]')).not.toBeNull();
-
-    fixture.componentRef.setInput('off', { sauna: 'camera.offWithPreheat' });
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    expect(document.querySelector('[data-testid="camera-dialog"]')).toBeNull();
-    expect(all('[data-testid="camera-off"]')).toHaveLength(1);
   });
 });
