@@ -253,7 +253,8 @@ dashboards:
   only that answer moves the list. The switch of the house asks before it acts, and what it shows
   afterwards is what the house answers when asked again, never what was clicked.
 - **Water** (HAS-322, the hot-water page until then; laid out anew with HAS-402): a row of six cards of
-  one size - **the water valve of the garage** (open or closed, the flow in l/min, the pressure in
+  one size - **the water valve of the garage** (open or closed - a lamp at its state, red and glowing while closed
+  (HAS-620) -, the flow in l/min, the pressure in
   bar, the water temperature, with the age of its newest report, out of date after 3 minutes, and
   **"Close the valve" / "Open the valve" after a question** that says it cuts the water of the whole
   house - HAS-323; the card reads the valve again 2.5 s after the command and says while the valve
@@ -265,8 +266,10 @@ dashboards:
   by day (in hours), week and month (in days) and year (in months) as bars, in litres (a year in
   m³), with the total and the one of the range before; a day is chosen on a calendar or stepped back
   and forth. A bucket the service did not watch has no bar, never 0. Beside it the water per day and the salt
-  of the softener, under them the softener, the history of the tank and of the circulation, the runs of
-  today, and at the bottom **the bills of the waterworks** (HAS-323): newest first, each with what was billed, what the house measured over its
+  of the softener, under them the softener, a row of three histories - **the pressure of the valve** (HAS-620,
+  `water-service` >= 0.20.0: the average of every bucket as a line, its lowest - highest as a shaded band, the 1.0 bar
+  under which the house is told it has no water from the mains as a dashed line; a bucket without a report is a gap,
+  never 0), the tank and the circulation -, the runs of today, and at the bottom **the bills of the waterworks** (HAS-323): newest first, each with what was billed, what the house measured over its
   period and how far apart they are - in m³ and per cent, a difference of 10 % or more on a red strip -
   with the amount and the meter reading when given; a bill is added and changed in a form that
   refuses what `water-service` refuses, and removed after a question. **Every question is a window over the
