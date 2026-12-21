@@ -41,6 +41,7 @@ import { TemperatureGauge } from './temperature-gauge';
 import { WaterBills } from './water-bills';
 import { WaterConsumptionCard } from './water-consumption';
 import { describeCirculationError, describeWaterError } from './water-errors';
+import { PressureHistory } from './pressure-history';
 import { WaterHistory } from './water-history';
 import {
   CONFIRM_DIALOG_SIZE,
@@ -120,6 +121,7 @@ export const CIRCULATION_READ_AFTER_MS = 2_500;
     TemperatureGauge,
     WaterBills,
     WaterConsumptionCard,
+    PressureHistory,
     WaterHistory,
   ],
   templateUrl: './hot-water.html',

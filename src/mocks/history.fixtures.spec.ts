@@ -1,9 +1,10 @@
 import { RoomHistory } from '../app/data-access/heating/heating-api';
-import { WaterHistory } from '../app/data-access/water/water-api';
+import { PressureHistory, WaterHistory } from '../app/data-access/water/water-api';
 import { WeatherHistory } from '../app/data-access/weather/weather-api';
 import {
   ON_CHANGE_ROOM,
   isHistoryRefusal,
+  pressureHistory,
   roomHistory,
   waterHistory,
   weatherHistory,
@@ -170,5 +171,42 @@ describe('the weather history of the mock garden', () => {
 
     expect(point?.min).toBeUndefined();
     expect(point?.max).toBeUndefined();
+  });
+});
+
+// HAS-620: the pressure of the mock valve
+describe('the pressure history of the mock house', () => {
+  function pressure(from: string, to: string, fresh = false): PressureHistory {
+    const answer = pressureHistory(from, to, fresh, NOW);
+    if (isHistoryRefusal(answer)) {
+      throw new Error(`refused: ${answer.message}`);
+    }
+    return answer;
+  }
+
+  it('cuts the range as water-service does, and every bucket holds its lowest, average and highest', () => {
+    const answer = pressure('2026-10-09T19:00:00', '2026-10-10T19:00:00');
+
+    expect(answer.bucketSeconds).toBe(300);
+    expect(answer.points?.length).toBeGreaterThan(0);
+    for (const point of answer.points ?? []) {
+      expect(point.min).toBeLessThanOrEqual(point.avg!);
+      expect(point.avg).toBeLessThanOrEqual(point.max!);
+    }
+  });
+
+  it('falls while water is taken in the evening', () => {
+    const points = pressure('2026-10-09T19:00:00', '2026-10-10T19:00:00').points ?? [];
+    const evening = points.find((point) => point.at === '2026-10-09T19:30:00');
+    const night = points.find((point) => point.at === '2026-10-10T01:00:00');
+
+    expect(evening!.min!).toBeLessThan(night!.min! - 1);
+  });
+
+  it('has no point in the silence of the small hours of yesterday, and none after a fresh start', () => {
+    const points = pressure('2026-10-09T00:00:00', '2026-10-10T00:00:00').points ?? [];
+
+    expect(points.some((point) => point.at === '2026-10-09T03:30:00')).toBe(false);
+    expect(pressure('2026-10-09T00:00:00', '2026-10-10T00:00:00', true).points).toEqual([]);
   });
 });

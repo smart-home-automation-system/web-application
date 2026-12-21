@@ -143,6 +143,41 @@ mat-card-content {
   color: var(--mat-sys-on-surface);
 }
 
+// The lamp of the valve (HAS-620, owner 2026-12-21: a closed valve has to be plain at a glance), at the end of the
+// line of its state: lit in the colour of the water while it is open, glowing red - and breathing - while it is
+// closed, a hollow ring while its state is not known. Never the only sign: the words and the icon say it too.
+.valve__lamp {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+  border-radius: 50%;
+  box-sizing: border-box;
+  border: 2px solid var(--mat-sys-outline);
+}
+
+.valve__lamp--open {
+  border: 0;
+  background: var(--app-domain-water);
+  box-shadow: 0 0 6px 1px color-mix(in srgb, var(--app-domain-water) 70%, transparent);
+}
+
+.valve__lamp--closed {
+  border: 0;
+  background: var(--mat-sys-error);
+  box-shadow: 0 0 10px 3px color-mix(in srgb, var(--mat-sys-error) 75%, transparent);
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: valve-lamp-closed 2s ease-in-out infinite;
+  }
+}
+
+@keyframes valve-lamp-closed {
+  50% {
+    box-shadow: 0 0 4px 1px color-mix(in srgb, var(--mat-sys-error) 45%, transparent);
+  }
+}
+
 .tile__detail {
   margin: 4px 0 0;
   font: var(--mat-sys-body-medium);
@@ -182,7 +217,8 @@ mat-card-content {
   margin-inline: auto;
 }
 
-// the second row (owner, 2026-11-09): the consumption, the water per day and the salt, three of one height
+// the second row (owner, 2026-11-09): the consumption, the water per day and the salt, three of one height; the row of
+// the histories the same since HAS-620 (the pressure, the tank, the circulation - two cards before)
 .row {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -191,13 +227,6 @@ mat-card-content {
 
   @media (min-width: 1100px) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-// the history of the tank and of the circulation: two cards of one row (owner, 2026-11-09)
-.row--two {
-  @media (min-width: 900px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

@@ -7,6 +7,7 @@ import {
   solidGapOf,
   summarise,
   toLine,
+  toSpread,
   wallClockOf,
 } from './chart-data';
 
@@ -331,5 +332,62 @@ describe('scheduleLine', () => {
   it('is empty for a room without a schedule', () => {
     expect(scheduleLine([], THURSDAY)).toEqual([]);
     expect(scheduleLine([[], []], THURSDAY)).toEqual([]);
+  });
+});
+
+// HAS-620: the lowest - highest of a bucket as a band, by the rules of a line
+describe('toSpread', () => {
+  const low = (point: Record<string, unknown>) => point['min'];
+  const high = (point: Record<string, unknown>) => point['max'];
+
+  it('pairs the lowest and the highest of every bucket, oldest first', () => {
+    expect(
+      toSpread(
+        [
+          { at: '2026-12-21T18:05:00', min: 3.3, max: 4.9 },
+          { at: '2026-12-21T18:00:00', min: 4.85, max: 4.95 },
+        ],
+        300,
+        low,
+        high,
+      ),
+    ).toEqual([
+      [at('2026-12-21T18:00:00'), 4.85, 4.95],
+      [at('2026-12-21T18:05:00'), 3.3, 4.9],
+    ]);
+  });
+
+  // a missing bucket is a gap, never a 0 (HAS-374)
+  it('breaks in a silence longer than two buckets, at the moment the line breaks', () => {
+    const points = [
+      { at: '2026-12-21T18:00:00', min: 4.85, max: 4.95, avg: 4.9 },
+      { at: '2026-12-21T18:20:00', min: 4.86, max: 4.94, avg: 4.91 },
+    ];
+
+    expect(toSpread(points, 300, low, high)).toEqual([
+      [at('2026-12-21T18:00:00'), 4.85, 4.95],
+      [at('2026-12-21T18:10:00'), null, null],
+      [at('2026-12-21T18:20:00'), 4.86, 4.94],
+    ]);
+    expect(toLine(points, 300, (point) => point['avg'])[1]).toEqual([
+      at('2026-12-21T18:10:00'),
+      null,
+    ]);
+  });
+
+  it('leaves out a bucket without both ends, and reads anything else as nothing', () => {
+    expect(
+      toSpread(
+        [
+          { at: '2026-12-21T18:00:00', min: 4.85 },
+          { at: '2026-12-21T18:05:00', max: 4.9 },
+          { at: '2026-12-21T18:10:00', min: 'x', max: 4.9 },
+        ],
+        300,
+        low,
+        high,
+      ),
+    ).toEqual([]);
+    expect(toSpread(undefined, 300, low, high)).toEqual([]);
   });
 });

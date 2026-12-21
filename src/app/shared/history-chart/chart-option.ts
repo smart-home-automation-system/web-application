@@ -1,7 +1,7 @@
 import type { EChartsCoreOption } from 'echarts/core';
 
 import { dateTimeFormat, numberFormat } from '../../core/i18n/intl-formats';
-import { ChartLine, LinePoint, bridgesOf, gapAround } from './chart-data';
+import { ChartLine, ChartSpread, LinePoint, bridgesOf, gapAround } from './chart-data';
 
 /** A band of values drawn behind the lines - the temperatures the hot water is kept between. */
 export interface ChartBand {
@@ -33,6 +33,11 @@ export interface ChartInput {
   readonly from: number;
   readonly to: number;
   readonly band?: ChartBand;
+  /**
+   * The lowest - highest of every bucket as a shaded band behind the lines (HAS-620), drawn after every line and bridge
+   * so that a line keeps the index of its place; named in the legend, both its ends said in the tooltip.
+   */
+  readonly spread?: ChartSpread;
   /**
    * Moments marked across the chart - the regenerations of the softener on its salt (HAS-402): thin dashed vertical
    * lines, on the wall-clock timeline of the house, with no words in the picture; the caller says next to the chart
@@ -186,8 +191,11 @@ export function chartOption(input: ChartInput, colors: ChartColors): EChartsCore
       textStyle: { ...text, color: colors.strongText },
       // a legend entry is no switch here: a line that vanishes at a click reads as missing data
       selectedMode: false,
-      // one entry per line: the bridges of its gaps carry its name and get none
-      data: input.lines.map((line) => line.name),
+      // one entry per line: the bridges of its gaps carry its name and get none; the band after the lines
+      data: [
+        ...input.lines.map((line) => line.name),
+        ...(input.spread === undefined ? [] : [input.spread.name]),
+      ],
     },
     tooltip: {
       trigger: 'axis',
@@ -240,6 +248,20 @@ export function chartOption(input: ChartInput, colors: ChartColors): EChartsCore
                   escapeHtml(gapSpan(gap.from, gap.to, input.locale)),
               ];
         };
+        /** The band at the moment of the measured point: both its ends, nothing in a gap or outside it. */
+        const spreadRow = () => {
+          const spread = input.spread;
+          const point =
+            spread === undefined || at === undefined
+              ? undefined
+              : spread.points.find(([pointAt]) => pointAt === at);
+          return spread === undefined || point?.[1] == null || point[2] == null
+            ? []
+            : [
+                `${markerOf(colors.lines[spread.color - 1])}${escapeHtml(spread.name)}: ` +
+                  `<strong>${withUnit(`${value.format(point[1])} – ${value.format(point[2])}`, unit)}</strong>`,
+              ];
+        };
         const lines = [
           ...measured.flatMap((hoveredRow) => {
             const reading = measuredValue(hoveredRow);
@@ -247,6 +269,7 @@ export function chartOption(input: ChartInput, colors: ChartColors): EChartsCore
               ? [row(hoveredRow.marker ?? '', hoveredRow.seriesName ?? '', reading)]
               : gapRow(hoveredRow);
           }),
+          ...spreadRow(),
           ...input.lines.flatMap((line) => {
             const asked = line.dashed && at !== undefined ? valueAt(line.points, at) : undefined;
             return asked === undefined
@@ -345,8 +368,52 @@ export function chartOption(input: ChartInput, colors: ChartColors): EChartsCore
               },
             ];
       }),
+      ...spreadSeries(input.spread, colors),
     ],
   };
+}
+
+/**
+ * The band of the lowest - highest (HAS-620) as two stacked series: the lowest drawn as nothing, the distance up to the
+ * highest as a shaded area stacked on it. Neither is a reading of its own: no symbol, no tooltip of the library (the
+ * tooltip says both ends itself), and a break where the history has a gap.
+ */
+function spreadSeries(spread: ChartSpread | undefined, colors: ChartColors): object[] {
+  if (spread === undefined || spread.points.length === 0) {
+    return [];
+  }
+  const color = colors.lines[spread.color - 1];
+  const common = {
+    type: 'line',
+    stack: `${spread.key}-spread`,
+    connectNulls: false,
+    showSymbol: false,
+    silent: true,
+    tooltip: { show: false },
+    emphasis: { disabled: true },
+  };
+  return [
+    {
+      ...common,
+      id: `${spread.key}-low`,
+      // a name the legend does not list: the entry of the band is the shaded series
+      name: `${spread.key}-low`,
+      data: spread.points.map(([at, low]) => [at, low]),
+      lineStyle: { opacity: 0 },
+    },
+    {
+      ...common,
+      id: `${spread.key}-high`,
+      name: spread.name,
+      data: spread.points.map(([at, low, high]) => [
+        at,
+        low === null || high === null ? null : high - low,
+      ]),
+      lineStyle: { opacity: 0 },
+      itemStyle: { color, opacity: 0.4 },
+      areaStyle: { color, opacity: 0.22 },
+    },
+  ];
 }
 
 /**

@@ -843,6 +843,20 @@ e2e/              # Playwright tests
     not reported within 5 minutes). Its age is `measuredAt` - the newest report - out of date past
     `VALVE_OUT_OF_DATE_MS` (3 minutes: two reads of the minute of `ValveReconciliation` missed - **a copy** of that
     interval, change both).
+  - **The lamp of the valve** (HAS-620, owner 2026-12-21: a closed valve has to be plain at a glance): a round lamp at
+    the end of the line of its state (`valve__lamp`, `aria-hidden` - the words say it) - lit in the colour of the water
+    while open, red with a glow that breathes while closed (still under `prefers-reduced-motion`), a hollow ring while
+    the state is not known.
+  - **The pressure history** (HAS-620, `water-service` >= 0.20.0, `GET /water/pressure/history?from=&to=`,
+    `PressureHistory` of `pressure-history.ts`): the first card of the row of the histories, the periods and the gaps
+    of every history (HAS-375 - a bucket the service leaves out is a gap, never 0; the history begins with the deploy of
+    0.20.0, before it a period is "no reading"). The average of a bucket is the line, its `min` - `max` **a band** -
+    `spread` of `HistoryChart` (`ChartSpread`, `toSpread`; two stacked series after every line and bridge: the lowest
+    drawn as nothing, the distance up to the highest shaded; one legend entry, both ends in the tooltip, broken where
+    the line has a gap). The bound of the no-mains alarm is a dashed red line across the axis at `NO_MAINS_BELOW_BAR`
+    (1.0 bar) - **a copy** of `water.alarm.pressure-low-below` (100 kPa), change both. Under the chart the range of
+    the average and of the readings. A `water-service` below 0.20.0 answers 404, told in the card; the mock answers it
+    with `localStorage['mock-water-pressure']` = `old`.
   - **The consumption** asks a range and a day (`at` = the first day of the range, so stepping inside a range asks
     nothing new): a day in hours, a week (Monday to Sunday, as the service) and a month in days, a year in months.
     The buckets drawn are every bucket of `from` - `to` of the answer (`bucketStarts`, on the wall clock); **a bucket
@@ -857,9 +871,9 @@ e2e/              # Playwright tests
   - **The layout** (owner, 2026-11-05, reworked 2026-11-09 with HAS-402), in a page of 1800 px: a row of six cards of
     one size - the valve, the water used, the tank, the demand, the circulation, the alerts of the softener - (two a row
     from 640 px, three from 900 px, six from 1400 px); a row of three charts - the consumption, the water per day of
-    the softener, its salt - (`.row`, three from 1100 px); the softener card as wide; the history of the tank and the
-    history of the circulation, a card each (`.row--two`, two from 900 px - one call, `WaterHistory` with `line`); the
-    circulation runs; the bills at the bottom. What the owner set on the live page, each easy to undo by accident:
+    the softener, its salt - (`.row`, three from 1100 px); the softener card as wide; the row of the histories - the
+    pressure of the valve, the history of the tank and the history of the circulation, a card each (`.row` since
+    HAS-620, three from 1100 px; the last two one call, `WaterHistory` with `line`); the circulation runs; the bills at the bottom. What the owner set on the live page, each easy to undo by accident:
     - **The cards of a row are of one height and the charts of a row on one line**: the chart of each card of the second
       row sits at the bottom of its card (`margin-top: auto`) over a foot of one height (`.chart__foot`, 36 px).
     - **Nothing moves while another period or day is asked for**: `HistoryFrame` puts what stands under its periods in a

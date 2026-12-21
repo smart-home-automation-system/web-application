@@ -40,7 +40,9 @@ test.describe('the history of the hot water', () => {
 
     // the circulation in a card of its own, in the same row (owner, 2026-11-09)
     const circulation = page.getByTestId('circulation-history');
-    await expect(circulation.locator('mat-card-title')).toHaveText('Temperature of the circulation');
+    await expect(circulation.locator('mat-card-title')).toHaveText(
+      'Temperature of the circulation',
+    );
     await expect(await drawn(circulation)).toContainText('Circulation');
     await expect(circulation.getByTestId('history-facts')).toContainText(
       /Circulation\s+25\.0\s+–\s+31\.0 °C/,
@@ -139,6 +141,65 @@ test.describe('the history of the hot water', () => {
     await expect(plot).toContainText('Zasobnik');
     await expect(card.getByRole('radio', { name: '24 godziny' })).toBeChecked();
     await expect(card.getByTestId('history-facts')).toContainText(/Zasobnik\s+37,0\s+–\s+45,0 °C/);
+  });
+});
+
+// HAS-620: the pressure of the water valve, the first card of the row of the histories
+test.describe('the pressure of the water valve', () => {
+  test('draws the average, the band of the lowest - highest and the no-mains line', async ({
+    page,
+  }) => {
+    await page.goto('/water');
+    const card = page.getByTestId('pressure-history');
+
+    await expect(card.locator('mat-card-title')).toHaveText('Water pressure');
+    const plot = await drawn(card);
+    // the legend is part of the picture
+    await expect(plot).toContainText('Average');
+    await expect(plot).toContainText('Lowest – highest');
+    await expect(plot).toContainText('No mains water');
+    await expect(card.getByTestId('pressure-facts')).toContainText(
+      /Average\s+\d\.\d{2}\s+–\s+\d\.\d{2} bar\s+Readings\s+\d\.\d{2}\s+–\s+\d\.\d{2} bar/,
+    );
+    await expect(card.getByRole('alert')).toHaveCount(0);
+
+    // the mock valve was silent yesterday from 03:00 to 04:00 - before the 24 hours: a gap of 7 days, never a 0
+    await card.getByRole('radio', { name: '7 days' }).click();
+    await expect(card.getByRole('radio', { name: '7 days' })).toBeChecked();
+    await drawn(card);
+    await expect(card.getByTestId('chart-gaps')).toHaveCount(1);
+  });
+
+  test('says that a period has no reading before the first stored minute', async ({ page }) => {
+    await useScenario(page, 'no-readings');
+    await page.goto('/water');
+    const card = page.getByTestId('pressure-history');
+
+    await expect(card.getByTestId('history-empty')).toHaveText('No reading in this period.');
+    await expect(card.locator('.chart__plot')).toHaveCount(0);
+  });
+
+  test('tells the 404 of an older service in the card, and the rest of the page keeps working', async ({
+    page,
+  }) => {
+    // a water-service before 0.20.0 has no such endpoint
+    await page.addInitScript(() => localStorage.setItem('mock-water-pressure', 'old'));
+    await page.goto('/water');
+
+    await expect(page.getByTestId('pressure-history').getByRole('alert')).toContainText('404');
+    await drawn(page.getByTestId('water-history'));
+    await expect(page.getByTestId('valve-state')).toContainText('Open');
+  });
+
+  test('speaks Polish', async ({ page }) => {
+    await startIn(page, 'pl');
+    await page.goto('/water');
+    const card = page.getByTestId('pressure-history');
+
+    const plot = await drawn(card);
+    await expect(card.locator('mat-card-title')).toHaveText('Ciśnienie wody');
+    await expect(plot).toContainText('Brak wody z sieci');
+    await expect(card).toContainText('poniżej 1,0 bar');
   });
 });
 

@@ -214,6 +214,18 @@ for (const language of ['en', 'pl'] as const) {
         });
       });
 
+      // the pressure of the water valve (HAS-620): its average, the band of its lowest - highest and the no-mains line
+      test('water pressure, the history of 24 hours', async ({ page }, testInfo) => {
+        await page.clock.setFixedTime(new Date('2026-10-08T12:30:00Z'));
+        await page.goto('/water');
+        const card = page.getByTestId('pressure-history');
+        await expect(card.locator('.chart__plot svg')).toBeVisible();
+        await card.scrollIntoViewIfNeeded();
+        await page.screenshot({
+          path: shot(testInfo.project.name, scheme, language, 'water-pressure-history'),
+        });
+      });
+
       // the dashboards, each in its usual state, just after a start of its service (nothing
       // measured or noted yet) and while the service fails
       for (const [scenario, suffix] of [
