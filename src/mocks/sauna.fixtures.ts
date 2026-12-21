@@ -8,6 +8,7 @@ import {
   SaunaSessions,
   SaunaState,
   SaunaStatistics,
+  SaunaVestibule,
 } from '../app/data-access/sauna/sauna-api';
 import type { MockReply } from './handlers';
 import { householdProfiles } from './household.fixtures';
@@ -34,6 +35,10 @@ import { houseTime } from './house-time';
  * false, production until HAS-613: the plug stays off), `unreachable` - the plug does not answer,
  * `refused` - an on or an off answers `503 PREHEAT_UNREACHABLE`, `old` - a service before 0.6.0 (no automation, the
  * `PUT` a 404), `none` - a service before 0.5.0 (no preheat at all).
+ *
+ * The thermometer of the vestibule (sauna-service >= 0.10.0, HAS-603): heard 40 s ago, a cold vestibule warmed while the
+ * preheat is on. `localStorage['mock-vestibule']`: `stale` - nothing heard for 8 minutes, `none` - not read yet (or a
+ * service before 0.10.0: no `vestibule`).
  */
 
 const MINUTE_MS = 60_000;
@@ -254,13 +259,29 @@ export function saunaState(fresh: boolean, now: Date = new Date()): MockReply {
       ? openSession(open, start, round1(cabinAt(nowWall - silent, all, nowWall)), nowWall)
       : undefined;
   const preheat = preheatOf(nowWall, start);
+  const vestibule = vestibuleOf(nowWall, preheat?.on === true);
   return {
     status: 200,
     body: {
       ...body,
       ...(session === undefined ? {} : { session }),
       ...(preheat === undefined ? {} : { preheat }),
+      ...(vestibule === undefined ? {} : { vestibule }),
     } satisfies SaunaState,
+  };
+}
+
+/** The thermometer of the vestibule: 9.9 °C cold, 17.6 °C while the heater runs; heard 40 s ago or 8 minutes ago. */
+function vestibuleOf(nowWall: number, heated: boolean): SaunaVestibule | undefined {
+  const scenario = readText('mock-vestibule');
+  if (scenario === 'none') {
+    return undefined;
+  }
+  const silent = scenario === 'stale' ? 8 * MINUTE_MS : 40_000;
+  return {
+    temperature: heated ? 17.6 : 9.9,
+    measuredAt: local(nowWall - silent),
+    stale: scenario === 'stale',
   };
 }
 

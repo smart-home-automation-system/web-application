@@ -1192,8 +1192,8 @@ e2e/              # Playwright tests
   administrator's alone (owner, 2026-12-08: no `data.access`), after Media in the menu; domain colour of the heating -
   the sauna is a fire of its own; photo `sauna` - the cabin of a wood-fired sauna with its vestibule, tones `46-255`;
   `SaunaApi` in `data-access/sauna/`; from `sauna-service` >= 0.2.0 (the state and the history) and >= 0.3.0 (the
-  sessions, the statistics and the end by hand), >= 0.5.0 (the preheat plug) and >= 0.6.0 (its automation) behind the
-  gateway >= 0.15.0). What the owner set on the preview, each
+  sessions, the statistics and the end by hand), >= 0.5.0 (the preheat plug), >= 0.6.0 (its automation) and >= 0.10.0
+  (the vestibule thermometer) behind the gateway >= 0.15.0). What the owner set on the preview, each
   easy to undo by accident:
   - **The layout** (owner, 2026-12-11 - it replaced the narrow column beside the chart of 2026-12-10): a page of 1800 px
     **centred** (`margin-inline: auto` - the first version stuck to the left on a wide screen); the top row three cards
@@ -1204,7 +1204,10 @@ e2e/              # Playwright tests
     stand in its bottom right corner at one height** - `mat-card-content` of `sauna-card.scss` is a column that fills
     the card; the read error strip of the light and the preheat is rendered only while there is one (an empty strip is a
     flex item, and its gap lifted the commands 10 px off the corner); the list of the lights keeps `align-content: start`
-    (stretched, it spread Main and Cooling apart).
+    (stretched, it spread Main and Cooling apart). **Since HAS-603** (owner on the preview, 2026-12-21) the card of the
+    cabin is "Cabin and vestibule" and the three cards stay of one width; the error strips of the cabin are rendered only
+    while there is one too, and the preheat puts its state and its commands side by side from 280 px, its facts (the draw, why,
+    the ends) just above the line of its automation (`.facts--low`) - the row is as tall as the cabin card.
   - **One card per call**: the cabin (`GET /sauna` every 15 s - **and the preheat card reads the same call**, an exception
     to "one resource, one card" the owner accepted with the look of 2026-12-11: each of the two tells its freshness and
     its failure), the light (`GET /light/rooms/sauna` of light-service
@@ -1218,6 +1221,14 @@ e2e/              # Playwright tests
     question (`ConfirmDialog`, testId `sauna-end-question`, "Keep it going" focused) - `POST /sauna/session/end?source=
     dashboard&member=` once, with the member of the profile; the sauna and the sessions read again; the question goes
     for good when the session ends by itself, and is never sent for another member the profile changed to.
+  - **The vestibule** (HAS-603, sauna-service >= 0.10.0; owner on the preview 2026-12-21 - in the card of the cabin, not
+    in the preheat card): the phase of the session with its start, forecast and peak **in one line above two halves of
+    one shape** - the cabin and the vestibule, each its name, its temperature and the age of its reading - so the two
+    temperatures stand level (a line between them, side by side from 340 px, one under the other below). `vestibule` of
+    `GET /sauna` read by `toVestibuleView`: no `vestibule` (not read since the start of the service, or a service before
+    0.10.0) is "No reading yet", never zero; "(out of date)" for `stale` (5 minutes without a packet, judged by the
+    service). Information only: nothing acts on it. Its history (`/sauna/vestibule/temperature/history`) is not drawn
+    yet. Mock: `localStorage['mock-vestibule']` = `stale` | `none`; 9.9 °C, 17.6 °C while the mock preheat is on.
   - **The light of the sauna** (owner, 2026-12-10): **two columns** - the lights on the left (a round swatch of the
     colour the light reported, **only while it is on**, a dashed ring otherwise; the name, the state, and on / off as a
     bar of `.segments` with the reported state pressed, neither while not known), **"Turn both off" on the right, in

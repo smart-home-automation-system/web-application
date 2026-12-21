@@ -38,7 +38,7 @@ import {
   describeEndError,
   describeSaunaError,
 } from './sauna-labels';
-import { toSaunaStateView } from './sauna-views';
+import { toSaunaStateView, toVestibuleView } from './sauna-views';
 
 /** The one key of the commands of the card. */
 const END = 'end';
@@ -49,7 +49,8 @@ const ONE_DECIMAL: Intl.NumberFormatOptions = {
 };
 
 /**
- * The sauna now (HAS-599, `GET /sauna`): idle, heating or ready with since when, the cabin with the age of its reading,
+ * The sauna now (HAS-599, `GET /sauna`), since HAS-603 in two halves - the cabin and the vestibule (its thermometer
+ * with the age of its reading, information only). The cabin: idle, heating or ready with since when, the cabin with the age of its reading,
  * the peak of the open session, while heating when it is expected to be ready (HAS-602) - and while a session lasts
  * "End the session" in the bottom right corner, which asks first in a window over the page ("Keep it going" focused),
  * then sends `POST /sauna/session/end` once with the member of the profile and reads the state and the sessions again;
@@ -92,62 +93,32 @@ const ONE_DECIMAL: Intl.NumberFormatOptions = {
           @if (resource().loading()) {
             <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('sauna.loading')" />
           } @else {
-            <div class="split">
-              <div class="split__lead">
-                <!-- the phase in words and by its icon, never by the colour alone -->
-                <div class="state" data-testid="sauna-phase" [attr.data-phase]="view.phase">
-                  <mat-icon class="state__icon" aria-hidden="true">{{
-                    icons[view.phase]
-                  }}</mat-icon>
-                  <span class="state__word">
-                    @if (view.word; as word) {
-                      {{ word }}
-                    } @else {
-                      {{ t(labels[view.phase]) }}
-                    }
-                  </span>
-                  @if (view.since; as since) {
-                    <span class="state__since" data-testid="sauna-since">{{
-                      t('sauna.state.since', { time: since | houseDateTime: formatOf(since) })
-                    }}</span>
-                  } @else if (view.phase === 'idle' && idleSince(); as ended) {
-                    <span class="state__since" data-testid="sauna-since">{{
-                      t('sauna.state.idleSince', { time: ended | houseDateTime: formatOf(ended) })
-                    }}</span>
-                  }
-                </div>
-
-                <div
-                  class="cabin"
-                  [class.cabin--stale]="view.stale"
-                  data-testid="sauna-temperature"
-                >
-                  @if (view.temperature !== undefined) {
-                    <span class="cabin__value">{{
-                      view.temperature | localNumber: oneDecimal
-                    }}</span>
-                    <span class="cabin__unit">°C</span>
+            @let room = vestibule();
+            <!-- HAS-603 (owner, the preview of 2026-12-21): the session in one line, then two halves of one shape -
+                 the cabin and the vestibule - so their temperatures stand level -->
+            <div class="session">
+              <!-- the phase in words and by its icon, never by the colour alone -->
+              <div class="state" data-testid="sauna-phase" [attr.data-phase]="view.phase">
+                <mat-icon class="state__icon" aria-hidden="true">{{ icons[view.phase] }}</mat-icon>
+                <span class="state__word">
+                  @if (view.word; as word) {
+                    {{ word }}
                   } @else {
-                    <span class="cabin__none">{{ t('sauna.state.noReading') }}</span>
+                    {{ t(labels[view.phase]) }}
                   }
-                </div>
+                </span>
+                @if (view.since; as since) {
+                  <span class="state__since" data-testid="sauna-since">{{
+                    t('sauna.state.since', { time: since | houseDateTime: formatOf(since) })
+                  }}</span>
+                } @else if (view.phase === 'idle' && idleSince(); as ended) {
+                  <span class="state__since" data-testid="sauna-since">{{
+                    t('sauna.state.idleSince', { time: ended | houseDateTime: formatOf(ended) })
+                  }}</span>
+                }
               </div>
-
-              <dl class="facts">
-                <div>
-                  <dt>{{ t('sauna.state.measured') }}</dt>
-                  <dd data-testid="sauna-measured">
-                    @if (view.measuredAt; as measured) {
-                      {{ measured | houseAge }}
-                      @if (view.stale) {
-                        <span class="old">({{ t('sauna.state.old') }})</span>
-                      }
-                    } @else {
-                      {{ t('sauna.state.notRead') }}
-                    }
-                  </dd>
-                </div>
-                @if (view.open) {
+              @if (view.open) {
+                <dl class="session__facts">
                   <div>
                     <dt>{{ t('sauna.state.started') }}</dt>
                     <dd data-testid="sauna-started">
@@ -163,7 +134,11 @@ const ONE_DECIMAL: Intl.NumberFormatOptions = {
                     <div>
                       <dt>{{ t('sauna.state.forecast') }}</dt>
                       <dd data-testid="sauna-forecast">
-                        {{ t('sauna.state.about', { time: forecast | houseDateTime: formatOf(forecast) }) }}
+                        {{
+                          t('sauna.state.about', {
+                            time: forecast | houseDateTime: formatOf(forecast),
+                          })
+                        }}
                       </dd>
                     </div>
                   }
@@ -177,11 +152,80 @@ const ONE_DECIMAL: Intl.NumberFormatOptions = {
                       }
                     </dd>
                   </div>
-                }
-              </dl>
+                </dl>
+              }
+            </div>
+            <div class="halves">
+              <section class="half" data-testid="sauna-cabin">
+                <h3 class="half__title">{{ t('sauna.state.cabin') }}</h3>
+                <div
+                  class="cabin"
+                  [class.cabin--stale]="view.stale"
+                  data-testid="sauna-temperature"
+                >
+                  @if (view.temperature !== undefined) {
+                    <span class="cabin__value">{{
+                      view.temperature | localNumber: oneDecimal
+                    }}</span>
+                    <span class="cabin__unit">°C</span>
+                  } @else {
+                    <span class="cabin__none">{{ t('sauna.state.noReading') }}</span>
+                  }
+                </div>
+                <dl class="facts">
+                  <div>
+                    <dt>{{ t('sauna.state.measured') }}</dt>
+                    <dd data-testid="sauna-measured">
+                      @if (view.measuredAt; as measured) {
+                        {{ measured | houseAge }}
+                        @if (view.stale) {
+                          <span class="old">({{ t('sauna.state.old') }})</span>
+                        }
+                      } @else {
+                        {{ t('sauna.state.notRead') }}
+                      }
+                    </dd>
+                  </div>
+                </dl>
+              </section>
+              <section class="half half--vestibule" data-testid="sauna-vestibule">
+                <h3 class="half__title">{{ t('sauna.state.vestibule') }}</h3>
+                <div
+                  class="cabin"
+                  [class.cabin--stale]="room.stale"
+                  data-testid="vestibule-temperature"
+                >
+                  @if (room.temperature !== undefined) {
+                    <span class="cabin__value">{{
+                      room.temperature | localNumber: oneDecimal
+                    }}</span>
+                    <span class="cabin__unit">°C</span>
+                  } @else {
+                    <span class="cabin__none">{{ t('sauna.state.noReading') }}</span>
+                  }
+                </div>
+                <dl class="facts">
+                  <div>
+                    <dt>{{ t('sauna.state.measured') }}</dt>
+                    <dd data-testid="vestibule-measured">
+                      @if (room.measuredAt; as measured) {
+                        {{ measured | houseAge }}
+                        @if (room.stale) {
+                          <span class="old">({{ t('sauna.state.old') }})</span>
+                        }
+                      } @else {
+                        {{ t('sauna.state.notRead') }}
+                      }
+                    </dd>
+                  </div>
+                </dl>
+              </section>
             </div>
           }
-          <app-api-error-strip [error]="resource().error()" [describeWith]="describeRead" />
+          <!-- only while there is one: an empty strip is a flex item, and its gap lifted the card (HAS-603) -->
+          @if (resource().error(); as failed) {
+            <app-api-error-strip [error]="failed" [describeWith]="describeRead" />
+          }
 
           <!-- the end by hand, only while a session lasts; its outcome under it -->
           @if (sending()) {
@@ -191,11 +235,13 @@ const ONE_DECIMAL: Intl.NumberFormatOptions = {
               [attr.aria-label]="t('sauna.end.sending')"
             />
           }
-          <app-api-error-strip
-            data-testid="sauna-end-failure"
-            [error]="failure()"
-            [describeWith]="describeEnd"
-          />
+          @if (failure(); as failed) {
+            <app-api-error-strip
+              data-testid="sauna-end-failure"
+              [error]="failed"
+              [describeWith]="describeEnd"
+            />
+          }
           @if (view.open) {
             <div class="commands">
               <button
@@ -221,16 +267,65 @@ const ONE_DECIMAL: Intl.NumberFormatOptions = {
       container-type: inline-size;
     }
 
-    // the phase and the cabin on the left, the facts beside them - one column on a narrow card
-    .split {
+    // HAS-603: the cabin and the vestibule side by side, a line between them - one under the other on a narrow card
+    .halves {
       display: grid;
-      gap: 10px 24px;
-      align-items: center;
+      gap: 14px 24px;
     }
 
-    @container (min-width: 420px) {
-      .split {
-        grid-template-columns: auto minmax(0, 1fr);
+    @container (min-width: 340px) {
+      .halves {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .half--vestibule {
+        padding-left: 24px;
+        border-left: 1px solid var(--app-glass-edge);
+      }
+    }
+
+    // both halves of one shape: the name, the temperature, the age of its reading
+    .half {
+      display: grid;
+      gap: 8px;
+      align-content: start;
+    }
+
+    .half__title {
+      margin: 0;
+      font: var(--mat-sys-title-small);
+      color: var(--mat-sys-on-surface-variant);
+    }
+
+    // the session in one line: the phase on the left, its start, forecast and peak beside it - wrapping on a narrow card
+    .session {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px 24px;
+    }
+
+    .session__facts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 20px;
+      margin: 0;
+      font: var(--mat-sys-body-medium);
+
+      > div {
+        display: flex;
+        gap: 6px;
+      }
+
+      dt {
+        color: var(--mat-sys-on-surface-variant);
+      }
+
+      dd {
+        margin: 0;
+        color: var(--mat-sys-on-surface);
+        font-variant-numeric: tabular-nums;
       }
     }
 
@@ -292,6 +387,7 @@ export class SaunaStateCard {
   protected readonly describeEnd = describeEndError;
 
   protected readonly state = computed(() => toSaunaStateView(this.resource().value()));
+  protected readonly vestibule = computed(() => toVestibuleView(this.resource().value()));
   protected readonly member = computed(() => this.profile()?.name);
   private readonly command = computed(() => this.commands.stateOf(END));
   protected readonly sending = computed(() => this.command()?.sending === true);

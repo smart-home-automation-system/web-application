@@ -3101,7 +3101,9 @@ export const en = {
       unknown: 'State not known',
     },
     state: {
-      title: 'Cabin',
+      title: 'Cabin and vestibule',
+      cabin: 'Cabin',
+      vestibule: 'Vestibule',
       since: 'since {{ time }}',
       idleSince: 'last session ended {{ time }}',
       noReading: 'No reading yet',

@@ -59,6 +59,18 @@ export interface SaunaPreheat {
 }
 
 /**
+ * The thermometer of the vestibule, `vestibule` of `GET /sauna` (sauna-service >= 0.10.0, HAS-603): a BLU H&T heard by a
+ * Bluetooth gateway, read every minute. Left out while the service has not read it since its start (and by an older
+ * service) - never a default. `measuredAt` is when the gateway heard the sensor; `stale` - nothing heard for 5 minutes.
+ * Information only: nothing acts on it.
+ */
+export interface SaunaVestibule {
+  readonly temperature?: number;
+  readonly measuredAt?: string;
+  readonly stale?: boolean;
+}
+
+/**
  * The sauna now, `GET /sauna` (sauna-service >= 0.2.0, HAS-592), answered from memory. `temperature` and `measuredAt`
  * are left out while the service has not read the cabin probe since its start - never a default; `stale` says the
  * reading is older than 3 minutes (or there is none). `session` is left out while the sauna is idle - and also right
@@ -71,6 +83,8 @@ export interface SaunaState {
   readonly session?: OpenSaunaSession;
   /** sauna-service >= 0.5.0. */
   readonly preheat?: SaunaPreheat;
+  /** sauna-service >= 0.10.0. */
+  readonly vestibule?: SaunaVestibule;
 }
 
 /** A bucket of the history of the cabin: the average, the lowest and the highest reading in it, in °C. */
