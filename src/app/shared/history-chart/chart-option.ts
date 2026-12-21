@@ -259,7 +259,7 @@ export function chartOption(input: ChartInput, colors: ChartColors): EChartsCore
             ? []
             : [
                 `${markerOf(colors.lines[spread.color - 1])}${escapeHtml(spread.name)}: ` +
-                  `<strong>${withUnit(`${value.format(point[1])} – ${value.format(point[2])}`, unit)}</strong>`,
+                  `<strong>${withUnit(value.format(point[1]) + ' – ' + value.format(point[2]), unit)}</strong>`,
               ];
         };
         const lines = [
