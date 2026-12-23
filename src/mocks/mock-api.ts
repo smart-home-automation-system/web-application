@@ -8,6 +8,7 @@ import {
 import { Provider } from '@angular/core';
 import { Observable, delay, of, switchMap, throwError, timer } from 'rxjs';
 
+import { writeText } from '../app/core/storage/browser-storage';
 import { MOCK_HANDLERS, MockReply } from './handlers';
 import { PUSH_PLATFORM } from '../app/core/push/push-platform';
 import { mockPushPlatform } from './mock-push';
@@ -32,6 +33,7 @@ const MARKER = 'smart-home-mock-api-enabled';
 const LATENCY_MS = 150;
 const API_PREFIX = '/home/';
 
+rememberMocksOfAddress();
 console.info(`[${MARKER}] backend calls are answered from src/mocks, scenario: ${scenario()}`);
 
 const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
@@ -67,6 +69,18 @@ export const mockApiProviders: readonly Provider[] = [
   // HAS-611: the camera relay is no call of the API - frames and streams are drawn in the page
   { provide: CAMERA_TRANSPORT, useFactory: mockCameraTransport },
 ];
+
+/**
+ * An address can carry the state of the mock house (HAS-628): `/waste?mock-waste=empty` writes `mock-waste` to the
+ * storage before the first call, an empty value (`?mock-waste=`) removes it - so a preview of a state is a link.
+ */
+function rememberMocksOfAddress(): void {
+  for (const [key, value] of new URLSearchParams(location.search)) {
+    if (key.startsWith('mock-')) {
+      writeText(key, value === '' ? undefined : value);
+    }
+  }
+}
 
 function answer(
   request: HttpRequest<unknown>,

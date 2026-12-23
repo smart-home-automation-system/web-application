@@ -1,0 +1,45 @@
+// The two windows of the waste administration (HAS-628): the form of a day and the checklist of the recipients
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  // room for the floating label of the first field
+  padding-top: 8px;
+}
+
+.date {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+  color: var(--mat-sys-on-surface);
+}
+
+.fractions {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    padding: 0 0 4px;
+    font: var(--mat-sys-body-medium);
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.note {
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.problems {
+  margin: 0;
+  padding: 8px 12px 8px 28px;
+  border-radius: var(--mat-sys-corner-small);
+  background: var(--mat-sys-error-container);
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-error-container);
+}

@@ -1,6 +1,23 @@
 <ng-container *transloco="let t">
   <header class="page-header">
     <h1>{{ t('nav.waste') }}</h1>
+    <div class="page-header__actions">
+      <a matButton="outlined" routerLink="/waste/segregation" data-testid="waste-guide">
+        <mat-icon>recycling</mat-icon>{{ t('waste.guide.open') }}
+      </a>
+      <!-- the administrator's; only over a schedule that was read: a day already in it is not added twice -->
+      @if (isAdmin() && days() !== undefined) {
+        <button
+          matButton="filled"
+          type="button"
+          data-testid="waste-add"
+          [disabled]="busy()"
+          (click)="openDay()"
+        >
+          <mat-icon>add</mat-icon>{{ t('waste.admin.add') }}
+        </button>
+      }
+    </div>
   </header>
 
   <!-- a day of the calendar: its number and month, and the weekday under them -->
@@ -13,7 +30,7 @@
 
   <div class="page">
     <app-sources-strip
-      [sources]="sources"
+      [sources]="sources()"
       domain="waste"
       loadingLabel="waste.loading"
       [describeWith]="describeError"
@@ -47,6 +64,7 @@
                     <li
                       class="day"
                       [class.day--next]="first"
+                      [class.day--editable]="isAdmin()"
                       data-testid="waste-day"
                       [attr.data-date]="day.date"
                     >
@@ -58,6 +76,47 @@
                       <span class="day__left" data-testid="waste-days-left">{{
                         daysLeft(day) | displayText
                       }}</span>
+                      @if (isAdmin()) {
+                        <span class="day__actions">
+                          <button
+                            matIconButton
+                            type="button"
+                            data-testid="waste-change"
+                            [disabled]="busy()"
+                            (click)="openDay(day)"
+                          >
+                            <mat-icon>edit</mat-icon>
+                            <span class="visually-hidden"
+                              >{{ t('waste.admin.change') }}&ngsp;{{
+                                day.date + 'T00:00' | houseDateTime: DAY_AND_MONTH
+                              }}</span
+                            >
+                          </button>
+                          <button
+                            matIconButton
+                            type="button"
+                            data-testid="waste-remove"
+                            [disabled]="busy()"
+                            (click)="askRemoval(day)"
+                          >
+                            <mat-icon>delete</mat-icon>
+                            <span class="visually-hidden"
+                              >{{ t('waste.admin.remove') }}&ngsp;{{
+                                day.date + 'T00:00' | houseDateTime: DAY_AND_MONTH
+                              }}</span
+                            >
+                          </button>
+                        </span>
+                      }
+                      @if (removalFailure(day); as failed) {
+                        <app-api-error-strip
+                          class="day__strip"
+                          data-testid="waste-remove-failure"
+                          [error]="failed.error"
+                          [summary]="t(failed.summary)"
+                          [describeWith]="describeError"
+                        />
+                      }
                       @if (day.putOut; as putOut) {
                         <div class="day__confirmed" data-testid="waste-put-out">
                           <mat-icon aria-hidden="true">check_circle</mat-icon>
@@ -169,6 +228,10 @@
           </mat-card>
         </div>
       }
+    }
+
+    @if (isAdmin()) {
+      <app-waste-recipients-card />
     }
   </div>
 </ng-container>

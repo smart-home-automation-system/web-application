@@ -129,6 +129,13 @@ const pages: Page[] = [
     loadComponent: () => import('./features/waste/waste-page').then((m) => m.WastePage),
   },
   {
+    // HAS-628: the segregation rules of the leaflet, a sub-page of the waste for every member
+    path: 'waste/segregation',
+    title: 'waste.guide.title',
+    data: { access: 'member', background: 'waste' },
+    loadComponent: () => import('./features/waste/segregation-page').then((m) => m.SegregationPage),
+  },
+  {
     // HAS-438: the switch of the heating of the whole house, for a member granted it alone
     path: 'house-heating',
     title: 'nav.houseHeating',

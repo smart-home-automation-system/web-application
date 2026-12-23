@@ -355,8 +355,12 @@ dashboards:
   - **Requests** (`/requests`): the household requests (HAS-411, below) on a page of its own, as two cards.
   - **Waste** (`/waste`, HAS-627): the waste collections of the leaflet - the upcoming ones with their fractions in the
     colours of the leaflet and the days left, and the past ones of this year greyed out, with who confirmed the waste was
-    out and when, or "not confirmed". **Undo** takes a confirmation back until 07:00 of the collection day. Needs
+    out and when, or "not confirmed". **Undo** takes a confirmation back until 07:00 of the collection day. The
+    administrator also corrects the schedule there (HAS-628) - adds a day, changes its fractions, removes it after a
+    question - and chooses who gets the reminders. Needs
     `database-service` 0.31.0; against an older one the page and its tile show the 404 and the rest works.
+    **What goes where** (`/waste/segregation`, HAS-628) is the segregation sheet of the leaflet: a card per bag with what
+    goes in, what does not and what to remember.
   - **Settings** (`/settings`): the appearance and the notifications of this device for every member; the
     palette for the administrator alone.
   - **House heating** (`/house-heating`): the switch of the heating of the whole house, the card of the heating
@@ -653,7 +657,8 @@ in the browser console set `localStorage['mock-scenario']` to `offline` (no answ
 `server-error` (every call answers 502), `no-readings` (the services answer as they do just
 after a start, before anything was measured) or `writes-fail` (reads answer as usual, every
 change answers 500 - a heating switch the house did not carry out) and reload; remove the key
-to go back. The mock household lives by a routine worked out from the clock, with a history
+to go back. Any `mock-...` key can also come in the address (`/waste?mock-waste=empty`; an empty value
+removes it). The mock household lives by a routine worked out from the clock, with a history
 of twelve days and one member the detection has never seen. The heating of the mock house can
 be switched: it lives in the memory of the page,
 and a reload is the house as it started. **`npm start` talks to the real gateway - the switch
@@ -783,8 +788,11 @@ Endpoints used today:
 | `POST` | `/home/household/member/{name}/requests` | Writes a request for that member: body `{text, author}`, the author the member of the profile; the text checked first as the service checks it |
 | `PUT` | `/home/household/member/{name}/requests/{id}/done?member=` | Ticks a request off as the member of the profile; the list is read again |
 | `DELETE` | `/home/household/member/{name}/requests/{id}` | Removes a request; `NOT_FOUND_REQUEST` counts as removed. The codes `INVALID_REQUEST`, `MEMBER_SWITCHED_OFF` and `NOT_FOUND_HOUSEHOLD_MEMBER` have texts |
-| `GET` | `/home/household/waste/collections?from=&to=` | The waste collections of the year before, this one and the next - the date, the fractions, who confirmed the waste was out and when (the strip of every page, the waste page, overview), every 60 s and right after a change. Needs `database-service` 0.31.0, like the three below |
-| `GET` | `/home/household/waste/recipients` | The names of the members the strip is for, every 5 min |
+| `GET` | `/home/household/waste/collections?from=&to=` | The waste collections of the year before, this one and the next - the date, the fractions, who confirmed the waste was out and when (the strip of every page, the waste page, overview), every 60 s and right after a change. Needs `database-service` 0.31.0, like the six below |
+| `PUT` | `/home/household/waste/collections/{date}` | Adds a collection day or replaces its fractions (`{ "fractions": [...] }`, the waste page, the administrator); the days are read again. `INVALID_WASTE_SCHEDULE` has a text |
+| `DELETE` | `/home/household/waste/collections/{date}` | Removes a collection day after a confirmation (the waste page, the administrator); `NOT_FOUND_WASTE_COLLECTION` counts as removed |
+| `GET` | `/home/household/waste/recipients` | The names of the members the reminders and the strip are for, every 5 min and right after a change |
+| `PUT` | `/home/household/waste/recipients` | Replaces the list of the recipients, a JSON array of names (the waste page, the administrator); `INVALID_WASTE_RECIPIENTS` has a text |
 | `PUT` | `/home/household/waste/collections/{date}/put-out?member=` | Confirms the waste of the day is out, by the member of the profile, at once; the first confirmation stays. `NOT_FOUND_WASTE_COLLECTION` and `NOT_FOUND_HOUSEHOLD_MEMBER` have texts |
 | `DELETE` | `/home/household/waste/collections/{date}/put-out` | Takes the confirmation back (the waste page, until 07:00 of the collection day) |
 | `GET` | `/home/appliance` | The appliances of the household with their state, `finishedAt` and `awaitingSince` (the notice of every page, my room, overview), polled every 30 s and right after an acknowledgement. Needs `appliance-service` 0.3.0 and `api-gateway-service` 0.9.0 or later |

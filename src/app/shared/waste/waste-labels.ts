@@ -43,6 +43,9 @@ export function fractionText(fraction: string): DisplayText {
 export const WASTE_ERROR_TEXTS: Readonly<Record<string, MessageKey>> = {
   NOT_FOUND_WASTE_COLLECTION: 'waste.error.noCollection',
   NOT_FOUND_HOUSEHOLD_MEMBER: 'waste.error.noMember',
+  // the corrections of the administrator (HAS-628)
+  INVALID_WASTE_SCHEDULE: 'waste.error.invalidDay',
+  INVALID_WASTE_RECIPIENTS: 'waste.error.invalidRecipients',
 };
 
 export function describeWasteError(error: ApiError): DisplayText {

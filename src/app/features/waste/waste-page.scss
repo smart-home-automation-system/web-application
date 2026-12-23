@@ -2,6 +2,20 @@
   display: block;
 }
 
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .page {
   display: flex;
   flex-direction: column;
@@ -70,6 +84,19 @@ mat-card-header {
   & + & {
     border-top: 1px solid var(--app-glass-edge);
   }
+}
+
+// the administrator's: the buttons of a day at the end of its line (HAS-628)
+.day--editable {
+  grid-template-columns: 8.5em minmax(0, 1fr) auto auto;
+}
+
+.day__actions {
+  display: flex;
+}
+
+.day__strip {
+  grid-column: 1 / -1;
 }
 
 // the next collection is what the page is opened for
@@ -172,5 +199,15 @@ mat-card-header {
   .day__fractions {
     grid-row: 2;
     grid-column: 1 / -1;
+  }
+
+  // the buttons beside the fractions, under the days left
+  .day--editable .day__fractions {
+    grid-column: 1;
+  }
+
+  .day__actions {
+    grid-row: 2;
+    grid-column: 2;
   }
 }

@@ -102,6 +102,74 @@ describe('WasteApi, through the store of the application', () => {
     read().flush([OPEN]);
   });
 
+  // HAS-628: the corrections of the administrator
+  it('sets the fractions of a day, over only once the days were read again', async () => {
+    const outcome = store.collections.setDay('2027-01-25', ['bio']);
+    const write = http.expectOne({
+      method: 'PUT',
+      url: '/home/household/waste/collections/2027-01-25',
+    });
+    expect(write.request.body).toEqual({ fractions: ['bio'] });
+    expect(store.collections.editing()).toBe(true);
+    write.flush({ date: '2027-01-25', fractions: ['bio'] });
+    await settled();
+    expect(store.collections.value()).toEqual([OPEN]);
+
+    read().flush([OPEN, { date: '2027-01-25', fractions: ['bio'] }]);
+    expect(await outcome).toEqual({ carriedOut: true });
+    expect(store.collections.value()).toHaveLength(2);
+    expect(store.collections.editing()).toBe(false);
+  });
+
+  it('removes a day, and resolves with the code of a refusal after the read', async () => {
+    const outcome = store.collections.removeDay('2027-01-11');
+    http
+      .expectOne({ method: 'DELETE', url: '/home/household/waste/collections/2027-01-11' })
+      .flush(
+        { errors: [{ message: 'gone', code: 'NOT_FOUND_WASTE_COLLECTION' }] },
+        { status: 404, statusText: 'Not Found' },
+      );
+    await settled();
+    read().flush([]);
+
+    const { carriedOut, failure } = await outcome;
+    expect(carriedOut).toBe(false);
+    expect(failure?.hasCode('NOT_FOUND_WASTE_COLLECTION')).toBe(true);
+    // told where the day was removed, not as a failed confirmation
+    expect(store.collections.failure()).toBeUndefined();
+  });
+
+  it('never sends a correction and a confirmation at once', async () => {
+    store.collections.undo('2027-01-11');
+    expect(await store.collections.removeDay('2027-01-11')).toEqual({ carriedOut: false });
+    http.expectOne({ method: 'DELETE', url: PUT_OUT }).flush(null, NO_CONTENT);
+    read().flush([OPEN]);
+    await settled();
+
+    const removal = store.collections.removeDay('2027-01-11');
+    store.collections.putOut('2027-01-11', 'Aurelia');
+    http
+      .expectOne({ method: 'DELETE', url: '/home/household/waste/collections/2027-01-11' })
+      .flush(null, NO_CONTENT);
+    await settled();
+    read().flush([]);
+    expect(await removal).toEqual({ carriedOut: true });
+  });
+
+  it('replaces the whole list of the recipients and reads it back', async () => {
+    const outcome = store.recipients.replace(['Borys']);
+    const write = http.expectOne({ method: 'PUT', url: '/home/household/waste/recipients' });
+    expect(write.request.body).toEqual(['Borys']);
+    write.flush(['Borys']);
+    await settled();
+    expect(store.recipients.value()).toEqual(['Aurelia']);
+
+    vi.advanceTimersByTime(1);
+    http.expectOne({ method: 'GET', url: '/home/household/waste/recipients' }).flush(['Borys']);
+    expect(await outcome).toEqual({ carriedOut: true });
+    expect(store.recipients.value()).toEqual(['Borys']);
+  });
+
   // carried out all the same: once the day was read as asked, an undo of somebody else brings no old failure back
   it('forgets a failure for good once the day reads as it was asked for', async () => {
     store.collections.putOut('2027-01-11', 'Aurelia');

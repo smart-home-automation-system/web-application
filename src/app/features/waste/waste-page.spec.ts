@@ -1,9 +1,11 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { FakeResource, answer, fail, fakeResource } from '../../../testing/fake-resource';
 import { provideI18nTesting, useLanguage } from '../../../testing/i18n';
 import { ApiError } from '../../core/api/api-error';
+import { ProfileStore } from '../../core/profile/profile-store';
 import { FailedWasteChange, WasteCollection } from '../../data-access/waste/waste-api';
 import { WasteStore } from '../../data-access/waste/waste-store';
 import { WastePage } from './waste-page';
@@ -37,6 +39,12 @@ describe('WastePage', () => {
     TestBed.configureTestingModule({
       providers: [
         provideI18nTesting(),
+        provideRouter([]),
+        // a resident: what the administrator is offered besides is waste-admin.spec.ts
+        {
+          provide: ProfileStore,
+          useValue: { profile: signal({ name: 'Borys', role: 'resident' }) },
+        },
         { provide: WasteStore, useFactory: () => ({ collections: { ...days, failure, undo } }) },
       ],
     });
