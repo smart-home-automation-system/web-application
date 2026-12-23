@@ -2580,6 +2580,7 @@ export const en = {
       out: 'Does not go in',
       remember: 'Remember',
       collectedAs: 'Collection:',
+      complaint: 'A complaint about a collection can be made within 3 days of it.',
       paper: {
         title: 'Paper',
         in: {
@@ -2674,6 +2675,7 @@ export const en = {
         },
         remember: {
           loose: 'put it in loose, without packaging or extra plastic bags',
+          relief: 'with the composting relief, bio waste is not collected',
         },
       },
       textiles: {
@@ -2710,6 +2712,7 @@ export const en = {
         out: {
           batteries: 'batteries and accumulators',
           electronics: 'used electrical and electronic equipment',
+          chemicals: 'chemicals',
           medicines: 'expired medicines',
           lamps: 'fluorescent tubes and other dangerous light sources',
           construction: 'construction and bulky waste',

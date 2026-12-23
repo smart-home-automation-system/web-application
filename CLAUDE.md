@@ -1677,7 +1677,9 @@ e2e/              # Playwright tests
     The rules are the texts themselves (`waste.guide.<bag>.in` / `out` / `remember`): a card lists the keys of `en.ts` in their order.
     **Only what the leaflet says**, in our own words - a rule is added from a leaflet, never from memory. **The address of the
     collection point, the sector and the streets stay out**: the repository is public. Paper, metals and glass are one
-    fraction of the schedule (`selective`), so `paper` and `glass` are colours of the sheet only.
+    fraction of the schedule (`selective`), so `paper` and `glass` are colours of the sheet only. Since HAS-640 the note about
+    every collection (a complaint within 3 days, `waste.guide.complaint`) is a line of its own above the cards, and what the
+    composting relief means stands on the card of bio (owner on the preview, 2026-12-23).
   - The mock (`waste.fixtures.ts`): a schedule around today, the next collection in five days (so no page carries the strip
     unasked), the recipients Aurelia and Borys; `localStorage['mock-waste']` = the days left as a number | `confirmed` |
     `empty`; `mock-waste-recipients` = `none` | `switched-off` (Emil on the list); `mock-waste-refuses` = `true` refuses every

@@ -10,6 +10,29 @@
   gap: 12px;
 }
 
+// as wide as the cards under it
+.complaint {
+  --app-domain: var(--app-domain-waste);
+
+  width: min(100%, 1480px);
+  margin: 0 auto 12px;
+
+  mat-card-content {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+
+  mat-icon {
+    flex: none;
+  }
+
+  p {
+    margin: 0;
+    font: var(--mat-sys-body-medium);
+  }
+}
+
 // the cards of a row are of one height
 .cards {
   display: grid;
