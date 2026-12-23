@@ -128,7 +128,8 @@ import { WasteRecipientsDialog, WasteRecipientsDialogData } from './waste-recipi
 })
 export class WasteRecipientsCard {
   private readonly dialog = inject(MatDialog);
-  private readonly members = inject(ProfileStore).members;
+  private readonly profiles = inject(ProfileStore);
+  private readonly members = this.profiles.members;
   protected readonly recipients = inject(WasteStore).recipients;
 
   /** The recipients; `undefined` while the list is not known. Who is switched off is said only once the members are. */
@@ -140,6 +141,8 @@ export class WasteRecipientsCard {
   );
 
   protected change(): void {
+    // a member switched on or off a moment ago
+    void this.profiles.refresh();
     this.dialog.open<WasteRecipientsDialog, WasteRecipientsDialogData>(WasteRecipientsDialog, {
       ...WASTE_DIALOG_SIZE,
       data: { recipients: this.recipients },

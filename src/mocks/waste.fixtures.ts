@@ -73,7 +73,8 @@ export function replaceWasteRecipients(body: unknown): MockReply {
   if (refuses() || names.length !== members.length || new Set(names).size !== names.length) {
     return refused('INVALID_WASTE_RECIPIENTS', 'Invalid waste collection recipients', 400);
   }
-  recipients = names.sort((first, second) => first.localeCompare(second));
+  names.sort((first, second) => first.localeCompare(second));
+  recipients = names;
   return { status: 200, body: recipients };
 }
 

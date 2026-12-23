@@ -113,11 +113,6 @@ export class WasteRecipientsDialog {
     ),
   );
 
-  constructor() {
-    // a member switched on or off a moment ago
-    void this.profiles.refresh();
-  }
-
   protected isChosen(name: string): boolean {
     return this.picks()[name] ?? this.atTheStart.some((one) => sameName(one, name));
   }

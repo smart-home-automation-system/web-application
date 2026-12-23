@@ -35,6 +35,25 @@ describe('SegregationPage', () => {
     });
   });
 
+  it('has every rule of the leaflet', () => {
+    expect(
+      SEGREGATION_RULES.map(({ goesIn, staysOut, remember }) => [
+        goesIn.length,
+        staysOut.length,
+        remember.length,
+      ]),
+    ).toEqual([
+      [6, 6, 3],
+      [9, 7, 3],
+      [3, 8, 3],
+      [4, 7, 1],
+      [6, 4, 1],
+      [7, 7, 1],
+      [4, 3, 1],
+      [1, 3, 0],
+    ]);
+  });
+
   it('names no rule twice within a bag', () => {
     for (const { id, goesIn, staysOut, remember } of SEGREGATION_RULES) {
       const all = [...goesIn, ...staysOut, ...remember];

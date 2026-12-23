@@ -1674,6 +1674,7 @@ e2e/              # Playwright tests
     - The codes `INVALID_WASTE_SCHEDULE` and `INVALID_WASTE_RECIPIENTS` are in `WASTE_ERROR_TEXTS` too.
   - **The segregation sheet** (HAS-628, `/waste/segregation`, a sub-page for every member, "What goes where" of the page
     header; no menu entry): a card per bag of the leaflet in its order and colour (`SEGREGATION_RULES`), texts alone, no call.
+    The rules are the texts themselves (`waste.guide.<bag>.in` / `out` / `remember`): a card lists the keys of `en.ts` in their order.
     **Only what the leaflet says**, in our own words - a rule is added from a leaflet, never from memory. **The address of the
     collection point, the sector and the streets stay out**: the repository is public. Paper, metals and glass are one
     fraction of the schedule (`selective`), so `paper` and `glass` are colours of the sheet only.
