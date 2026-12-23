@@ -404,7 +404,7 @@ export const MOCK_HANDLERS: readonly MockHandler[] = [
     path: '/home/household/waste/collections',
     reply: (request, fresh) => ({
       status: 200,
-      body: wasteCollections(request.params.get('from'), request.params.get('to'), fresh),
+      body: fresh ? [] : wasteCollections(request.params.get('from'), request.params.get('to')),
     }),
   },
   {

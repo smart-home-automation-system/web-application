@@ -40,16 +40,10 @@ export function resetWaste(): void {
 export const wasteRecipients: readonly string[] = ['Aurelia', 'Borys'];
 
 /** `GET /home/household/waste/collections`: `from` included, `to` not, by date. */
-export function wasteCollections(
-  from: string | null,
-  to: string | null,
-  fresh: boolean,
-): WasteCollection[] {
-  return fresh
-    ? []
-    : schedule().filter(
-        ({ date = '' }) => (from === null || date >= from) && (to === null || date < to),
-      );
+export function wasteCollections(from: string | null, to: string | null): WasteCollection[] {
+  return schedule().filter(
+    ({ date = '' }) => (from === null || date >= from) && (to === null || date < to),
+  );
 }
 
 export function putOutWaste(date: string, member: string | null): MockReply {

@@ -96,7 +96,9 @@ describe('WasteApi, through the store of the application', () => {
     store.collections.undo('2027-01-11');
     store.collections.putOut('2027-01-11', 'Aurelia');
 
-    http.expectOne({ method: 'DELETE', url: PUT_OUT }).flush(null, NO_CONTENT);
+    const undo = http.expectOne({ method: 'DELETE', url: PUT_OUT });
+    expect(http.match((request) => request.method === 'PUT')).toEqual([]);
+    undo.flush(null, NO_CONTENT);
     read().flush([OPEN]);
   });
 

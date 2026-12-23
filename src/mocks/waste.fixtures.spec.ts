@@ -13,11 +13,11 @@ describe('mock waste collections', () => {
     resetWaste();
   });
 
-  const monday = () => wasteCollections('2027-01-11', '2027-01-12', false);
+  const monday = () => wasteCollections('2027-01-11', '2027-01-12');
 
   it('serves the days from the first included to the last left out', () => {
     expect(monday().map(({ date }) => date)).toEqual(['2027-01-11']);
-    expect(wasteCollections('2027-01-10', '2027-01-11', false)).toEqual([]);
+    expect(wasteCollections('2027-01-10', '2027-01-11')).toEqual([]);
   });
 
   it('keeps the first confirmation, and leaves the marks out once it is taken back', () => {
