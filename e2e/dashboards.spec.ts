@@ -1049,6 +1049,8 @@ test.describe('boiler room', () => {
   test('charts the days of the furnace and the course of today, the unknown time too', async ({
     page,
   }) => {
+    // an afternoon: the first period of the mock day ends at 05:00, so a run at night saw it still open
+    await page.clock.setFixedTime(new Date('2026-10-08T12:30:00Z'));
     await page.goto('/boiler');
 
     const days = page.getByTestId('furnace-days');
