@@ -4,6 +4,7 @@ import { Observable, tap } from 'rxjs';
 import { ApiClient } from '../../core/api/api-client';
 import { ApiError, toApiError } from '../../core/api/api-error';
 import { PollingResource, pollingResource } from '../../core/api/polling-resource';
+import { ChangeOutcome, registryChanges } from '../../core/api/registry-changes';
 
 /**
  * `WasteCollection` of `smart-home-sdk` 1.32.0 as `database-service` >= 0.31.0 answers it (HAS-624, HAS-625): one
@@ -33,9 +34,9 @@ export interface FailedWasteChange extends WasteChange {
 }
 
 /**
- * The collection days, polled, with the two writes of the dashboard. Nothing optimistic: after a write - carried out,
- * refused or not answered - the days are read again and only that answer moves the screen. One write at a time; a press
- * while one is on its way is ignored.
+ * The collection days, polled, with the writes of the dashboard. Nothing optimistic: after a write - carried out,
+ * refused or not answered - the days are read again and only that answer moves the screen. One write at a time,
+ * whichever it is; a press while one is on its way is ignored.
  */
 export interface WasteCollectionsControl extends PollingResource<
   readonly WasteCollection[] | null
@@ -51,6 +52,27 @@ export interface WasteCollectionsControl extends PollingResource<
   putOut(date: string, member: string): void;
   /** Takes the confirmation of the day back. */
   undo(date: string): void;
+  /** True while a correction of the schedule (`setDay`, `removeDay`) is on its way, until the days were read again. */
+  readonly editing: Signal<boolean>;
+  /**
+   * A correction of the schedule, the administrator's (HAS-628): adds the day, or replaces the fractions of a stored
+   * one, which keeps its marks. Resolves once the days were read again, never rejects; refused without a call while
+   * another write is on its way.
+   */
+  setDay(date: string, fractions: readonly string[]): Promise<ChangeOutcome>;
+  /** Takes the day out of the schedule; the same rules. */
+  removeDay(date: string): Promise<ChangeOutcome>;
+}
+
+/** The recipients of the reminders, polled, and the way to change them (the administrator's, HAS-628). */
+export interface WasteRecipientsControl extends PollingResource<readonly string[] | null> {
+  /** True from the moment a change is sent until the list was read again. */
+  readonly changing: Signal<boolean>;
+  /**
+   * Replaces the whole list - an empty one reminds nobody. The service refuses a member switched off, also one that
+   * is on the stored list already.
+   */
+  replace(names: readonly string[]): Promise<ChangeOutcome>;
 }
 
 // a confirmation of somebody else takes the strip away on every other phone within a minute
@@ -90,8 +112,14 @@ export class WasteApi {
       { intervalMs: POLL_EVERY_MS },
     );
 
+    const corrections = registryChanges(collections);
+    const correct = (write: Observable<unknown>): Promise<ChangeOutcome> =>
+      changing() === undefined
+        ? corrections.change([write])
+        : Promise.resolve({ carriedOut: false });
+
     const run = (change: WasteChange, write: () => Observable<unknown>) => {
-      if (changing() !== undefined) {
+      if (changing() !== undefined || corrections.changing()) {
         return;
       }
       changing.set(change);
@@ -115,15 +143,24 @@ export class WasteApi {
           this.api.put<unknown>(putOutPath(date), undefined, { member }),
         ),
       undo: (date) => run({ kind: 'undo', date }, () => this.api.delete<unknown>(putOutPath(date))),
+      editing: corrections.changing,
+      setDay: (date, fractions) => correct(this.api.put<unknown>(dayPath(date), { fractions })),
+      removeDay: (date) => correct(this.api.delete<unknown>(dayPath(date))),
     };
   }
 
   /** The names of the members the reminders - and the strip of the shell - are for. Call in an injection context. */
-  watchRecipients(): PollingResource<readonly string[] | null> {
-    return pollingResource(
-      () => this.api.get<readonly string[] | null>('/household/waste/recipients'),
+  watchRecipients(): WasteRecipientsControl {
+    const recipients = pollingResource(
+      () => this.api.get<readonly string[] | null>(RECIPIENTS_PATH),
       { intervalMs: POLL_RECIPIENTS_EVERY_MS },
     );
+    const { changing, change } = registryChanges(recipients);
+    return {
+      ...recipients,
+      changing,
+      replace: (names) => change([this.api.put<unknown>(RECIPIENTS_PATH, names)]),
+    };
   }
 }
 
@@ -135,6 +172,12 @@ function isAsAsked(days: unknown, change: WasteChange): boolean {
   return day !== undefined && (typeof day.putOutAt === 'string') === (change.kind === 'putOut');
 }
 
+const RECIPIENTS_PATH = '/household/waste/recipients';
+
+function dayPath(date: string): string {
+  return `/household/waste/collections/${encodeURIComponent(date)}`;
+}
+
 function putOutPath(date: string): string {
-  return `/household/waste/collections/${encodeURIComponent(date)}/put-out`;
+  return `${dayPath(date)}/put-out`;
 }

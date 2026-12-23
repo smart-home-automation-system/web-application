@@ -39,7 +39,7 @@ const DOMAINS = [
   'safety',
   'waste',
 ];
-const WASTE_FRACTIONS = ['mixed', 'bio', 'bulky', 'textiles', 'christmas-trees'];
+const WASTE_FRACTIONS = ['mixed', 'bio', 'bulky', 'textiles', 'christmas-trees', 'paper', 'glass'];
 
 // How much of the season's primary colour the glow (`--app-glow` in _seasons.scss) lays over
 // the page: its strongest point sits under the panel, the page text next to it, the cards see

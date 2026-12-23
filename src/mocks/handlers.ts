@@ -27,7 +27,15 @@ import {
 } from './appliances.fixtures';
 import { pushConfig, removePushSubscription, storePushSubscription } from './push.fixtures';
 import { addRequest, markRequestDone, memberRequests, removeRequest } from './requests.fixtures';
-import { putOutWaste, undoWaste, wasteCollections, wasteRecipients } from './waste.fixtures';
+import {
+  putOutWaste,
+  removeWasteDay,
+  replaceWasteRecipients,
+  setWasteDay,
+  undoWaste,
+  wasteCollections,
+  wasteRecipients,
+} from './waste.fixtures';
 import { blindsByRoom, moveBlind, moveBlindTo, moveRoom, pauseBlind } from './blinds.fixtures';
 import { calendarDays } from './calendar.fixtures';
 import {
@@ -410,7 +418,23 @@ export const MOCK_HANDLERS: readonly MockHandler[] = [
   {
     method: 'GET',
     path: '/home/household/waste/recipients',
-    reply: (_request, fresh) => ({ status: 200, body: fresh ? [] : wasteRecipients }),
+    reply: (_request, fresh) => ({ status: 200, body: fresh ? [] : wasteRecipients() }),
+  },
+  // HAS-628: the corrections of the administrator - the recipients, a day set and a day removed
+  {
+    method: 'PUT',
+    path: '/home/household/waste/recipients',
+    reply: (request) => replaceWasteRecipients(request.body),
+  },
+  {
+    method: 'PUT',
+    path: /^\/home\/household\/waste\/collections\/([^/]+)$/,
+    reply: (request, _fresh, [date]) => setWasteDay(date, request.body),
+  },
+  {
+    method: 'DELETE',
+    path: /^\/home\/household\/waste\/collections\/([^/]+)$/,
+    reply: (_request, _fresh, [date]) => removeWasteDay(date),
   },
   {
     method: 'PUT',

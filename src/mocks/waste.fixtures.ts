@@ -1,5 +1,7 @@
 import { readText } from '../app/core/storage/browser-storage';
+import { isRecord } from '../app/core/util/is-record';
 import { WasteCollection } from '../app/data-access/waste/waste-api';
+import { WASTE_FRACTIONS } from '../app/shared/waste/waste-labels';
 import type { MockReply } from './handlers';
 import { householdRegistry } from './household.fixtures';
 import { houseTime } from './house-time';
@@ -14,6 +16,9 @@ import { houseTime } from './house-time';
  * or `empty`, a schedule nobody has written yet. Aurelia and Borys are the recipients of the reminders.
  *
  * A confirmation and its undo change what the next read answers until a reload, refused with the codes of the service.
+ * So do the corrections of the administrator (HAS-628): a day added, changed or removed, and the recipients.
+ * `localStorage['mock-waste-recipients']` = `none` | `switched-off` (Emil on the list, switched off since) moves the
+ * list, and `localStorage['mock-waste-refuses']` = `true` refuses every correction with the code of the service.
  */
 const APART = 14;
 const BEFORE = 12;
@@ -32,12 +37,76 @@ type PutOut = Pick<WasteCollection, 'putOutAt' | 'putOutBy'>;
 /** What was confirmed or taken back since the page was loaded; an empty mark is one taken back. */
 const changed = new Map<string, PutOut>();
 
-/** The schedule as it started - for a unit test that changed it. */
+/** The days corrected since: their fractions, or `undefined` for a day taken out of the schedule. */
+const corrected = new Map<string, readonly string[] | undefined>();
+
+let recipients: readonly string[] | undefined;
+
+/** The schedule and the recipients as they started - for a unit test that changed them. */
 export function resetWaste(): void {
   changed.clear();
+  corrected.clear();
+  recipients = undefined;
 }
 
-export const wasteRecipients: readonly string[] = ['Aurelia', 'Borys'];
+/** `GET /home/household/waste/recipients`: the names in their order; one switched off later stays on the list. */
+export function wasteRecipients(): readonly string[] {
+  if (recipients !== undefined) {
+    return recipients;
+  }
+  switch (readText('mock-waste-recipients')) {
+    case 'none':
+      return [];
+    case 'switched-off':
+      return ['Aurelia', 'Borys', 'Emil'];
+    default:
+      return ['Aurelia', 'Borys'];
+  }
+}
+
+/** `PUT /home/household/waste/recipients`, by the rules of `WasteRecipientRules` of database-service. */
+export function replaceWasteRecipients(body: unknown): MockReply {
+  const members = (Array.isArray(body) ? body : [undefined]).map((name: unknown) =>
+    householdRegistry().find((member) => member.name.toLowerCase() === String(name).toLowerCase()),
+  );
+  const names = members.flatMap((member) => (member?.active === true ? [member.name] : []));
+  if (refuses() || names.length !== members.length || new Set(names).size !== names.length) {
+    return refused('INVALID_WASTE_RECIPIENTS', 'Invalid waste collection recipients', 400);
+  }
+  recipients = names.sort((first, second) => first.localeCompare(second));
+  return { status: 200, body: recipients };
+}
+
+/** `PUT /home/household/waste/collections/{date}`, by the rules of `WasteScheduleRules`; the marks of a day stay. */
+export function setWasteDay(date: string, body: unknown): MockReply {
+  const fractions: unknown = isRecord(body) ? body['fractions'] : undefined;
+  const known: readonly unknown[] = WASTE_FRACTIONS;
+  if (
+    refuses() ||
+    !Array.isArray(fractions) ||
+    fractions.length === 0 ||
+    new Set(fractions).size !== fractions.length ||
+    !fractions.every((fraction) => known.includes(fraction))
+  ) {
+    return refused('INVALID_WASTE_SCHEDULE', 'Invalid waste collection schedule', 400);
+  }
+  corrected.set(date, fractions as readonly string[]);
+  return { status: 200, body: schedule().find((day) => day.date === date) };
+}
+
+/** `DELETE /home/household/waste/collections/{date}`: the marks go with the day. */
+export function removeWasteDay(date: string): MockReply {
+  if (!schedule().some((day) => day.date === date)) {
+    return refused('NOT_FOUND_WASTE_COLLECTION', 'Waste collection not found');
+  }
+  corrected.set(date, undefined);
+  changed.set(date, {});
+  return { status: 204, body: null };
+}
+
+function refuses(): boolean {
+  return readText('mock-waste-refuses') === 'true';
+}
 
 /** `GET /home/household/waste/collections`: `from` included, `to` not, by date. */
 export function wasteCollections(from: string | null, to: string | null): WasteCollection[] {
@@ -72,7 +141,19 @@ export function undoWaste(date: string): MockReply {
   return { status: 204, body: null };
 }
 
+/** The schedule laid out around today, with the corrections made since, by date. */
 function schedule(): WasteCollection[] {
+  const days = laidOut().filter(({ date = '' }) => !corrected.has(date));
+  const started = new Map(laidOut().map((day) => [day.date, day]));
+  for (const [date, fractions] of corrected) {
+    if (fractions !== undefined) {
+      days.push({ ...started.get(date), ...changed.get(date), date, fractions });
+    }
+  }
+  return days.sort((first, second) => (first.date ?? '').localeCompare(second.date ?? ''));
+}
+
+function laidOut(): WasteCollection[] {
   const scenario = readText('mock-waste');
   if (scenario === 'empty') {
     return [];
@@ -104,6 +185,6 @@ function startingMark(turn: number, daysAway: number, confirmed: boolean, now: D
   };
 }
 
-function refused(code: string, message: string): MockReply {
-  return { status: 404, body: { errors: [{ message, code }] } };
+function refused(code: string, message: string, status = 404): MockReply {
+  return { status, body: { errors: [{ message, code }] } };
 }

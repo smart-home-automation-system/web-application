@@ -98,12 +98,18 @@ export function dayToPutOut(days: readonly WasteDay[], now: string): WasteDay | 
   return days.find((day) => day.putOut === undefined && inPutOutWindow(day.date, now));
 }
 
+/** The names on the list of the recipients; `undefined` when the answer is no list - not the same as nobody. */
+export function recipientNames(recipients: unknown): readonly string[] | undefined {
+  return Array.isArray(recipients)
+    ? recipients.filter((name): name is string => typeof name === 'string' && name !== '')
+    : undefined;
+}
+
 /** Whether the strip is for this member: only the recipients of the reminders, and nobody while they are not known. */
 export function isRecipient(recipients: unknown, member: string | undefined): boolean {
   return (
     member !== undefined &&
-    Array.isArray(recipients) &&
-    recipients.some((name) => typeof name === 'string' && sameName(name, member))
+    recipientNames(recipients)?.some((name) => sameName(name, member)) === true
   );
 }
 

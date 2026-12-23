@@ -15,6 +15,7 @@ import {
   inPutOutWindow,
   isRecipient,
   pastDays,
+  recipientNames,
   toWasteDays,
   upcomingDays,
 } from './waste-views';
@@ -27,6 +28,13 @@ const day = (date: string, putOut?: WasteDay['putOut']): WasteDay => ({
 const OUT = { at: '2027-01-10T18:00:00', by: 'Aurelia' };
 
 describe('the views of the waste collections', () => {
+  it('tells an empty list of the recipients from an answer that is no list', () => {
+    expect(recipientNames([])).toEqual([]);
+    expect(recipientNames(['Aurelia', '', 7])).toEqual(['Aurelia']);
+    expect(recipientNames(null)).toBeUndefined();
+    expect(recipientNames(undefined)).toBeUndefined();
+  });
+
   // an answer that is no list says nothing of the schedule; an empty one says that it is empty
   it('tells an empty schedule from an answer that is no list', () => {
     expect(toWasteDays([])).toEqual([]);
@@ -154,8 +162,10 @@ describe('the words of the waste collections', () => {
     expect(fractionText('glass')).toEqual({ literal: 'glass' });
   });
 
-  it('word every code of database-service the two writes can meet', () => {
+  it('word every code of database-service the writes can meet', () => {
     expect(Object.keys(WASTE_ERROR_TEXTS).sort()).toEqual([
+      'INVALID_WASTE_RECIPIENTS',
+      'INVALID_WASTE_SCHEDULE',
       'NOT_FOUND_HOUSEHOLD_MEMBER',
       'NOT_FOUND_WASTE_COLLECTION',
     ]);

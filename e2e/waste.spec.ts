@@ -140,6 +140,102 @@ test.describe('the waste page', () => {
   });
 });
 
+// HAS-628: a day added, changed and removed, and the recipients changed - on the mock API alone
+test.describe('the waste administration', () => {
+  /** Starts the mock house with this setting. */
+  const mock = (page: Page, key: string, value: string) =>
+    page.addInitScript(([name, text]) => localStorage.setItem(name, text), [key, value]);
+
+  test('adds a day, changes its fractions and removes it', async ({ page }) => {
+    await at(page, SUNDAY, '1');
+    await page.goto('/waste');
+    await daysAreRead(page);
+
+    await page.getByTestId('waste-add').click();
+    await page.getByTestId('waste-day-date').click();
+    await page.getByRole('button', { name: '13 January 2027' }).click();
+    await page.getByRole('checkbox', { name: 'bio' }).check();
+    await page.getByTestId('waste-day-save').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    const added = page.locator('[data-testid="waste-day"][data-date="2027-01-13"]');
+    await expect(added).toContainText('bio');
+
+    await added.getByRole('button', { name: 'Change 13 January' }).click();
+    await page.getByRole('checkbox', { name: 'bio' }).uncheck();
+    await page.getByRole('checkbox', { name: 'textiles' }).check();
+    await page.getByTestId('waste-day-save').click();
+    await expect(added).toContainText('textiles');
+    await expect(added).not.toContainText('bio');
+
+    await added.getByRole('button', { name: 'Remove 13 January' }).click();
+    const question = page.getByRole('dialog');
+    await expect(question).toContainText('Wednesday 13 January');
+    await question.getByRole('button', { name: 'Remove' }).click();
+    await expect(added).toHaveCount(0);
+  });
+
+  test('changes who gets the reminders', async ({ page }) => {
+    await page.goto('/waste');
+    const recipients = page.getByTestId('waste-recipient');
+    await expect(recipients).toHaveText(['Aurelia', 'Borys']);
+
+    await page.getByTestId('waste-recipients-change').click();
+    await page.getByRole('checkbox', { name: 'Borys' }).uncheck();
+    await page.getByRole('checkbox', { name: 'Celina' }).check();
+    await page.getByTestId('waste-recipients-save').click();
+
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(recipients).toHaveText(['Aurelia', 'Celina']);
+  });
+
+  test('keeps a refused change in its window, with the reason', async ({ page }) => {
+    await mock(page, 'mock-waste-refuses', 'true');
+    await page.goto('/waste');
+
+    await page.getByTestId('waste-recipients-change').click();
+    await page.getByRole('checkbox', { name: 'Celina' }).check();
+    await page.getByTestId('waste-recipients-save').click();
+
+    await expect(page.getByTestId('waste-recipients-failure')).toContainText('was refused');
+    await expect(page.getByRole('checkbox', { name: 'Celina' })).toBeChecked();
+  });
+
+  test('says that nobody is reminded', async ({ page }) => {
+    await mock(page, 'mock-waste-recipients', 'none');
+    await page.goto('/waste');
+
+    await expect(page.getByTestId('waste-recipients-none')).toBeVisible();
+  });
+
+  test.describe('for a resident', () => {
+    test.use({ profile: 'resident' });
+
+    test('is not there, the segregation sheet is', async ({ page }) => {
+      await page.goto('/waste');
+      await daysAreRead(page);
+      for (const testId of ['waste-add', 'waste-change', 'waste-remove', 'waste-recipients']) {
+        await expect(page.getByTestId(testId)).toHaveCount(0);
+      }
+
+      await page.getByTestId('waste-guide').click();
+      await expect(page).toHaveURL(/\/waste\/segregation$/);
+      await expect(page.getByTestId('segregation-card')).toHaveCount(8);
+      await page.getByTestId('segregation-back').click();
+      await expect(page).toHaveURL(/\/waste$/);
+    });
+  });
+});
+
+test('the segregation sheet says what goes in and what does not, in Polish', async ({ page }) => {
+  await startIn(page, 'pl');
+  await page.goto('/waste/segregation');
+
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Co gdzie wrzucać');
+  const textiles = page.locator('[data-rule="textiles"]');
+  await expect(textiles).toContainText('„Odzież/Tekstylia”');
+  await expect(page.locator('[data-rule="bulky"]')).toContainText('PSZOK');
+});
+
 test('the tile of the overview tells the next collection and leads to the page', async ({
   page,
 }) => {

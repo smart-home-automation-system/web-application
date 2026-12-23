@@ -597,7 +597,9 @@ e2e/              # Playwright tests
     dashboard&member=`, on after a question, off at once) with the switch of its automation (`PUT
     /home/sauna/preheat/automation`), the Sauna page - the administrator; and since HAS-627 the confirmation that the waste is
     out and its undo (`PUT` / `DELETE /home/household/waste/collections/{date}/put-out`, at once with no question) - the
-    strip of the shell for the recipients of the reminders, the undo on the waste page for every member. (The blinds page adds the
+    strip of the shell for the recipients of the reminders, the undo on the waste page for every member; and since HAS-628 the corrections of the waste
+    schedule (`PUT` / `DELETE /home/household/waste/collections/{date}`, a day set in a form, a removal after a question) and
+    the recipients of the reminders (`PUT /home/household/waste/recipients`), the waste page - the administrator. (The blinds page adds the
     switch of a schedule of the blinds, and its editor - HAS-253 - makes, changes and removes
     the schedules.)
 - **The blinds** (HAS-252, `features/blinds/`, the administrator's; route `/blinds`, after the
@@ -1630,8 +1632,7 @@ e2e/              # Playwright tests
   `/waste` ("Waste" / "Śmieci", every member's, after the requests; photo `waste`, tones `32-255`) and the tile
   `tile-waste` of the overview are **one resource of the application** (`WasteStore`, the pattern of `ApplianceStore`):
   the days of the year before, this one and the next (`GET /household/waste/collections?from=&to=`, every minute; the
-  first days of January have a last collection to show) and the recipients of the reminders (every 5 minutes). The editors
-  of the schedule and of the recipients and the segregation sheet are HAS-628. What to keep:
+  first days of January have a last collection to show) and the recipients of the reminders (every 5 minutes). What to keep:
   - **The strip** (`notice--waste` of `core/layout/notices.ts`) is for a member **on the list of the recipients alone** -
     nobody while the list is not known - and only from **12:00 of the day before until 07:00 of the collection day**
     (`inPutOutWindow`, `STRIP_FROM` / `STRIP_UNTIL`), until somebody confirmed. A Saturday advance reminder of a Monday is
@@ -1654,9 +1655,34 @@ e2e/              # Playwright tests
   - The page: the days to come with the days left, the past ones **of this year** in grey with who confirmed and when or
     "not confirmed"; five each, five more with "Show more". The codes `NOT_FOUND_WASTE_COLLECTION` and
     `NOT_FOUND_HOUSEHOLD_MEMBER` are `WASTE_ERROR_TEXTS`. Against an older service the page and the tile show the 404.
+  - **The administration** (HAS-628; owner on the preview, 2026-12-23): on the same page, rendered for the role `admin` alone -
+    "Add a collection" in the header, a pencil and a bin at each day **to come** (a collection gone by is history), the card
+    "Who gets the reminders" under the two lists, and the call of the recipients in the strip of sources. It is for single
+    corrections: the year is imported from the leaflet, **dated days only, never a rule of recurrence** (owner).
+    - **A day** (`WasteDayDialog`): a new one picks its date on the calendar, from today to the end of next year (the days
+      the page reads); a date already in the schedule is refused here - a `PUT` would replace it unseen; the date of a stored
+      day is not changed. A fraction this version does not know stays on offer, so an edit never drops it. "Add" is offered
+      only over a schedule that was read.
+    - **The recipients** (`WasteRecipientsDialog`) are named members, never a role: a checklist of the active members, sent
+      whole; nobody ticked is allowed and said. The service refuses a member switched off, also one already on the list:
+      the window names who leaves the list with a save. No save while the members are not known - it would empty the list.
+    - **One write of the schedule at a time**, a correction and a confirmation alike (`editing`, `changing` of
+      `WasteCollectionsControl`). A window closes on a change carried out, or without an answer once the read-back shows it;
+      a failure stays in it with what was chosen. A form nothing was changed in makes no call - **but after a failed save
+      the next one is always sent** (`attemptFailed`, found in review: the read-back can have failed too). A removal asks
+      first; its failure is told at its day, `NOT_FOUND_WASTE_COLLECTION` counts as removed.
+    - The codes `INVALID_WASTE_SCHEDULE` and `INVALID_WASTE_RECIPIENTS` are in `WASTE_ERROR_TEXTS` too.
+  - **The segregation sheet** (HAS-628, `/waste/segregation`, a sub-page for every member, "What goes where" of the page
+    header; no menu entry): a card per bag of the leaflet in its order and colour (`SEGREGATION_RULES`), texts alone, no call.
+    **Only what the leaflet says**, in our own words - a rule is added from a leaflet, never from memory. **The address of the
+    collection point, the sector and the streets stay out**: the repository is public. Paper, metals and glass are one
+    fraction of the schedule (`selective`), so `paper` and `glass` are colours of the sheet only.
   - The mock (`waste.fixtures.ts`): a schedule around today, the next collection in five days (so no page carries the strip
     unasked), the recipients Aurelia and Borys; `localStorage['mock-waste']` = the days left as a number | `confirmed` |
-    `empty`. A test of the strip sets the clock too (`page.clock.setFixedTime`); `resetWaste()`.
+    `empty`; `mock-waste-recipients` = `none` | `switched-off` (Emil on the list); `mock-waste-refuses` = `true` refuses every
+    correction. Corrections last until a reload. A test of the strip sets the clock too (`page.clock.setFixedTime`);
+    `resetWaste()`. **A `mock-…` key can come in the address** (`/waste?mock-waste=empty`, an empty value removes it; every
+    mock, the mock build only), so a preview of a state is a link.
 - **The appliances page** (HAS-283, `features/appliances/`; route `/appliances`, after the lights in the menu,
   domain colour `appliance`). **Every member's since HAS-438** (owner 2026-11-13): `AppliancesPage` shows everybody
   the appliances with "Emptied" and "Mine this month", and creates `Appliances` - what tunes the thresholds - for
