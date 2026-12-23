@@ -658,6 +658,46 @@
       }
     </app-domain-tile>
 
+    <!-- HAS-627: the waste - the next collection with its fractions and the days left, and the last one gone by, greyed
+         out; the resource of the strip of the shell, and nothing here confirms a day -->
+    <app-domain-tile
+      class="domain-tile--column"
+      heading="nav.waste"
+      icon="recycling"
+      domain="waste"
+      link="/waste"
+      waitingLabel="waste.loading"
+      [resource]="waste"
+      [describeWith]="describeWasteError"
+      data-testid="tile-waste"
+    >
+      @if (wasteDays(); as days) {
+        @if (days.next; as next) {
+          <dl class="tile__rows" data-testid="waste-next">
+            <div class="tile__row">
+              <dt>{{ next.date + 'T00:00' | houseDateTime: WASTE_DAY }}</dt>
+              <dd>
+                <strong>{{ next.left | displayText }}</strong>
+              </dd>
+            </div>
+          </dl>
+          <app-waste-fractions class="waste-tile__fractions" [fractions]="next.fractions" />
+        } @else {
+          <p class="tile__detail">{{ t(days.empty ? 'waste.none' : 'waste.next.none') }}</p>
+        }
+        @if (days.last; as last) {
+          <div class="waste-tile__last" data-testid="waste-last">
+            <p class="tile__detail">
+              {{ t('waste.tile.last') }}: {{ last.date + 'T00:00' | houseDateTime: WASTE_DAY }}
+            </p>
+            <app-waste-fractions [fractions]="last.fractions" [muted]="true" />
+          </div>
+        }
+      } @else if (!waste.error()) {
+        <p class="tile__detail">{{ t('waste.unreadable') }}</p>
+      }
+    </app-domain-tile>
+
     <!-- HAS-454: the gates - every garage gate with its state, how long an open one stands open, and at the bottom,
          quieter, the last opening of the driveway gate; nothing here moves a gate: the buttons are on the gate page -->
     <app-domain-tile

@@ -118,14 +118,14 @@ test.describe('when the backend fails', () => {
 
     // a failure per call of the overview - three in the heating tile, two in the lights tile, one in
     // the appliance tile (HAS-282), four in the energy tile (HAS-341, the forecast HAS-373), two in the water tile
-    // (HAS-322), two in the air conditioning tile (HAS-394), the salt of the softener (HAS-402), the requests (HAS-438), two in the gate tile (HAS-454), the safety tile (HAS-469) - and nothing received in any tile
+    // (HAS-322), two in the air conditioning tile (HAS-394), the salt of the softener (HAS-402), the requests (HAS-438), two in the gate tile (HAS-454), the safety tile (HAS-469), the waste tile (HAS-627) - and nothing received in any tile
     const alerts = page.getByRole('alert');
-    await expect(alerts).toHaveCount(27);
+    await expect(alerts).toHaveCount(28);
     for (const alert of await alerts.all()) {
       await expect(alert).toContainText('The server cannot be reached');
     }
-    // a tile per domain, fifteen since the sauna tile (HAS-604)
-    await expect(page.getByText('No data received')).toHaveCount(15);
+    // a tile per domain, sixteen since the waste tile (HAS-627)
+    await expect(page.getByText('No data received')).toHaveCount(16);
     // the shell keeps working without the backend
     await expect(
       page.getByRole('navigation').getByRole('link', { name: 'Weather' }).first(),
@@ -137,7 +137,7 @@ test.describe('when the backend fails', () => {
     await page.goto('/');
 
     const alerts = page.getByRole('alert');
-    await expect(alerts).toHaveCount(27);
+    await expect(alerts).toHaveCount(28);
     for (const alert of await alerts.all()) {
       await expect(alert).toContainText('error 502');
       await expect(alert).not.toContainText('Mock scenario');

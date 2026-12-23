@@ -19,6 +19,8 @@ import { ApplianceStore } from '../../data-access/appliance/appliance-store';
 import { Detector, SafetyRead } from '../../data-access/safety/safety-api';
 import { SafetyStore } from '../../data-access/safety/safety-store';
 import { SaunaApi, SaunaState } from '../../data-access/sauna/sauna-api';
+import { WasteCollection } from '../../data-access/waste/waste-api';
+import { WasteStore } from '../../data-access/waste/waste-store';
 import { BlindsApi, RoomBlinds } from '../../data-access/blinds/blinds-api';
 import {
   Battery,
@@ -114,7 +116,8 @@ type Tile =
   | 'requests'
   | 'safety'
   | 'gate'
-  | 'sauna';
+  | 'sauna'
+  | 'waste';
 
 describe('Overview', () => {
   let heating: FakeResource<HeatingStatus>;
@@ -143,6 +146,7 @@ describe('Overview', () => {
   let garages: FakeResource<readonly GarageGate[] | null>;
   let gateRead: FakeResource<GateRead | null>;
   let sauna: FakeResource<SaunaState | null>;
+  let waste: FakeResource<readonly WasteCollection[] | null>;
 
   beforeEach(() => {
     vi.useFakeTimers({ now: NOW, toFake: ['Date', 'setInterval', 'clearInterval'] });
@@ -170,6 +174,7 @@ describe('Overview', () => {
     garages = fakeResource();
     gateRead = fakeResource();
     sauna = fakeResource();
+    waste = fakeResource();
     TestBed.configureTestingModule({
       providers: [
         provideI18nTesting(),
@@ -235,6 +240,7 @@ describe('Overview', () => {
           useValue: { watchGaragesForTile: () => garages, watchGate: () => gateRead },
         },
         { provide: SaunaApi, useValue: { watchState: () => sauna } },
+        { provide: WasteStore, useFactory: () => ({ collections: waste }) },
       ],
     });
     fixture = TestBed.createComponent(Overview);
@@ -376,6 +382,8 @@ describe('Overview', () => {
     expect(await link('aircon')).toBe('/aircon');
     // HAS-604: the Sauna page
     expect(await link('sauna')).toBe('/sauna');
+    // HAS-627
+    expect(await link('waste')).toBe('/waste');
   });
 
   // one tile for the heating (owner, 2026-10-21, HAS-266): the state, the rooms, the silent
@@ -1307,5 +1315,46 @@ describe('Overview', () => {
     expect(words(await tile('heating'))).toContain('Najchłodniejszy bedroom 18,9 °C');
     expect(words(await tile('presence'))).toContain('Aurelia W domu');
     expect(words(await tile('weather'))).toContain('Wiatr 3,2 m/s porywy 5,7 m/s');
+  });
+
+  // HAS-627: the next waste collection with the days left, and the last one gone by - nothing to press
+  describe('the waste', () => {
+    const part = async (testId: string) =>
+      (await tile('waste')).querySelector('[data-testid="' + testId + '"]');
+
+    it('tells the next collection and the last one, from days in any order', async () => {
+      answer(waste, [
+        { date: '2026-10-28', fractions: ['mixed'] },
+        { date: '2026-10-14', fractions: ['bio'] },
+        { date: '2026-09-16', fractions: ['mixed'] },
+        { date: '2026-09-30', fractions: ['textiles'] },
+      ]);
+
+      expect(words(await part('waste-next'))).toBe('Wednesday 14 October in 4 days');
+      expect(words(await part('waste-last'))).toContain('Wednesday 30 September');
+      expect(words(await part('waste-last'))).toContain('textiles');
+      expect((await tile('waste')).querySelector('button')).toBeNull();
+    });
+
+    it('tells an empty schedule from one with nothing to come, and from an answer that is no list', async () => {
+      answer(waste, []);
+      expect(words(await tile('waste'))).toContain('The schedule holds no collections yet.');
+
+      answer(waste, [{ date: '2026-09-30' }]);
+      expect(words(await tile('waste'))).toContain('No upcoming collection in the schedule.');
+      expect(words(await part('waste-last'))).toContain('fractions not known');
+
+      answer(waste, null);
+      expect(words(await tile('waste'))).toContain('The schedule could not be read.');
+    });
+
+    // a database-service older than 0.31.0 answers the bare 404 of a path nobody serves
+    it('tells the 404 of an older service in its tile alone', async () => {
+      answerAll();
+      fail(waste, new ApiError('client', 404));
+
+      expect((await tile('waste')).querySelectorAll('[role="alert"]')).toHaveLength(1);
+      expect((await tile('boiler')).querySelector('[role="alert"]')).toBeNull();
+    });
   });
 });

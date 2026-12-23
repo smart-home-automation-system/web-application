@@ -37,7 +37,9 @@ const DOMAINS = [
   'aircon',
   'gate',
   'safety',
+  'waste',
 ];
+const WASTE_FRACTIONS = ['mixed', 'bio', 'bulky', 'textiles', 'christmas-trees'];
 
 // How much of the season's primary colour the glow (`--app-glow` in _seasons.scss) lays over
 // the page: its strongest point sits under the panel, the page text next to it, the cards see
@@ -126,6 +128,13 @@ const PAIRS = [
     ['on-surface', `glass-domain-${domain}`, TEXT],
     ['on-surface-variant', `glass-domain-${domain}`, TEXT],
   ]),
+  // the fractions of a waste collection (HAS-627): the icon on its disc, and the disc on glass
+  ...WASTE_FRACTIONS.flatMap((fraction) => [
+    ['on-domain', `waste-${fraction}`, TEXT],
+    [`waste-${fraction}`, 'glass', NON_TEXT],
+  ]),
+  // the yellow of the sorted bags does not stand out from a pale card: its dark icon and its name do
+  ['on-waste-selective', 'waste-selective', TEXT],
 ];
 
 // The same text over a photo: the page, the glass and the panel are composited again over the

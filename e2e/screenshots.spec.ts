@@ -63,7 +63,7 @@ for (const language of ['en', 'pl'] as const) {
         await useScenario(page, 'offline');
         await page.goto('/');
         // every call has told its failure before the picture is taken (HAS-282: eleven of them)
-        await expect(page.getByRole('alert')).toHaveCount(27, { timeout: 15_000 });
+        await expect(page.getByRole('alert')).toHaveCount(28, { timeout: 15_000 });
         await expect(page.getByTestId('offline-notice')).toContainText(TEXTS[language].offline);
         await page.screenshot({
           path: shot(testInfo.project.name, scheme, language, 'overview-offline'),
@@ -455,6 +455,7 @@ for (const language of ['en', 'pl'] as const) {
         for (const [path, name, ready] of [
           ['/appliances', 'resident-appliances', 'appliances'],
           ['/requests', 'resident-requests', 'my-requests'],
+          ['/waste', 'resident-waste', 'waste-upcoming'],
           ['/settings', 'resident-settings', 'device-notifications'],
           ['/house-heating', 'resident-house-heating', 'heating-switch'],
           ['/media', 'resident-media', 'amplifier'],

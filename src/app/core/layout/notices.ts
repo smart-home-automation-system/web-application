@@ -36,13 +36,22 @@ import {
 } from '../../shared/safety/safety-labels';
 import { safetyQuestion } from '../../shared/safety/safety-question';
 import { HouseDateTimePipe } from '../../shared/house-date-time/house-date-time.pipe';
-
+import { WasteStore } from '../../data-access/waste/waste-store';
+import { BinBag } from '../../shared/waste/bin-bag';
+import { FractionListPipe } from '../../shared/waste/fraction-list.pipe';
+import {
+  dayToPutOut,
+  daysUntil,
+  failureOfDay,
+  isRecipient,
+  toWasteDays,
+} from '../../shared/waste/waste-views';
 import { LocalDateTimePipe } from '../../shared/local-date-time/local-date-time.pipe';
 import { APP_CONFIG } from '../config/app-config';
 import { ConnectionStore } from '../api/connection-store';
 import { ProfileStore } from '../profile/profile-store';
 import { AppUpdate } from '../pwa/app-update';
-import { houseDay } from '../time/house-date-time';
+import { houseDateTimeAt, houseDay } from '../time/house-date-time';
 import { Ticker } from '../time/ticker';
 
 /** How often the house is asked again while it does not answer and the page is in view. */
@@ -56,8 +65,9 @@ const DATE_AND_TIME: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeSty
  * it last answered -, that a smoke detector is in alarm (HAS-469, for a member with a profile, never
  * closed by hand: muted here by the administrator, after a question - and a silent base station of the
  * detectors, for the administrator), that an appliance has finished and waits to be emptied (HAS-282,
- * for a member with a profile: acknowledged here, or closed for the visit), and that a newer version of
- * the application is waiting.
+ * for a member with a profile: acknowledged here, or closed for the visit), that the waste has to be put
+ * out for the collection of tomorrow (HAS-627, for the recipients of the reminders alone), and that a newer
+ * version of the application is waiting.
  *
  * One call that got no answer does not raise the banner - a single service that hangs looks the
  * same - so at the first doubt the household registry is asked here, at once: its answer clears
@@ -72,7 +82,9 @@ const DATE_AND_TIME: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeSty
     MatButtonModule,
     MatIconModule,
     TranslocoDirective,
+    BinBag,
     DisplayTextPipe,
+    FractionListPipe,
     HouseDateTimePipe,
     LocalDateTimePipe,
   ],
@@ -99,13 +111,16 @@ const DATE_AND_TIME: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeSty
       <!-- HAS-469: a fire alarm - one red strip per detector in alarm, for every member with a profile, never closed
            by hand; the mute for the administrator alone, after a question; nothing while the call fails -->
       @for (detector of fires(); track detector.id) {
-        <div class="notice notice--fire" data-testid="fire-notice" [attr.data-detector]="detector.id">
+        <div
+          class="notice notice--fire"
+          data-testid="fire-notice"
+          [attr.data-detector]="detector.id"
+        >
           <mat-icon class="notice__icon">local_fire_department</mat-icon>
           <p class="notice__text">
             <!-- the room and the detector of the registry, printed beside the words: never a translation -->
-            <strong>{{ t('safety.banner.alarm') }}</strong>&ngsp;{{ detector.room ?? '' }}&ngsp;·&ngsp;{{
-              detectorName(detector)
-            }}
+            <strong>{{ t('safety.banner.alarm') }}</strong
+            >&ngsp;{{ detector.room ?? '' }}&ngsp;·&ngsp;{{ detectorName(detector) }}
             @if (detector.muted?.value === true) {
               <span class="notice__detail" data-testid="fire-notice-muted">{{
                 t('safety.banner.muted')
@@ -167,7 +182,12 @@ const DATE_AND_TIME: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeSty
             <!-- HAS-346: the administrator stops the reminders without claiming the chore - the cycle stays
                  unattributed (owner 2026-10-30: "Emptied" with the member counts as the chore, for everybody) -->
             @if (isAdmin()) {
-              <button matButton type="button" data-testid="appliance-notice-mute" (click)="mute(appliance.id)">
+              <button
+                matButton
+                type="button"
+                data-testid="appliance-notice-mute"
+                (click)="mute(appliance.id)"
+              >
                 {{ t('appliances.mute') }}
               </button>
             }
@@ -184,6 +204,43 @@ const DATE_AND_TIME: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeSty
             type="button"
             [attr.aria-label]="t('appliances.notice.dismiss') + ' ' + appliance.name"
             (click)="dismiss(appliance)"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+      }
+      <!-- HAS-627: the waste has to be out for a collection - from noon of the day before until 07:00 of its day, for
+           the recipients of the reminders alone; a bag, a dark strip and a button of another shape, so nobody takes it
+           for the strip of an appliance (owner 2026-12-22). Sent at once, no question: the Waste page takes it back -->
+      @if (wasteDay(); as day) {
+        <div class="notice notice--waste" data-testid="waste-notice" [attr.data-date]="day.date">
+          <span class="notice__bag"><app-bin-bag /></span>
+          <p class="notice__text">
+            <strong>{{ t(day.isToday ? 'waste.strip.today' : 'waste.strip.tomorrow') }}</strong
+            >&ngsp;{{ day.fractions | fractionList }}
+            @if (day.failure; as failure) {
+              <span class="notice__detail" data-testid="waste-notice-failure">{{
+                failure | displayText
+              }}</span>
+            }
+          </p>
+          <div class="notice__actions">
+            <!-- never disabled: a press while one is on its way is ignored -->
+            <button
+              matButton="outlined"
+              type="button"
+              data-testid="waste-notice-confirm"
+              (click)="putOut(day.date)"
+            >
+              {{ t('waste.strip.confirm') }}
+            </button>
+          </div>
+          <button
+            class="notice__close"
+            matIconButton
+            type="button"
+            [attr.aria-label]="t('waste.strip.dismiss')"
+            (click)="dismissWaste(day.date)"
           >
             <mat-icon>close</mat-icon>
           </button>
@@ -381,6 +438,61 @@ export class Notices {
 
   protected dismiss(appliance: ApplianceView): void {
     this.dismissed.update((closed) => new Set([...closed, dismissKey(appliance)]));
+  }
+
+  // ---- HAS-627: the waste ----
+
+  /** The collections of the application (`WasteStore`), taken once a member has a profile - like the appliances. */
+  private readonly waste = signal<WasteStore | undefined>(undefined);
+  /** The day whose strip somebody closed for this visit. */
+  private readonly wasteDismissed = signal<string | undefined>(undefined);
+
+  private readonly startWaste = effect(() => {
+    if (this.profiles.profile() !== undefined && untracked(this.waste) === undefined) {
+      this.waste.set(untracked(() => this.injector.get(WasteStore)));
+    }
+  });
+
+  /**
+   * The collection the waste has to be put out for. Nothing while the last read of the days failed - somebody may
+   * have confirmed it since -, except for the day whose confirmation has just failed here: a strip that went then would
+   * read as a confirmation carried out. Nothing for a member who is no recipient of the reminders, and nothing until the
+   * recipients are known; a later failure of that rare read keeps the list it had.
+   */
+  protected readonly wasteDay = computed(() => {
+    const store = this.waste();
+    if (
+      store === undefined ||
+      !isRecipient(store.recipients.value(), this.profiles.profile()?.name)
+    ) {
+      return undefined;
+    }
+    const days = toWasteDays(store.collections.value()) ?? [];
+    const day = dayToPutOut(days, houseDateTimeAt(this.ticker.now(), this.zone));
+    if (day === undefined || day.date === this.wasteDismissed()) {
+      return undefined;
+    }
+    const failure = failureOfDay(store.collections.failure(), day);
+    if (store.collections.error() !== undefined && failure === undefined) {
+      return undefined;
+    }
+    return {
+      ...day,
+      // past midnight the collection is today's
+      isToday: daysUntil(day.date, this.today()) === 0,
+      failure,
+    };
+  });
+
+  protected putOut(date: string): void {
+    const member = this.profiles.profile()?.name;
+    if (member !== undefined) {
+      this.waste()?.collections.putOut(date, member);
+    }
+  }
+
+  protected dismissWaste(date: string): void {
+    this.wasteDismissed.set(date);
   }
 }
 

@@ -5,6 +5,7 @@
 const dateTimeFormats = new Map<string, Intl.DateTimeFormat>();
 const numberFormats = new Map<string, Intl.NumberFormat>();
 const relativeTimeFormats = new Map<string, Intl.RelativeTimeFormat>();
+const listFormats = new Map<string, Intl.ListFormat>();
 
 export function dateTimeFormat(
   locale: string,
@@ -27,6 +28,12 @@ export function relativeTimeFormat(
     options,
     () => new Intl.RelativeTimeFormat(locale, options),
   );
+}
+
+/** Words joined as a sentence does: "a, b and c". */
+export function listFormat(locale: string): Intl.ListFormat {
+  const options: Intl.ListFormatOptions = { style: 'long', type: 'conjunction' };
+  return cached(listFormats, locale, options, () => new Intl.ListFormat(locale, options));
 }
 
 function cached<T>(cache: Map<string, T>, locale: string, options: object, create: () => T): T {

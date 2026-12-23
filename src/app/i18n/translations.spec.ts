@@ -133,6 +133,8 @@ describe('translations', () => {
       'furnaceHistory.hoursMinutes',
       'furnaceHistory.minutes',
       'furnaceHistory.period',
+      // a fraction of the waste, the same word in both languages (HAS-627)
+      'waste.fraction.bio',
     ];
     const untranslated = Object.keys(texts['en']).filter(
       (key) => texts['en'][key] === texts['pl'][key] && !sameOnPurpose.includes(key),

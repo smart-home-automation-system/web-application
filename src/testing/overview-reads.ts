@@ -2,7 +2,7 @@ import { HttpRequest } from '@angular/common/http';
 
 /**
  * What the shell reads on every page: the weather of its strip, for everybody, the appliances
- * and the fire detectors of its notices, for a member with a profile (the technical monitor of the detectors for
+ * the fire detectors and the waste collections of its notices, for a member with a profile (the technical monitor of the detectors for
  * the administrator). A test that
  * renders pages through the real routes lets it through with `isShellRead`.
  */
@@ -14,6 +14,9 @@ export const SHELL_READS: readonly string[] = [
   // administrator
   '/home/safety',
   '/home/safety/status',
+  // HAS-627: the waste collections of the strip and who it is for, for a member with a profile
+  '/home/household/waste/collections',
+  '/home/household/waste/recipients',
 ];
 
 /**
@@ -59,6 +62,8 @@ export const OVERVIEW_READS: readonly string[] = [
   '/home/safety',
   // HAS-604: the sauna tile - the state, the cabin and the preheat of one call
   '/home/sauna',
+  // HAS-627: the waste tile - the resource of the strip of the shell
+  '/home/household/waste/collections',
 ];
 
 export function isShellRead(request: HttpRequest<unknown>): boolean {

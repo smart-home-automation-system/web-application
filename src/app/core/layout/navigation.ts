@@ -53,6 +53,9 @@ export interface NavItem {
  * The gate right after my room, for every member (HAS-454, owner 2026-11-19): opened every day and the target of
  * the push of a ring. It is a sixth entry for a resident with the heating of the house, whose bar then shows four
  * and "More".
+ *
+ * The waste collections after the requests, for every member (HAS-627): the first four places of a resident stay, and
+ * the page - looked at now and then, the strip of the shell does the rest - stands behind "More" with the settings.
  */
 export const NAV_ITEMS: readonly NavItem[] = [
   { path: '/overview', label: 'nav.overview', icon: 'dashboard', access: 'admin' },
@@ -72,6 +75,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: 'checklist',
     access: 'member',
   },
+  { path: '/waste', label: 'nav.waste', icon: 'recycling', access: 'member' },
   {
     path: '/house-heating',
     label: 'nav.houseHeating',

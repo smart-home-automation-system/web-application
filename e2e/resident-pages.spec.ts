@@ -21,7 +21,7 @@ test.describe('a resident', () => {
   test.use({ profile: 'resident' });
 
   // the gate after their room since HAS-454 (owner, 2026-11-19)
-  test('is offered their room, the gate, the appliances, the requests and the settings', async ({
+  test('is offered their room, the gate, the appliances, the requests, the waste and the settings', async ({
     page,
   }) => {
     await page.goto('/room');
@@ -31,6 +31,7 @@ test.describe('a resident', () => {
       'Gate',
       'Appliances',
       'Requests',
+      'Waste',
       'Settings',
     ]);
   });
@@ -72,13 +73,23 @@ test.describe('a resident', () => {
     await expect(page.getByTestId('palette')).toHaveCount(0);
   });
 
-  test('has every entry on the bottom bar of a phone, with no "More"', async ({ page }) => {
+  // the waste collections are a sixth entry (HAS-627): the first four stay on the bar, the rest behind "More"
+  test('has the pages opened daily on the bottom bar of a phone, the waste behind "More"', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/room');
 
     const bar = page.locator('.shell__bottom-nav');
-    await expect(bar.getByRole('link')).toHaveCount(5);
-    await expect(bar.getByRole('button', { name: 'More' })).toHaveCount(0);
+    await expect(bar.locator('.shell__bottom-label')).toHaveText([
+      'My room',
+      'Gate',
+      'Appliances',
+      'Requests',
+      'More',
+    ]);
+    await bar.getByRole('button', { name: 'More' }).click();
+    await expect(page.getByRole('menuitem')).toHaveText([/Waste/, /Settings/]);
   });
 });
 
@@ -97,6 +108,7 @@ test.describe('a resident granted the switch of the house', () => {
       'Gate',
       'Appliances',
       'Requests',
+      'Waste',
       'House heating',
       'Media',
       'Settings',

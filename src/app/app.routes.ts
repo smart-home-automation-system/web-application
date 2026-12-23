@@ -122,6 +122,13 @@ const pages: Page[] = [
     loadComponent: () => import('./features/requests/requests-page').then((m) => m.RequestsPage),
   },
   {
+    // HAS-627: the waste collections of the house, for every member - the days to come and those past
+    path: 'waste',
+    title: 'nav.waste',
+    data: { access: 'member', background: 'waste' },
+    loadComponent: () => import('./features/waste/waste-page').then((m) => m.WastePage),
+  },
+  {
     // HAS-438: the switch of the heating of the whole house, for a member granted it alone
     path: 'house-heating',
     title: 'nav.houseHeating',

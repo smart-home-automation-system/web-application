@@ -502,16 +502,23 @@ describe('profiles in the application', () => {
       },
     );
 
-    // HAS-438 (owner, 2026-11-13): their room, the appliances, the requests and the settings - all of
-    // them on the bottom bar of a phone; the gate after their room since HAS-454 (owner, 2026-11-19)
-    it('is offered their own pages, all of them on the bottom bar', async () => {
+    // HAS-438 (owner, 2026-11-13): their room, the appliances, the requests and the settings - the gate after their room since HAS-454 (owner, 2026-11-19). The waste
+    // collections are a sixth (HAS-627), so the bar shows the first four and "More"
+    it('is offered their own pages, the first four on the bottom bar', async () => {
       await start(BORYS);
       await harness.navigateByUrl('/room');
 
-      expect(sideNavigation()).toEqual(['My room', 'Gate', 'Appliances', 'Requests', 'Settings']);
+      expect(sideNavigation()).toEqual([
+        'My room',
+        'Gate',
+        'Appliances',
+        'Requests',
+        'Waste',
+        'Settings',
+      ]);
       expect(
         [...page().querySelectorAll('.shell__bottom-nav a')].map((a) => a.getAttribute('href')),
-      ).toEqual(['/room', '/gate', '/appliances', '/requests', '/settings']);
+      ).toEqual(['/room', '/gate', '/appliances', '/requests']);
       expect(page().querySelector('a.shell__profile')).toBeNull();
       expect(page().querySelector('.shell__profile')?.textContent).toContain('Borys');
       // the card of their room, named by it
@@ -521,14 +528,17 @@ describe('profiles in the application', () => {
       ).toBe('loft');
     });
 
-    it.each(['/gate', '/appliances', '/requests', '/settings'])('opens %s', async (address) => {
-      await start(BORYS);
+    it.each(['/gate', '/appliances', '/requests', '/waste', '/settings'])(
+      'opens %s',
+      async (address) => {
+        await start(BORYS);
 
-      await harness.navigateByUrl(address);
-      await settle();
+        await harness.navigateByUrl(address);
+        await settle();
 
-      expect(url()).toBe(address);
-    });
+        expect(url()).toBe(address);
+      },
+    );
 
     // the one member of the mock household granted the switch of the house gets its tab too
     it('is offered the heating of the house with its permission, and opens it', async () => {
@@ -543,6 +553,7 @@ describe('profiles in the application', () => {
         'Gate',
         'Appliances',
         'Requests',
+        'Waste',
         'House heating',
         'Settings',
       ]);
@@ -562,6 +573,7 @@ describe('profiles in the application', () => {
         'Gate',
         'Appliances',
         'Requests',
+        'Waste',
         'Media',
         'Settings',
       ]);
@@ -614,6 +626,7 @@ describe('profiles in the application', () => {
         'Lights',
         'Appliances',
         'Requests',
+        'Waste',
         'Media',
         'Sauna',
         'Heating',

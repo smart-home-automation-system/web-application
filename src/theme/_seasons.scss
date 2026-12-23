@@ -184,6 +184,42 @@ $domains: (
       #b42318,
       #ff8a7a,
     ),
+  // the waste collections: the brown of cardboard, apart from the amber of the boiler room
+  waste: (
+      #75523a,
+      #d8b79a,
+    ),
+);
+
+// The fractions of a waste collection (HAS-627) in the colours of the leaflet, the same in every season: grey, yellow,
+// brown, red, orange, green - the disc behind the icon of a fraction, never text; its name always stands beside it.
+// (light scheme, dark scheme)
+$waste-fractions: (
+  mixed: (
+    #5f6672,
+    #b4bac6,
+  ),
+  // a yellow that reads as yellow on a pale page too: its icon is dark in either scheme (`--app-on-waste-selective`)
+  selective: (
+      #f5c400,
+      #ffd84a,
+    ),
+  bio: (
+    #7a4a21,
+    #c99767,
+  ),
+  bulky: (
+    #c62828,
+    #ff8a80,
+  ),
+  textiles: (
+    #b84e00,
+    #ffa24a,
+  ),
+  christmas-trees: (
+    #2a7530,
+    #81c784,
+  ),
 );
 
 $_white: #ffffff;
@@ -424,6 +460,12 @@ $_neutral: (
   @each $level, $pair in $air-levels {
     --app-air-#{$level}: light-dark(#{list.nth($pair, 1)}, #{list.nth($pair, 2)});
   }
+
+  // The fractions of a waste collection (HAS-627), the same in every season.
+  @each $name, $pair in $waste-fractions {
+    --app-waste-#{$name}: light-dark(#{list.nth($pair, 1)}, #{list.nth($pair, 2)});
+  }
+  --app-on-waste-selective: light-dark(#{$_ink}, #{$_ink});
 
   // The status bar of a phone continues the page. Both shades are also given on their own:
   // `ThemeStore` copies the one in use into <meta name="theme-color">, where `light-dark()` is

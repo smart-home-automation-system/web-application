@@ -170,3 +170,20 @@ $max-columns: 5;
     grid-area: 1 / 1;
   }
 }
+
+// the waste tile (HAS-627): the fractions under the next collection, the last one gone by at the bottom, below a line
+.waste-tile__fractions {
+  margin-top: 8px;
+}
+
+.waste-tile__last {
+  display: grid;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.waste-tile__last .tile__detail {
+  padding-top: 8px;
+  border-top: 1px solid var(--app-glass-edge);
+}

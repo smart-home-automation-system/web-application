@@ -23,6 +23,7 @@ export const BACKGROUNDS = [
   'safety',
   'media',
   'sauna',
+  'waste',
   'rooms',
   'settings',
   'about',

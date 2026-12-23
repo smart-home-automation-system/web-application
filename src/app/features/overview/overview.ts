@@ -47,6 +47,10 @@ import { drivewayStateOf, garageStateOf, openedFor } from '../../shared/gate/gat
 import { SafetyStore } from '../../data-access/safety/safety-store';
 import { describeSafetyError, summariseSafety } from '../../shared/safety/safety-labels';
 import { SaunaApi } from '../../data-access/sauna/sauna-api';
+import { WasteStore } from '../../data-access/waste/waste-store';
+import { WasteFractions } from '../../shared/waste/waste-fractions';
+import { describeWasteError } from '../../shared/waste/waste-labels';
+import { daysLeftText, pastDays, toWasteDays, upcomingDays } from '../../shared/waste/waste-views';
 import { toSaunaStateView } from '../sauna/sauna-views';
 import { toPreheatView } from '../sauna/sauna-preheat-views';
 import {
@@ -127,6 +131,7 @@ const GRID_WORDS = { in: 'import', out: 'export', idle: 'idle' } as const;
     DisplayTextPipe,
     PowerValue,
     AirLevelDot,
+    WasteFractions,
   ],
   templateUrl: './overview.html',
   styleUrl: './overview.scss',
@@ -411,6 +416,32 @@ export class Overview {
     }
     const open = toRequestLists(answered.answer, this.me()).open;
     return { open: open.length, first: open.slice(0, 3).map((request) => request.text) };
+  });
+
+  // ---- waste (HAS-627) ----
+
+  /** The resource of the strip of the shell - one poller, so the two never disagree. */
+  protected readonly waste = inject(WasteStore).collections;
+  protected readonly describeWasteError = describeWasteError;
+  protected readonly WASTE_DAY: Intl.DateTimeFormatOptions = {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  };
+
+  /** The next collection and the last one gone by; `undefined` while the answer is no list. */
+  protected readonly wasteDays = computed(() => {
+    const days = toWasteDays(this.waste.value());
+    if (days === undefined) {
+      return undefined;
+    }
+    const today = houseDay(this.ticker.now(), this.zone);
+    const next = upcomingDays(days, today).at(0);
+    return {
+      empty: days.length === 0,
+      next: next && { ...next, left: daysLeftText(next.date, today) },
+      last: pastDays(days, today).at(0),
+    };
   });
 
   // ---- appliances (HAS-282) ----

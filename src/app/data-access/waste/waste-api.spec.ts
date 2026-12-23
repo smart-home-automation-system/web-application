@@ -1,0 +1,142 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+
+import { WasteCollection } from './waste-api';
+import { WasteStore } from './waste-store';
+
+const OPEN: WasteCollection = { date: '2027-01-11', fractions: ['mixed'] };
+const OUT: WasteCollection = {
+  ...OPEN,
+  putOutAt: '2027-01-10T18:00:05.123',
+  putOutBy: 'Aurelia',
+};
+const NO_CONTENT = { status: 204, statusText: 'No Content' };
+
+describe('WasteApi, through the store of the application', () => {
+  let http: HttpTestingController;
+  let store: WasteStore;
+
+  beforeEach(() => {
+    // 18:00 of the house on the Sunday before a collection
+    vi.useFakeTimers({ now: new Date('2027-01-10T17:00:00Z') });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+    store = TestBed.inject(WasteStore);
+    read().flush([OPEN]);
+    http.expectOne('/home/household/waste/recipients').flush(['Aurelia']);
+  });
+
+  afterEach(() => {
+    http.verify();
+    vi.useRealTimers();
+  });
+
+  /** The read of the days that is due now. */
+  function read() {
+    vi.advanceTimersByTime(1);
+    return http.expectOne(
+      (request) => request.method === 'GET' && request.url === '/home/household/waste/collections',
+    );
+  }
+
+  const settled = () => Promise.resolve();
+  const PUT_OUT = '/home/household/waste/collections/2027-01-11/put-out';
+
+  it('reads the days and the recipients', () => {
+    expect(store.collections.value()).toEqual([OPEN]);
+    expect(store.recipients.value()).toEqual(['Aurelia']);
+  });
+
+  // the first days of January have a last collection to show, the last ones of December a next one; the years are
+  // those of the house: 23:30 UTC of the last of December is the new year there
+  it('asks for the year before, this one and the next, by the calendar of the house', () => {
+    void store.collections.refresh();
+    const before = read();
+    expect(before.request.params.get('from')).toBe('2026-01-01');
+    expect(before.request.params.get('to')).toBe('2029-01-01');
+    before.flush([]);
+
+    vi.setSystemTime(new Date('2027-12-31T23:30:00Z'));
+    void store.collections.refresh();
+    const after = read();
+    expect(after.request.params.get('from')).toBe('2027-01-01');
+    expect(after.request.params.get('to')).toBe('2030-01-01');
+    after.flush([]);
+  });
+
+  it('confirms a day with the member, and moves nothing before the days are read again', async () => {
+    store.collections.putOut('2027-01-11', 'Aurelia');
+    const write = http.expectOne((request) => request.method === 'PUT' && request.url === PUT_OUT);
+    expect(write.request.params.get('member')).toBe('Aurelia');
+    write.flush(null, NO_CONTENT);
+    expect(store.collections.value()).toEqual([OPEN]);
+    expect(store.collections.changing()).toEqual({ kind: 'putOut', date: '2027-01-11' });
+
+    read().flush([OUT]);
+    await settled();
+
+    expect(store.collections.value()).toEqual([OUT]);
+    expect(store.collections.changing()).toBeUndefined();
+    expect(store.collections.failure()).toBeUndefined();
+  });
+
+  it('takes a confirmation back', async () => {
+    store.collections.undo('2027-01-11');
+    http.expectOne({ method: 'DELETE', url: PUT_OUT }).flush(null, NO_CONTENT);
+    read().flush([OPEN]);
+    await settled();
+
+    expect(store.collections.changing()).toBeUndefined();
+  });
+
+  it('sends one change at a time', () => {
+    store.collections.undo('2027-01-11');
+    store.collections.putOut('2027-01-11', 'Aurelia');
+
+    http.expectOne({ method: 'DELETE', url: PUT_OUT }).flush(null, NO_CONTENT);
+    read().flush([OPEN]);
+  });
+
+  // carried out all the same: once the day was read as asked, an undo of somebody else brings no old failure back
+  it('forgets a failure for good once the day reads as it was asked for', async () => {
+    store.collections.putOut('2027-01-11', 'Aurelia');
+    http
+      .expectOne((request) => request.method === 'PUT')
+      .error(new ProgressEvent('error'), { status: 0 });
+    read().flush([OPEN]);
+    await settled();
+    expect(store.collections.failure()?.kind).toBe('putOut');
+
+    void store.collections.refresh();
+    read().flush([OUT]);
+    expect(store.collections.failure()).toBeUndefined();
+
+    void store.collections.refresh();
+    read().flush([OPEN]);
+    expect(store.collections.failure()).toBeUndefined();
+  });
+
+  // also after a failure: a change without an answer may have been carried out
+  it('keeps the failure of a change, reads the days all the same, and forgets it with the next change', async () => {
+    store.collections.undo('2027-01-11');
+    http
+      .expectOne({ method: 'DELETE', url: PUT_OUT })
+      .flush(
+        { errors: [{ message: 'gone', code: 'NOT_FOUND_WASTE_COLLECTION' }] },
+        { status: 404, statusText: 'Not Found' },
+      );
+    read().flush([]);
+    await settled();
+
+    expect(store.collections.failure()).toMatchObject({ kind: 'undo', date: '2027-01-11' });
+    expect(store.collections.failure()?.error.hasCode('NOT_FOUND_WASTE_COLLECTION')).toBe(true);
+
+    store.collections.undo('2027-01-11');
+    expect(store.collections.failure()).toBeUndefined();
+    http.expectOne({ method: 'DELETE', url: PUT_OUT }).flush(null, NO_CONTENT);
+    read().flush([]);
+  });
+});

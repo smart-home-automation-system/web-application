@@ -50,7 +50,7 @@ dashboards:
   the rooms with a light on, and whether the house is empty and acted on) and the appliances
   (HAS-282: which of the washing machine, the dryer and the dishwasher runs and which waits to be
   emptied - nothing to press there) and the energy (HAS-341: the panels, the house and the grid now, the
-  state of charge of the battery, a lost grid in red; since HAS-373 tomorrow of the production forecast in a line - "Tomorrow: poor, about 6 kWh") and the requests (HAS-438: how many wait for the member of the profile, the first three named) and the sauna (HAS-604: the state of a session with since when, the cabin, the preheat of the vestibule and the age of the reading - nothing to press there). Every call has its own freshness and its own failure, so the
+  state of charge of the battery, a lost grid in red; since HAS-373 tomorrow of the production forecast in a line - "Tomorrow: poor, about 6 kWh") and the requests (HAS-438: how many wait for the member of the profile, the first three named) and the sauna (HAS-604: the state of a session with since when, the cabin, the preheat of the vestibule and the age of the reading - nothing to press there) and the waste (HAS-627: the next collection with its fractions and the days left, and the last one gone by - nothing to press there). Every call has its own freshness and its own failure, so the
   page stays whole while one service is down; the title of a tile leads to the dashboard that has
   the rest.
 - **The weather strip**: in the panel of every page, for every member and on the profile picker:
@@ -345,14 +345,18 @@ dashboards:
   heard, and **Mute** after a question while it sounds (no card for a room without a detector). The blinds, the lights, the air
   conditioner and the mute of a smoke detector are the only controls of a room.
 - **A resident's own pages** (HAS-438, owner 2026-11-13): besides My room, every member is offered
-  **Gate** (since HAS-454, above), **Appliances**, **Requests** and **Settings** - and **House heating** with the
-  permission `heating_switch`, **Media** with the permission `amplifier_unlock` (HAS-517, the unlock alone). Five entries stand on the
-  bottom bar of a phone; with more - the heating of the house, the media page - it shows the first four and "More".
+  **Gate** (since HAS-454, above), **Appliances**, **Requests**, **Waste** (HAS-627) and **Settings** - and **House heating** with the
+  permission `heating_switch`, **Media** with the permission `amplifier_unlock` (HAS-517, the unlock alone). The bottom bar of a phone
+  shows the first four and "More" for the rest.
   - **Appliances** (`/appliances`): for every member **the appliances of the household** (HAS-282) - the
     washing machine, the dryer and the dishwasher with their state, running since or finished at, and
     "Emptied" for one that has finished and waits (the reminders of `appliance-service` stop with it) - and
     **"Mine this month"** (HAS-346). The administrator also gets everything that tunes them (below).
   - **Requests** (`/requests`): the household requests (HAS-411, below) on a page of its own, as two cards.
+  - **Waste** (`/waste`, HAS-627): the waste collections of the leaflet - the upcoming ones with their fractions in the
+    colours of the leaflet and the days left, and the past ones of this year greyed out, with who confirmed the waste was
+    out and when, or "not confirmed". **Undo** takes a confirmation back until 07:00 of the collection day. Needs
+    `database-service` 0.31.0; against an older one the page and its tile show the 404 and the rest works.
   - **Settings** (`/settings`): the appearance and the notifications of this device for every member; the
     palette for the administrator alone.
   - **House heating** (`/house-heating`): the switch of the heating of the whole house, the card of the heating
@@ -412,6 +416,10 @@ dashboards:
   said while the call fails. "Emptied" names the member of the profile and counts as the chore, just
   as the tag does (owner 2026-10-30); the administrator also gets **"Mute the reminders"**, which stops
   them without naming anybody - the cycle is nobody's chore (HAS-346).
+- **The waste strip** (HAS-627): above every page, for the members the reminders of the waste are for, from 12:00 of the
+  day before a collection until 07:00 of its day - the fractions to put out and **"Waste put out"**, which confirms it at
+  once for everybody with the name of the member; or closed for the visit. A bin bag on a dark strip, so it is not taken
+  for the one of an appliance.
 - **The chores per member** (HAS-346): on the appliances page a table of every member - per appliance
   "emptied / cycles that finished while they were at home" and the share, for this month, the one before
   or the last three - with what was confirmed away from home, former members, the muted cycles and those
@@ -554,7 +562,7 @@ that - the administrator has fourteen - it shows the first four and **More**, wh
 | Role | What the interface offers |
 |---|---|
 | `admin` | Every page. The name in the panel leads to the picker, to look at the application as somebody else; the own link leads back. |
-| `resident` | My room - their rooms, read-only but for their blinds, lights and air conditioner - and since HAS-438 the appliances, the requests and the settings of this device (House heating too with its permission). Every other address - typed by hand included - leads to My room, and other profiles are not offered. |
+| `resident` | My room - their rooms, read-only but for their blinds, lights and air conditioner - and since HAS-438 the appliances, the requests, the waste collections (HAS-627) and the settings of this device (House heating too with its permission). Every other address - typed by hand included - leads to My room, and other profiles are not offered. |
 
 Next to the role the registry can grant a member a **permission** - one thing beyond what the
 role gives. There are two so far: `heating_switch`, the switch of the heating of the whole house
@@ -775,6 +783,10 @@ Endpoints used today:
 | `POST` | `/home/household/member/{name}/requests` | Writes a request for that member: body `{text, author}`, the author the member of the profile; the text checked first as the service checks it |
 | `PUT` | `/home/household/member/{name}/requests/{id}/done?member=` | Ticks a request off as the member of the profile; the list is read again |
 | `DELETE` | `/home/household/member/{name}/requests/{id}` | Removes a request; `NOT_FOUND_REQUEST` counts as removed. The codes `INVALID_REQUEST`, `MEMBER_SWITCHED_OFF` and `NOT_FOUND_HOUSEHOLD_MEMBER` have texts |
+| `GET` | `/home/household/waste/collections?from=&to=` | The waste collections of the year before, this one and the next - the date, the fractions, who confirmed the waste was out and when (the strip of every page, the waste page, overview), every 60 s and right after a change. Needs `database-service` 0.31.0, like the three below |
+| `GET` | `/home/household/waste/recipients` | The names of the members the strip is for, every 5 min |
+| `PUT` | `/home/household/waste/collections/{date}/put-out?member=` | Confirms the waste of the day is out, by the member of the profile, at once; the first confirmation stays. `NOT_FOUND_WASTE_COLLECTION` and `NOT_FOUND_HOUSEHOLD_MEMBER` have texts |
+| `DELETE` | `/home/household/waste/collections/{date}/put-out` | Takes the confirmation back (the waste page, until 07:00 of the collection day) |
 | `GET` | `/home/appliance` | The appliances of the household with their state, `finishedAt` and `awaitingSince` (the notice of every page, my room, overview), polled every 30 s and right after an acknowledgement. Needs `appliance-service` 0.3.0 and `api-gateway-service` 0.9.0 or later |
 | `POST` | `/home/appliance/{id}/acknowledge?member=` | Marks a finished appliance as emptied (the notice, my room) - without `member` for the administrator's "Mute the reminders" on the notice (HAS-346: the cycle is nobody's chore); on my room also one still finishing (HAS-348, `appliance-service` 0.5.0: the cycle is then never announced) by the member of the profile in use, whom the household messages then name (HAS-347, `appliance-service` 0.4.0); the list is read again, the answer is not used. `409 NOTHING_TO_ACKNOWLEDGE`, `404 NOT_FOUND_APPLIANCE` and `400 UNKNOWN_MEMBER` have texts of their own |
 | `GET` | `/home/appliance/reports/members?from=&to=` | The chores per member of whole months of the house (the appliances page), every 60 s; `INVALID_RANGE` has a text. Needs `appliance-service` 0.9.0 |

@@ -131,7 +131,7 @@ test.describe('overview', () => {
     await page.goto('/overview');
 
     const alerts = page.getByRole('alert');
-    await expect(alerts).toHaveCount(27);
+    await expect(alerts).toHaveCount(28);
     for (const alert of await alerts.all()) {
       await expect(alert).toContainText('(error 502)');
     }
@@ -156,6 +156,8 @@ test.describe('overview', () => {
       'tile-appliance',
       // HAS-604: one call
       'tile-sauna',
+      // HAS-627: one call, the one of the strip of the shell
+      'tile-waste',
     ]) {
       await expect(page.getByTestId(tile).getByRole('alert')).toHaveCount(1);
     }
@@ -186,15 +188,15 @@ test.describe('overview', () => {
     );
 
     expect(overflow).toBe(0);
-    // fifteen tiles since the sauna tile (HAS-604)
-    expect(tops).toHaveLength(15);
+    // sixteen tiles since the waste tile (HAS-627)
+    expect(tops).toHaveLength(16);
     if (testInfo.project.name === 'phone') {
-      expect(new Set(tops).size).toBe(15);
+      expect(new Set(tops).size).toBe(16);
     } else {
       // at least two tiles share the first row
       expect(tops.filter((top) => top === tops[0]).length).toBeGreaterThan(1);
       // side by side the tiles are of one height, whatever each has to say (owner, 2026-10-10)
-      expect(heights).toHaveLength(15);
+      expect(heights).toHaveLength(16);
       expect(new Set(heights).size).toBe(1);
     }
   });

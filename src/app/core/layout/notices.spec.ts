@@ -9,6 +9,8 @@ import { Appliance, FailedAcknowledgement } from '../../data-access/appliance/ap
 import { ApplianceStore } from '../../data-access/appliance/appliance-store';
 import { Detector, SafetyRead, SafetyStatus } from '../../data-access/safety/safety-api';
 import { SafetyStatusStore, SafetyStore } from '../../data-access/safety/safety-store';
+import { FailedWasteChange, WasteCollection } from '../../data-access/waste/waste-api';
+import { WasteStore } from '../../data-access/waste/waste-store';
 import { DeviceCommands } from '../api/device-commands';
 import { ApiError } from '../api/api-error';
 import { ConnectionStore } from '../api/connection-store';
@@ -40,6 +42,11 @@ describe('Notices', () => {
   let sentToDetectors: string[];
   let safetyStoresMade = 0;
   let statusStoresMade = 0;
+  let wasteDays: FakeResource<readonly WasteCollection[] | null>;
+  let recipients: FakeResource<readonly string[] | null>;
+  const wasteFailure = signal<FailedWasteChange | undefined>(undefined);
+  const putOut = vi.fn();
+  let wasteStoresMade = 0;
 
   function create(): void {
     TestBed.configureTestingModule({
@@ -78,6 +85,13 @@ describe('Notices', () => {
           useFactory: () => {
             statusStoresMade++;
             return { status: monitor };
+          },
+        },
+        {
+          provide: WasteStore,
+          useFactory: () => {
+            wasteStoresMade++;
+            return { collections: { ...wasteDays, failure: wasteFailure, putOut }, recipients };
           },
         },
         { provide: AppUpdate, useValue: { available: newVersion, reload } },
@@ -126,6 +140,11 @@ describe('Notices', () => {
     sentToDetectors = [];
     safetyStoresMade = 0;
     statusStoresMade = 0;
+    wasteDays = fakeResource();
+    recipients = fakeResource();
+    wasteFailure.set(undefined);
+    putOut.mockClear();
+    wasteStoresMade = 0;
     refresh.mockClear();
     reload.mockClear();
     // the timers of the component and the clock; Angular keeps its own scheduling
@@ -400,11 +419,15 @@ describe('Notices', () => {
       answer(appliances, [DRYER]);
       await fixture.whenStable();
 
-      expect(applianceNotices()[0].querySelector('[data-testid="appliance-notice-mute"]')).toBeNull();
+      expect(
+        applianceNotices()[0].querySelector('[data-testid="appliance-notice-mute"]'),
+      ).toBeNull();
 
       member.set({ name: 'Ola', role: 'admin' } as { name: string });
       await fixture.whenStable();
-      applianceNotices()[0].querySelector<HTMLButtonElement>('[data-testid="appliance-notice-mute"]')!.click();
+      applianceNotices()[0]
+        .querySelector<HTMLButtonElement>('[data-testid="appliance-notice-mute"]')!
+        .click();
 
       expect(acknowledge).toHaveBeenCalledWith(62);
     });
@@ -493,7 +516,9 @@ describe('Notices', () => {
       answer(detectors, { detectors: [KITCHEN] });
       await fixture.whenStable();
 
-      fireNotices()[0].querySelector<HTMLButtonElement>('[data-testid="fire-notice-mute"]')!.click();
+      fireNotices()[0]
+        .querySelector<HTMLButtonElement>('[data-testid="fire-notice-mute"]')!
+        .click();
       await vi.waitFor(() =>
         expect(document.querySelector('[data-testid="safety-question"]')).not.toBeNull(),
       );
@@ -541,6 +566,117 @@ describe('Notices', () => {
       expect(text(host().querySelector('[data-testid="safety-base-notice"]'))).toBe(
         'The base station of the smoke detectors has not been heard for long: SBS50ABCDEF01',
       );
+    });
+  });
+
+  // HAS-627: the waste to put out - the recipients alone, from noon of the day before until 07:00 of the collection
+  describe('the waste', () => {
+    const MONDAY = '2027-01-11';
+
+    /** Aurelia, a recipient, with a collection on Monday 11 January, at this time of the house (UTC+1 then). */
+    async function at(houseTime: string, name = 'aurelia'): Promise<void> {
+      vi.setSystemTime(new Date(houseTime + '+01:00'));
+      member.set({ name });
+      create();
+      answer(wasteDays, [{ date: MONDAY, fractions: ['bio', 'mixed', 'selective'] }]);
+      answer(recipients, ['Aurelia']);
+      await fixture.whenStable();
+    }
+
+    const strip = () => host().querySelector<HTMLElement>('[data-testid="waste-notice"]');
+    const press = (testId: string) =>
+      strip()!
+        .querySelector<HTMLButtonElement>('[data-testid="' + testId + '"]')!
+        .click();
+
+    it('names the fractions of tomorrow, and sends the confirmation of the member at once', async () => {
+      await at('2027-01-10T18:00:00');
+
+      expect(text(strip())).toBe('Collection tomorrow: mixed waste, bio and recycling bags');
+      press('waste-notice-confirm');
+
+      expect(putOut).toHaveBeenCalledExactlyOnceWith(MONDAY, 'aurelia');
+      // nothing optimistic: the strip waits for the read after it
+      expect(strip()).not.toBeNull();
+
+      answer(wasteDays, [{ date: MONDAY, putOutAt: '2027-01-10T18:00:05', putOutBy: 'Aurelia' }]);
+      await fixture.whenStable();
+      expect(strip()).toBeNull();
+    });
+
+    it('says today after midnight', async () => {
+      await at('2027-01-11T06:59:00');
+
+      expect(text(strip())).toContain('Collection today:');
+    });
+
+    it.each([
+      ['on the Saturday of the advance reminder', '2027-01-09T18:00:00'],
+      ['before noon of the day before', '2027-01-10T11:59:00'],
+      ['from 07:00 of the collection day', '2027-01-11T07:00:00'],
+    ])('stays away %s', async (_when, houseTime) => {
+      await at(houseTime);
+
+      expect(strip()).toBeNull();
+    });
+
+    it('stays away from a member who is no recipient, and while the recipients are not known', async () => {
+      await at('2027-01-10T18:00:00', 'Damian');
+      expect(strip()).toBeNull();
+
+      member.set({ name: 'Aurelia' });
+      recipients.value.set(undefined);
+      await fixture.whenStable();
+      expect(strip()).toBeNull();
+    });
+
+    it('says nothing while the days cannot be read - somebody may have confirmed since', async () => {
+      await at('2027-01-10T18:00:00');
+      fail(wasteDays, new ApiError('server', 502));
+      await fixture.whenStable();
+
+      expect(strip()).toBeNull();
+    });
+
+    it('tells a confirmation that failed in the strip', async () => {
+      await at('2027-01-10T18:00:00');
+      wasteFailure.set({ kind: 'putOut', date: MONDAY, error: NO_ANSWER });
+      await fixture.whenStable();
+
+      expect(strip()!.querySelector('[data-testid="waste-notice-failure"]')?.textContent).toContain(
+        'may have been saved all the same',
+      );
+    });
+
+    // the service is down: a strip that went now would read as a confirmation carried out
+    it('stays with the failure when the read after a failed confirmation fails too', async () => {
+      await at('2027-01-10T18:00:00');
+      wasteFailure.set({ kind: 'putOut', date: MONDAY, error: new ApiError('server', 502) });
+      fail(wasteDays, new ApiError('server', 502));
+      await fixture.whenStable();
+
+      expect(strip()!.querySelector('[data-testid="waste-notice-failure"]')).not.toBeNull();
+    });
+
+    it('closed, stays away for this visit from that collection alone', async () => {
+      await at('2027-01-10T18:00:00');
+      strip()!.querySelector<HTMLButtonElement>('.notice__close')!.click();
+      await fixture.whenStable();
+      expect(strip()).toBeNull();
+      expect(putOut).not.toHaveBeenCalled();
+
+      vi.setSystemTime(new Date('2027-01-24T18:00:00+01:00'));
+      vi.advanceTimersByTime(60_000);
+      answer(wasteDays, [{ date: MONDAY }, { date: '2027-01-25', fractions: ['bio'] }]);
+      await fixture.whenStable();
+      expect(text(strip())).toBe('Collection tomorrow: bio');
+    });
+
+    it('asks for nothing without a profile', async () => {
+      create();
+      await fixture.whenStable();
+
+      expect(wasteStoresMade).toBe(0);
     });
   });
 });

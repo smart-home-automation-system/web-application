@@ -93,7 +93,8 @@ e2e/              # Playwright tests
   window with the next task that touches them** - the heating switch moved with HAS-438 (`HeatingSwitch`, testId
   `heating-switch-question`, its button in the bottom right corner of the card). **The owner's exceptions send at once,
   with no question** (frequent and reversible): the lights, the blinds, the gates, the start of the circulation pump and
-  the power of the televisions and the Denon (HAS-580, owner 2026-12-07). A template
+  the power of the televisions and the Denon (HAS-580, owner 2026-12-07), the confirmation of the waste put out and its
+  undo (HAS-627, owner 2026-12-22). A template
   reference must not carry the name of a method the template calls (`#cancel` next to
   `cancel()` does not compile).
 - **A report somebody can change the question of carries its question** (HAS-203, presence):
@@ -163,7 +164,8 @@ e2e/              # Playwright tests
   Settings, and House heating with its permission - all on the bottom bar, no "More". A page offered to
   members goes after the appliances, so the first places of the administrator stay as they are. (The gate of
   HAS-454 made it six, the media page of HAS-517 seven for a member with both permissions: the bar of a phone
-  then shows four and "More".)
+  then shows four and "More". Since HAS-627 every resident has at least six - the waste page stands after the requests, so
+  behind "More" with the settings.)
 - **Layout**: the shell renders both navigations and CSS shows one (side list from 840 px, bottom
   bar below). Use the `--mat-sys-*` variables for every colour and font — never a literal — so
   themes can change them. Global building blocks (`.page-header`, `.message-page`) are in
@@ -593,7 +595,9 @@ e2e/              # Playwright tests
     (`POST /home/sauna/session/end?source=dashboard&member=`, after a question) and its lights (on / off of each, both off -
     at once with no question), and the preheat plug of the vestibule (`POST /home/sauna/preheat?state=on|off&source=
     dashboard&member=`, on after a question, off at once) with the switch of its automation (`PUT
-    /home/sauna/preheat/automation`), the Sauna page - the administrator. (The blinds page adds the
+    /home/sauna/preheat/automation`), the Sauna page - the administrator; and since HAS-627 the confirmation that the waste is
+    out and its undo (`PUT` / `DELETE /home/household/waste/collections/{date}/put-out`, at once with no question) - the
+    strip of the shell for the recipients of the reminders, the undo on the waste page for every member. (The blinds page adds the
     switch of a schedule of the blinds, and its editor - HAS-253 - makes, changes and removes
     the schedules.)
 - **The blinds** (HAS-252, `features/blinds/`, the administrator's; route `/blinds`, after the
@@ -1014,8 +1018,9 @@ e2e/              # Playwright tests
   tiles "Rooms" and "Temperature sensors" are gone (the first led to the heating page under the
   name of the rooms view). An input of a component must not be called `title`: written as a plain
   attribute it is also the tooltip of the element (`heading` there). A unit test that renders
-  the overview through the real routes lets its eighteen reads through with `isOverviewRead` (the energy tile four of them, HAS-341, HAS-373;
-  the air conditioning tile two, HAS-394; the salt of the softener on the water tile, HAS-402), and the lists of the
+  the overview through the real routes lets its reads through with `isOverviewRead` (the energy tile four of them, HAS-341, HAS-373;
+  the air conditioning tile two, HAS-394; the salt of the softener on the water tile, HAS-402; the waste collections,
+  HAS-627 - a read of the shell too, `SHELL_READS`), and the lists of the
   list of the requests by name (`OVERVIEW_REQUESTS`, the tile "Requests" of HAS-438: how many wait for the member of the
   profile, the first three named - one call; what the member wrote for the others stays on the requests page, which
   reads every other member's list, too many calls for a count on a tile)
@@ -1621,6 +1626,37 @@ e2e/              # Playwright tests
     refused as the service refuses; `resetRequests()`.
   - The rule of "the time alone today, the date otherwise" is `dayAwareFormat` of `core/time/house-date-time.ts`
     since this task (`cycleTimeFormat` of the appliances points at it).
+- **The waste collections** (HAS-627, epic HAS-622; `database-service` >= 0.31.0): the strip of the shell, the page
+  `/waste` ("Waste" / "Śmieci", every member's, after the requests; photo `waste`, tones `32-255`) and the tile
+  `tile-waste` of the overview are **one resource of the application** (`WasteStore`, the pattern of `ApplianceStore`):
+  the days of the year before, this one and the next (`GET /household/waste/collections?from=&to=`, every minute; the
+  first days of January have a last collection to show) and the recipients of the reminders (every 5 minutes). The editors
+  of the schedule and of the recipients and the segregation sheet are HAS-628. What to keep:
+  - **The strip** (`notice--waste` of `core/layout/notices.ts`) is for a member **on the list of the recipients alone** -
+    nobody while the list is not known - and only from **12:00 of the day before until 07:00 of the collection day**
+    (`inPutOutWindow`, `STRIP_FROM` / `STRIP_UNTIL`), until somebody confirmed. A Saturday advance reminder of a Monday is
+    two days before, so never inside (owner, 2026-12-22: only the day before). Closed, it is gone for the visit for that
+    date. **It must not be taken for the strip of an appliance** (owner): a bin bag drawn here (`BinBag` - Material Symbols
+    has none), the inverse surface and an outlined button - the one strip dark on a light page.
+  - **"Waste put out" and "Undo" ask nothing** and are never optimistic: the write, the days read again, only that answer
+    moves the screen; one at a time (`changing`). The undo is on the page alone, until 07:00 of the collection day. The
+    first confirmation stays (the service), so a second press is no error.
+  - **A failed confirmation keeps the strip, with its words, also when the read after it failed** - a strip that went then
+    would read as carried out; any other failed read hides it. **A failure is forgotten for good by a read that finds the
+    day as asked** (`isAsAsked` in `waste-api.ts`): hidden by the state alone, it came back once somebody undid the
+    confirmation (both found in review).
+  - **Missing is never none**: a mark left out is "not confirmed", fractions left out are "not known", an answer that is no
+    list "could not be read", an empty list a schedule nobody has written yet. Every time and "today" is the clock of the
+    house, compared as text.
+  - **`WASTE_FRACTIONS` is a copy of `WasteFraction` of `smart-home-sdk`** 1.32.0 (its spec pins it); another value is
+    printed as it came. The colours are those of the leaflet (`$waste-fractions` in `_seasons.scss`, in
+    `check:contrast`), on the disc of an icon beside the word, never the only sign; grey for a day gone by.
+  - The page: the days to come with the days left, the past ones **of this year** in grey with who confirmed and when or
+    "not confirmed"; five each, five more with "Show more". The codes `NOT_FOUND_WASTE_COLLECTION` and
+    `NOT_FOUND_HOUSEHOLD_MEMBER` are `WASTE_ERROR_TEXTS`. Against an older service the page and the tile show the 404.
+  - The mock (`waste.fixtures.ts`): a schedule around today, the next collection in five days (so no page carries the strip
+    unasked), the recipients Aurelia and Borys; `localStorage['mock-waste']` = the days left as a number | `confirmed` |
+    `empty`. A test of the strip sets the clock too (`page.clock.setFixedTime`); `resetWaste()`.
 - **The appliances page** (HAS-283, `features/appliances/`; route `/appliances`, after the lights in the menu,
   domain colour `appliance`). **Every member's since HAS-438** (owner 2026-11-13): `AppliancesPage` shows everybody
   the appliances with "Emptied" and "Mine this month", and creates `Appliances` - what tunes the thresholds - for
@@ -2218,7 +2254,7 @@ season. Both are nothing but values of CSS variables, in two files:
   counterpart, the glass as it reads over the page, text, outline, error), per season a primary
   and a secondary colour, each with a light-scheme and a dark-scheme shade — spring green, summer
   gold, autumn rust, winter blue, four hues told apart at a glance in either scheme — and the
-  **domains**: `--app-domain-heating` / `-water` / `-boiler` / `-household` / `-devices` / `-weather` / `-blinds` / `-light` / `-appliance` / `-energy` / `-aircon` (the sky of cool air, HAS-394) / `-gate` (HAS-454) / `-safety` (the red of a fire engine, HAS-469) with
+  **domains**: `--app-domain-heating` / `-water` / `-boiler` / `-household` / `-devices` / `-weather` / `-blinds` / `-light` / `-appliance` / `-energy` / `-aircon` (the sky of cool air, HAS-394) / `-gate` (HAS-454) / `-safety` (the red of a fire engine, HAS-469) / `-waste` (the brown of cardboard, HAS-627) with
   `--app-on-domain`, the same in every season. Everything else (containers, "on" colours) is
   derived there. `mat.theme()` is called **without colours** — no palette of Material's is in
   the build. Every colour is written as `light-dark(<light>, <dark>)`, so one declaration serves
