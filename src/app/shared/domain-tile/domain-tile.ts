@@ -26,7 +26,8 @@ export type TileDomain =
   | 'energy'
   | 'aircon'
   | 'gate'
-  | 'safety';
+  | 'safety'
+  | 'waste';
 
 /**
  * A card about one call of one domain of the house - a tile of the overview, whose title leads to

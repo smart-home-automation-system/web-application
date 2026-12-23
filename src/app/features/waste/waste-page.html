@@ -1,0 +1,174 @@
+<ng-container *transloco="let t">
+  <header class="page-header">
+    <h1>{{ t('nav.waste') }}</h1>
+  </header>
+
+  <!-- a day of the calendar: its number and month, and the weekday under them -->
+  <ng-template #dayOf let-date>
+    <p class="day__date">
+      <strong>{{ date + 'T00:00' | houseDateTime: DAY_AND_MONTH }}</strong>
+      <span class="day__weekday">{{ date + 'T00:00' | houseDateTime: WEEKDAY }}</span>
+    </p>
+  </ng-template>
+
+  <div class="page">
+    <app-sources-strip
+      [sources]="sources"
+      domain="waste"
+      loadingLabel="waste.loading"
+      [describeWith]="describeError"
+    />
+
+    @if (unreadable()) {
+      <mat-card appearance="outlined" class="message card--domain" data-testid="waste-unreadable">
+        <mat-card-content>{{ t('waste.unreadable') }}</mat-card-content>
+      </mat-card>
+    } @else if (days(); as all) {
+      @if (all.length === 0) {
+        <mat-card appearance="outlined" class="message card--domain" data-testid="waste-empty">
+          <mat-card-content>
+            <mat-icon aria-hidden="true">event_busy</mat-icon>
+            <p>{{ t('waste.none') }}</p>
+          </mat-card-content>
+        </mat-card>
+      } @else {
+        <div class="cards">
+          <mat-card appearance="outlined" class="card card--domain" data-testid="waste-upcoming">
+            <mat-card-header>
+              <div mat-card-avatar class="domain-badge"><mat-icon>event_upcoming</mat-icon></div>
+              <mat-card-title>{{ t('waste.next.title') }}</mat-card-title>
+            </mat-card-header>
+            <mat-card-content>
+              @if (upcoming().length === 0) {
+                <p class="note">{{ t('waste.next.none') }}</p>
+              } @else {
+                <ul class="days">
+                  @for (day of shownUpcoming(); track day.date; let first = $first) {
+                    <li
+                      class="day"
+                      [class.day--next]="first"
+                      data-testid="waste-day"
+                      [attr.data-date]="day.date"
+                    >
+                      <ng-container
+                        [ngTemplateOutlet]="dayOf"
+                        [ngTemplateOutletContext]="{ $implicit: day.date }"
+                      />
+                      <app-waste-fractions class="day__fractions" [fractions]="day.fractions" />
+                      <span class="day__left" data-testid="waste-days-left">{{
+                        daysLeft(day) | displayText
+                      }}</span>
+                      @if (day.putOut; as putOut) {
+                        <div class="day__confirmed" data-testid="waste-put-out">
+                          <mat-icon aria-hidden="true">check_circle</mat-icon>
+                          <!-- the member of the registry, printed as written: never a translation -->
+                          <span
+                            >{{ t('waste.putOut') }}&ngsp;{{
+                              putOut.at | houseDateTime: CONFIRMED_AT
+                            }}
+                            @if (putOut.by) {
+                              &ngsp;· {{ putOut.by }}
+                            }
+                          </span>
+                          @if (canUndo(day)) {
+                            <!-- never disabled: a press while a change is on its way is ignored -->
+                            <button
+                              matButton="outlined"
+                              type="button"
+                              data-testid="waste-undo"
+                              (click)="undo(day)"
+                            >
+                              <mat-icon>undo</mat-icon>
+                              {{ t('waste.undo') }}
+                            </button>
+                          }
+                        </div>
+                        @if (undoFailure(day); as failure) {
+                          <p class="day__failure" role="alert">{{ failure | displayText }}</p>
+                        }
+                      }
+                    </li>
+                  }
+                </ul>
+                @if (upcoming().length > shownUpcoming().length) {
+                  <div class="more">
+                    <span class="note">{{
+                      t('waste.shown', { shown: shownUpcoming().length, total: upcoming().length })
+                    }}</span>
+                    <button
+                      matButton
+                      type="button"
+                      data-testid="waste-upcoming-more"
+                      (click)="showMoreUpcoming()"
+                    >
+                      {{ t('waste.more') }}
+                    </button>
+                  </div>
+                }
+              }
+            </mat-card-content>
+          </mat-card>
+
+          <mat-card appearance="outlined" class="card card--domain" data-testid="waste-past">
+            <mat-card-header>
+              <div mat-card-avatar class="domain-badge"><mat-icon>history</mat-icon></div>
+              <mat-card-title>{{ t('waste.past.title', { year: year() }) }}</mat-card-title>
+            </mat-card-header>
+            <mat-card-content>
+              @if (past().length === 0) {
+                <p class="note">{{ t('waste.past.none') }}</p>
+              } @else {
+                <ul class="days">
+                  @for (day of shownPast(); track day.date) {
+                    <li
+                      class="day day--past"
+                      data-testid="waste-past-day"
+                      [attr.data-date]="day.date"
+                    >
+                      <ng-container
+                        [ngTemplateOutlet]="dayOf"
+                        [ngTemplateOutletContext]="{ $implicit: day.date }"
+                      />
+                      <app-waste-fractions
+                        class="day__fractions"
+                        [fractions]="day.fractions"
+                        [muted]="true"
+                      />
+                      <span class="day__outcome">
+                        @if (day.putOut; as putOut) {
+                          @if (putOut.by) {
+                            <span>{{ putOut.by }}</span>
+                          } @else {
+                            <span>{{ t('waste.putOut') }}</span>
+                          }
+                          <span>{{ putOut.at | houseDateTime: CONFIRMED_AT }}</span>
+                        } @else {
+                          {{ t('waste.past.notConfirmed') }}
+                        }
+                      </span>
+                    </li>
+                  }
+                </ul>
+                @if (past().length > shownPast().length) {
+                  <div class="more">
+                    <span class="note">{{
+                      t('waste.shown', { shown: shownPast().length, total: past().length })
+                    }}</span>
+                    <button
+                      matButton
+                      type="button"
+                      data-testid="waste-past-more"
+                      (click)="showMorePast()"
+                    >
+                      {{ t('waste.more') }}
+                    </button>
+                  </div>
+                }
+              }
+            </mat-card-content>
+          </mat-card>
+        </div>
+      }
+    }
+  </div>
+</ng-container>

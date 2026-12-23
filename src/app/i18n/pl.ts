@@ -26,6 +26,7 @@ export const pl: Messages = {
     lights: 'Światła',
     appliances: 'AGD',
     requests: 'Zapotrzebowania',
+    waste: 'Śmieci',
     houseHeating: 'Ogrzewanie domu',
     requestsShort: 'Prośby',
     houseHeatingShort: 'Ogrzewanie',
@@ -2459,6 +2460,55 @@ export const pl: Messages = {
       invalid: 'Rejestr odrzucił zapotrzebowanie z powodu, którego ta strona nie umiała sprawdzić.',
       memberSwitchedOff: 'Ten domownik jest wyłączony i nie przyjmuje zapotrzebowań.',
       memberNotFound: 'Tego domownika nie ma w rejestrze domowników.',
+    },
+  },
+  // HAS-627: the waste collections - the page, the tile of the overview and the strip of the shell
+  waste: {
+    source: 'Harmonogram odbiorów',
+    loading: 'Wczytuję odbiory śmieci',
+    today: 'dziś',
+    tomorrow: 'jutro',
+    inDays: 'za {{ count }} dni',
+    fractionsUnknown: 'frakcje nieznane',
+    none: 'W harmonogramie nie ma jeszcze żadnych odbiorów.',
+    unreadable: 'Nie udało się odczytać harmonogramu.',
+    fraction: {
+      mixed: 'zmieszane',
+      bio: 'bio',
+      selective: 'worki segregowane',
+      bulky: 'wielkogabarytowe',
+      textiles: 'tekstylia',
+      christmasTrees: 'choinki',
+    },
+    strip: {
+      tomorrow: 'Jutro odbiór:',
+      today: 'Dziś odbiór:',
+      confirm: 'Śmieci wystawione',
+      dismiss: 'Zamknij przypomnienie o śmieciach',
+    },
+    next: {
+      title: 'Najbliższe odbiory',
+      none: 'W harmonogramie nie ma nadchodzących odbiorów.',
+    },
+    past: {
+      title: 'Minione odbiory {{ year }}',
+      none: 'W tym roku nie było jeszcze odbioru.',
+      notConfirmed: 'niepotwierdzone',
+    },
+    putOut: 'Wystawione',
+    undo: 'Cofnij',
+    shown: 'Pokazano {{ shown }} z {{ total }}',
+    more: 'Pokaż więcej',
+    tile: {
+      last: 'Ostatni odbiór',
+    },
+    change: {
+      putOutNoAnswer: 'Brak odpowiedzi - potwierdzenie mogło się mimo to zapisać.',
+      undoNoAnswer: 'Brak odpowiedzi - potwierdzenie mogło zostać mimo to cofnięte.',
+    },
+    error: {
+      noCollection: 'Tego odbioru nie ma już w harmonogramie.',
+      noMember: 'Tego profilu nie ma w rejestrze domowników.',
     },
   },
   // HAS-454: the gate page - the driveway gate, the door station, the garage gates, their alarms and the timeline

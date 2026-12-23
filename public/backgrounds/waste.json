@@ -1,0 +1,26 @@
+{
+  "source": {
+    "width": 2560,
+    "height": 1440
+  },
+  "tones": {
+    "black": 32,
+    "white": 255
+  },
+  "files": {
+    "waste-2560.webp": {
+      "bytes": 381540,
+      "quality": 70
+    },
+    "waste-1280.webp": {
+      "bytes": 225954,
+      "quality": 82
+    }
+  },
+  "darkest": "#383436",
+  "lightest": "#e8daa7",
+  "top": {
+    "darkest": "#383436",
+    "lightest": "#d3cfd0"
+  }
+}

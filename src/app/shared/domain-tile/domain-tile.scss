@@ -111,3 +111,6 @@ mat-card-content {
 .tile[data-domain='safety'] {
   --app-domain: var(--app-domain-safety);
 }
+.tile[data-domain='waste'] {
+  --app-domain: var(--app-domain-waste);
+}

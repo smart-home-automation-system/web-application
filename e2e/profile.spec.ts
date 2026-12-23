@@ -69,6 +69,7 @@ test.describe('without a profile', () => {
             'Lights',
             'Appliances',
             'Requests',
+            'Waste',
             'Media',
             'Sauna',
             'Heating',
@@ -85,7 +86,8 @@ test.describe('without a profile', () => {
     await expect(page.locator('.shell__profile')).toContainText('Aurelia');
   });
 
-  // HAS-438: their room first, and the pages of their own beside it - all of them on the bar of a phone
+  // HAS-438: their room first, and the pages of their own beside it - on a phone the first four and "More" since the
+  // waste collections (HAS-627)
   test('opens their room from the link of a resident, with their own pages beside it', async ({
     page,
   }, testInfo) => {
@@ -99,7 +101,7 @@ test.describe('without a profile', () => {
       'Gate',
       'Appliances',
       'Requests',
-      'Settings',
+      ...(testInfo.project.name === 'phone' ? ['More'] : ['Waste', 'Settings']),
     ]);
     // a resident is not offered other profiles
     await expect(page.getByRole('link', { name: /Switch profile/ })).toHaveCount(0);

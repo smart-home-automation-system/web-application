@@ -27,6 +27,7 @@ export const en = {
     lights: 'Lights',
     appliances: 'Appliances',
     requests: 'Requests',
+    waste: 'Waste',
     houseHeating: 'House heating',
     requestsShort: 'Requests',
     houseHeatingShort: 'Heating',
@@ -2483,6 +2484,55 @@ export const en = {
       invalid: 'The registry refused the request for a reason this page could not check.',
       memberSwitchedOff: 'This member is switched off and takes no requests.',
       memberNotFound: 'This member is not in the household registry.',
+    },
+  },
+  // HAS-627: the waste collections - the page, the tile of the overview and the strip of the shell
+  waste: {
+    source: 'Collection schedule',
+    loading: 'Loading the waste collections',
+    today: 'today',
+    tomorrow: 'tomorrow',
+    inDays: 'in {{ count }} days',
+    fractionsUnknown: 'fractions not known',
+    none: 'The schedule holds no collections yet.',
+    unreadable: 'The schedule could not be read.',
+    fraction: {
+      mixed: 'mixed waste',
+      bio: 'bio',
+      selective: 'recycling bags',
+      bulky: 'bulky waste',
+      textiles: 'textiles',
+      christmasTrees: 'Christmas trees',
+    },
+    strip: {
+      tomorrow: 'Collection tomorrow:',
+      today: 'Collection today:',
+      confirm: 'Waste put out',
+      dismiss: 'Close the waste reminder',
+    },
+    next: {
+      title: 'Upcoming collections',
+      none: 'No upcoming collection in the schedule.',
+    },
+    past: {
+      title: 'Past collections of {{ year }}',
+      none: 'No collection has passed this year.',
+      notConfirmed: 'not confirmed',
+    },
+    putOut: 'Put out',
+    undo: 'Undo',
+    shown: 'Shown {{ shown }} of {{ total }}',
+    more: 'Show more',
+    tile: {
+      last: 'Last collection',
+    },
+    change: {
+      putOutNoAnswer: 'No answer - the confirmation may have been saved all the same.',
+      undoNoAnswer: 'No answer - the confirmation may have been taken back all the same.',
+    },
+    error: {
+      noCollection: 'This collection is no longer in the schedule.',
+      noMember: 'This profile is not in the household registry.',
     },
   },
   // HAS-454: the gate page - the driveway gate, the door station, the garage gates, their alarms and the timeline

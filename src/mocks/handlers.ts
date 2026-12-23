@@ -27,6 +27,7 @@ import {
 } from './appliances.fixtures';
 import { pushConfig, removePushSubscription, storePushSubscription } from './push.fixtures';
 import { addRequest, markRequestDone, memberRequests, removeRequest } from './requests.fixtures';
+import { putOutWaste, undoWaste, wasteCollections, wasteRecipients } from './waste.fixtures';
 import { blindsByRoom, moveBlind, moveBlindTo, moveRoom, pauseBlind } from './blinds.fixtures';
 import { calendarDays } from './calendar.fixtures';
 import {
@@ -396,6 +397,30 @@ export const MOCK_HANDLERS: readonly MockHandler[] = [
     method: 'DELETE',
     path: /^\/home\/household\/member\/([^/]+)\/requests\/([^/]+)$/,
     reply: (_request, _fresh, [name, id]) => removeRequest(decodeURIComponent(name), id),
+  },
+  // HAS-627: the waste collections (database-service 0.31.0) - the days, the recipients, a confirmation and its undo
+  {
+    method: 'GET',
+    path: '/home/household/waste/collections',
+    reply: (request, fresh) => ({
+      status: 200,
+      body: fresh ? [] : wasteCollections(request.params.get('from'), request.params.get('to')),
+    }),
+  },
+  {
+    method: 'GET',
+    path: '/home/household/waste/recipients',
+    reply: (_request, fresh) => ({ status: 200, body: fresh ? [] : wasteRecipients }),
+  },
+  {
+    method: 'PUT',
+    path: /^\/home\/household\/waste\/collections\/([^/]+)\/put-out$/,
+    reply: (request, _fresh, [date]) => putOutWaste(date, request.params.get('member')),
+  },
+  {
+    method: 'DELETE',
+    path: /^\/home\/household\/waste\/collections\/([^/]+)\/put-out$/,
+    reply: (_request, _fresh, [date]) => undoWaste(date),
   },
   { method: 'POST', path: '/home/household/member', reply: (request) => addMember(request.body) },
   {

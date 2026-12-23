@@ -74,7 +74,37 @@
   color: var(--mat-sys-on-primary-container);
 
   --mat-icon-button-icon-color: var(--mat-sys-on-primary-container);
+}
 
+// HAS-627: the waste to put out - the colour of a bin bag, the one strip that is dark on a light page and light on a
+// dark one: every other is a tint, and this one must not be pressed for the strip of an appliance (owner, 2026-12-22)
+.notice--waste {
+  background: var(--mat-sys-inverse-surface);
+  color: var(--mat-sys-inverse-on-surface);
+
+  --mat-icon-button-icon-color: var(--mat-sys-inverse-on-surface);
+  --mat-button-outlined-label-text-color: var(--mat-sys-inverse-on-surface);
+  --mat-button-outlined-outline-color: var(--mat-sys-inverse-on-surface);
+  --mat-button-outlined-state-layer-color: var(--mat-sys-inverse-on-surface);
+  --mat-button-outlined-ripple-color: color-mix(
+    in srgb,
+    var(--mat-sys-inverse-on-surface) 12%,
+    transparent
+  );
+}
+
+.notice__bag {
+  display: inline-flex;
+  flex: none;
+
+  app-bin-bag {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+.notice--appliance,
+.notice--waste {
   // on a phone (HAS-438, owner 2026-11-13) the close stays in the top right corner as the close of a
   // window, the sentence beside it, and the commands under it in the bottom right corner - with the mute
   // of the administrator (HAS-346) three buttons in one row squeezed it to a word per line
@@ -88,9 +118,14 @@
     gap: 4px 12px;
     padding: 4px 4px 8px 16px;
 
-    .notice__icon {
+    .notice__icon,
+    .notice__bag {
       grid-area: icon;
       margin-top: 10px;
+    }
+
+    .notice__bag {
+      margin-top: 6px;
     }
 
     .notice__text {
