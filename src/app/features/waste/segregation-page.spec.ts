@@ -46,12 +46,23 @@ describe('SegregationPage', () => {
       [6, 6, 3],
       [9, 7, 3],
       [3, 8, 3],
-      [4, 7, 1],
+      [4, 7, 2],
       [6, 4, 1],
-      [7, 7, 1],
+      [7, 8, 1],
       [4, 3, 1],
       [1, 3, 0],
     ]);
+  });
+
+  it('tells once, above the bags, how long a collection can be complained about', async () => {
+    const fixture = TestBed.createComponent(SegregationPage);
+    await fixture.whenStable();
+    const notes = (fixture.nativeElement as HTMLElement).querySelectorAll(
+      '[data-testid="segregation-complaint"]',
+    );
+
+    expect(notes).toHaveLength(1);
+    expect(notes[0].textContent).toContain('within 3 days');
   });
 
   it('names no rule twice within a bag', () => {

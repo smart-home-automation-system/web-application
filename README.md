@@ -360,7 +360,7 @@ dashboards:
     question - and chooses who gets the reminders. Needs
     `database-service` 0.31.0; against an older one the page and its tile show the 404 and the rest works.
     **What goes where** (`/waste/segregation`, HAS-628) is the segregation sheet of the leaflet: a card per bag with what
-    goes in, what does not and what to remember.
+    goes in, what does not and what to remember; above them how long a collection can be complained about (HAS-640).
   - **Settings** (`/settings`): the appearance and the notifications of this device for every member; the
     palette for the administrator alone.
   - **House heating** (`/house-heating`): the switch of the heating of the whole house, the card of the heating

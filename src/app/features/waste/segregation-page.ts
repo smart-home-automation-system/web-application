@@ -24,6 +24,18 @@ import { SEGREGATION_RULES } from './segregation-rules';
         </a>
       </header>
 
+      <!-- the one note of the leaflet that is about every collection, not about a bag -->
+      <mat-card
+        appearance="outlined"
+        class="complaint card--domain"
+        data-testid="segregation-complaint"
+      >
+        <mat-card-content>
+          <mat-icon aria-hidden="true">info</mat-icon>
+          <p>{{ t('waste.guide.complaint') }}</p>
+        </mat-card-content>
+      </mat-card>
+
       <div class="cards">
         @for (rule of rules; track rule.id) {
           <mat-card

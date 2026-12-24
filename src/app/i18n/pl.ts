@@ -2556,6 +2556,7 @@ export const pl: Messages = {
       out: 'Nie wrzucaj',
       remember: 'Pamiętaj',
       collectedAs: 'Odbiór:',
+      complaint: 'Reklamację odbioru można zgłosić w ciągu 3 dni od jego terminu.',
       paper: {
         title: 'Papier',
         in: {
@@ -2650,6 +2651,7 @@ export const pl: Messages = {
         },
         remember: {
           loose: 'wrzucaj luzem, bez opakowań i dodatkowych worków foliowych',
+          relief: 'przy uldze za kompostowanie bio nie jest odbierane',
         },
       },
       textiles: {
@@ -2686,6 +2688,7 @@ export const pl: Messages = {
         out: {
           batteries: 'baterie i akumulatory',
           electronics: 'zużyty sprzęt elektryczny i elektroniczny',
+          chemicals: 'chemikalia',
           medicines: 'przeterminowane leki',
           lamps: 'świetlówki i inne niebezpieczne źródła światła',
           construction: 'odpady budowlane i wielkogabarytowe',

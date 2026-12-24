@@ -234,6 +234,9 @@ test('the segregation sheet says what goes in and what does not, in Polish', asy
   const textiles = page.locator('[data-rule="textiles"]');
   await expect(textiles).toContainText('„Odzież/Tekstylia”');
   await expect(page.locator('[data-rule="bulky"]')).toContainText('PSZOK');
+  await expect(page.locator('[data-rule="mixed"] .out')).toContainText('chemikalia');
+  await expect(page.locator('[data-rule="bio"] .remember')).toContainText('kompostowanie');
+  await expect(page.getByTestId('segregation-complaint')).toContainText('3 dni');
 });
 
 test('the tile of the overview tells the next collection and leads to the page', async ({
