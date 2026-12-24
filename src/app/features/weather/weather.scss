@@ -104,7 +104,13 @@ $gap: 12px;
   }
 }
 
-// what a value means, under it: the pressure at the station, the gauge without its unit
+// the sums of the rain, apart from its episode
+.rain__sums {
+  padding-top: 8px;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+// what a value means, under it: the pressure at the station
 .tile__note {
   margin: 4px 0 0;
   font: var(--mat-sys-body-small);

@@ -12,7 +12,14 @@ import { ApiError } from '../../core/api/api-error';
 import { HistoryPreset, HistoryRange } from '../../core/time/history-range';
 import { WeatherApi, WeatherHistory, WeatherMetric } from '../../data-access/weather/weather-api';
 import { HistoryPeriod } from '../../shared/history-chart/history-period';
-import { WEATHER_CHARTS, WeatherChartSpec, rainPerBucket, weatherChart } from './weather-charts';
+import {
+  WEATHER_CHARTS,
+  WeatherChartSpec,
+  rainBarMs,
+  rainPerBar,
+  rainPerBucket,
+  weatherChart,
+} from './weather-charts';
 
 const at = (dateTime: string) => Date.parse(`${dateTime}Z`);
 const DAY: HistoryRange = { from: '2026-10-15T15:00:00', to: '2026-10-16T16:00:00' };
@@ -74,6 +81,58 @@ describe('rainPerBucket', () => {
       ),
     ).toEqual([]);
     expect(rainPerBucket(null, 300)).toEqual([]);
+  });
+});
+
+// HAS-634 (owner, 2026-12-24): bars of an hour, of a whole day on 7 and 30 days
+describe('rainPerBar', () => {
+  const HOUR = 60 * 60 * 1_000;
+  const DAY_MS = 24 * HOUR;
+
+  it('takes an hour on the last 24 hours and a day on longer periods', () => {
+    expect(rainBarMs({ from: 0, to: DAY_MS })).toBe(HOUR);
+    expect(rainBarMs({ from: 0, to: 7 * DAY_MS })).toBe(DAY_MS);
+    expect(rainBarMs({ from: 0, to: 30 * DAY_MS })).toBe(DAY_MS);
+  });
+
+  it('sums the buckets of an hour, without the noise of the tenths', () => {
+    expect(
+      rainPerBar(
+        [
+          [at('2026-10-16T05:00:00'), 0.1],
+          [at('2026-10-16T05:55:00'), 0.2],
+          [at('2026-10-16T06:00:00'), 0.4],
+        ],
+        HOUR,
+      ),
+    ).toEqual([
+      [at('2026-10-16T05:00:00'), 0.3],
+      [at('2026-10-16T06:00:00'), 0.4],
+    ]);
+  });
+
+  it('starts a day at the midnight of the house', () => {
+    expect(
+      rainPerBar(
+        [
+          [at('2026-10-15T23:30:00'), 1],
+          [at('2026-10-16T00:00:00'), 2],
+          [at('2026-10-16T23:30:00'), 3],
+        ],
+        DAY_MS,
+      ),
+    ).toEqual([
+      [at('2026-10-15T00:00:00'), 1],
+      [at('2026-10-16T00:00:00'), 5],
+    ]);
+  });
+
+  // an hour nobody measured is no bar, a measured dry one is 0
+  it('makes no bar up for an hour without a bucket', () => {
+    expect(rainPerBar([[at('2026-10-16T05:00:00'), 0]], HOUR)).toEqual([
+      [at('2026-10-16T05:00:00'), 0],
+    ]);
+    expect(rainPerBar([], HOUR)).toEqual([]);
   });
 });
 
@@ -221,6 +280,8 @@ describe('weatherChart', () => {
     );
 
     expect(chart.lines()[0].bars).toBe(true);
+    expect(chart.lines()[0].barMs).toBe(60 * 60 * 1_000);
+    expect(chart.lines()[0].points).toEqual([[at('2026-10-16T05:00:00'), 7]]);
     expect(chart.facts()).toEqual([
       { key: 'precipitation', name: 'Rain', kind: 'total', total: 7 },
     ]);

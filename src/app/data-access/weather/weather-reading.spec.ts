@@ -14,7 +14,7 @@ describe('toWeatherReading', () => {
     const reading = toWeatherReading(
       {
         temperature: { value: 16.1, measuredAt: '2026-10-16T14:42:35', stale: false },
-        raining: { value: true, measuredAt: '2026-10-16T14:41:34', stale: true },
+        humidity: { value: 51, measuredAt: '2026-10-16T14:41:34', stale: true },
       },
       ZONE,
     );
@@ -26,8 +26,18 @@ describe('toWeatherReading', () => {
       measuredInstant: Date.UTC(2026, 9, 16, 12, 42, 35),
       stale: false,
     });
-    expect(reading.raining?.value).toBe(true);
-    expect(reading.raining?.stale).toBe(true);
+    expect(reading.humidity?.stale).toBe(true);
+  });
+
+  // HAS-634: the flag is a wet sensor and the gauge a running total - the rain is `/weather/rain`
+  it('reads no rain from the current weather', () => {
+    const reading = toWeatherReading(
+      { raining: { value: true }, precipitation: { value: 547.9 } },
+      ZONE,
+    );
+
+    expect(reading).not.toHaveProperty('raining');
+    expect(reading).not.toHaveProperty('precipitation');
   });
 
   // what the answer does not say is not known: never a 0, never "no rain"
@@ -36,7 +46,6 @@ describe('toWeatherReading', () => {
       {
         humidity: { value: Number.NaN },
         wind: { value: '3' as unknown as number },
-        raining: { value: 0 as unknown as boolean },
         gust: null as unknown as undefined,
       },
       ZONE,
@@ -49,11 +58,9 @@ describe('toWeatherReading', () => {
       wind: undefined,
       gust: undefined,
       illuminance: undefined,
-      raining: undefined,
       pressure: undefined,
       uv: undefined,
       windDirection: undefined,
-      precipitation: undefined,
       battery: undefined,
       voltage: undefined,
     });
@@ -111,23 +118,19 @@ describe('leadingIcon', () => {
   const at = '2026-10-16T14:00:00';
 
   it('leads with the rain when it rains, whatever the wind', () => {
-    const reading = toWeatherReading(
-      { raining: { value: true, measuredAt: at }, wind: { value: 15, measuredAt: at } },
-      ZONE,
-    );
-    expect(leadingIcon(reading)).toBe('rainy');
+    const reading = toWeatherReading({ wind: { value: 15, measuredAt: at } }, ZONE);
+    expect(leadingIcon(reading, true)).toBe('rainy');
   });
 
   it(`leads with the wind from ${WINDY_FROM_MS} m/s`, () => {
-    const wind = (value: number) =>
-      leadingIcon(toWeatherReading({ raining: { value: false }, wind: { value } }, ZONE));
+    const wind = (value: number) => leadingIcon(toWeatherReading({ wind: { value } }, ZONE), false);
 
     expect(wind(WINDY_FROM_MS - 0.1)).toBe('device_thermostat');
     expect(wind(WINDY_FROM_MS)).toBe('air');
   });
 
   it('leads with the thermometer when neither is known', () => {
-    expect(leadingIcon(toWeatherReading({}, ZONE))).toBe('device_thermostat');
+    expect(leadingIcon(toWeatherReading({}, ZONE), undefined)).toBe('device_thermostat');
   });
 });
 

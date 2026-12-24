@@ -5,6 +5,7 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 
 import { AIR_LEVEL_LABELS } from '../../data-access/weather/air-quality';
 import { CurrentWeatherStore } from '../../data-access/weather/current-weather-store';
+import { RainStore } from '../../data-access/weather/rain-store';
 import { leadingIcon, newestOf, toWeatherReading } from '../../data-access/weather/weather-reading';
 import { DisplayText } from '../../i18n/messages';
 import { describeApiError } from '../../shared/api-error/describe-api-error';
@@ -22,7 +23,8 @@ type Collapsed = { readonly failure: DisplayText } | { readonly noReading: true 
 /**
  * The weather outside, in the panel of every page and for everybody - the picker too: the
  * temperature and the humidity, led by an icon of rain or of a strong wind (the thermometer when
- * neither), with the age of the reading. What the answer leaves out is not drawn, and the age is
+ * neither), with the age of the reading. The rain is a call of its own (`RainStore`, HAS-634): its
+ * failure is the weather page's to tell, here a rain not known is no rain icon. What the answer leaves out is not drawn, and the age is
  * that of the reading (`measuredAt`), not of the call: the service keeps the last value of a
  * station that fell silent, and says so with `stale`.
  *
@@ -161,6 +163,7 @@ export class WeatherStrip {
   private readonly language = inject(LanguageStore).language;
   private readonly locale = inject(LanguageStore).locale;
   protected readonly weather = inject(CurrentWeatherStore).current;
+  private readonly rain = inject(RainStore).now;
 
   protected readonly ONE_DECIMAL: Intl.NumberFormatOptions = {
     minimumFractionDigits: 1,
@@ -169,7 +172,7 @@ export class WeatherStrip {
   protected readonly WHOLE: Intl.NumberFormatOptions = { maximumFractionDigits: 0 };
 
   protected readonly reading = computed(() => toWeatherReading(this.weather.value(), this.zone));
-  protected readonly icon = computed(() => leadingIcon(this.reading()));
+  protected readonly icon = computed(() => leadingIcon(this.reading(), this.rain()?.raining));
 
   /** The level of the air quality and its words - the tooltip of its dot, and what a screen reader hears. */
   protected readonly air = computed(() => {
@@ -190,15 +193,10 @@ export class WeatherStrip {
           });
     return { level: airQualityLevel.value, text };
   });
-  /** The last the station was heard of what the strip shows. */
+  /** The last the station was heard of what the strip shows of the current weather. */
   protected readonly newest = computed(() => {
-    const { temperature, humidity, raining, wind } = this.reading();
-    return newestOf([
-      temperature,
-      humidity,
-      this.icon() === 'rainy' ? raining : undefined,
-      this.icon() === 'air' ? wind : undefined,
-    ]);
+    const { temperature, humidity, wind } = this.reading();
+    return newestOf([temperature, humidity, this.icon() === 'air' ? wind : undefined]);
   });
 
   protected readonly describe = describeApiError;

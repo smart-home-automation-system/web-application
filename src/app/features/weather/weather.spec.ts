@@ -16,6 +16,7 @@ import { HistoryRange } from '../../core/time/history-range';
 import { CurrentWeatherStore } from '../../data-access/weather/current-weather-store';
 import {
   CurrentWeather,
+  Rain,
   StationStatus,
   WeatherApi,
   WeatherHistory,
@@ -61,6 +62,7 @@ const STATUS: StationStatus = {
 describe('Weather', () => {
   let current: FakeResource<CurrentWeather | null>;
   let status: FakeResource<StationStatus | null>;
+  let rain: FakeResource<Rain | null>;
   let histories: Map<WeatherMetric, FakeQueryResource<HistoryRange, WeatherHistory | null>>;
   let charts: RecordedCharts;
   let fixture: ComponentFixture<Weather>;
@@ -69,6 +71,7 @@ describe('Weather', () => {
     vi.useFakeTimers({ now: NOW, toFake: ['Date', 'setInterval', 'clearInterval'] });
     current = fakeResource();
     status = fakeResource();
+    rain = fakeResource();
     histories = new Map();
     charts = new RecordedCharts();
     TestBed.configureTestingModule({
@@ -80,6 +83,7 @@ describe('Weather', () => {
           provide: WeatherApi,
           useValue: {
             watchStatus: () => status,
+            watchRain: () => rain,
             watchHistory: (name: WeatherMetric) => {
               const resource = fakeQueryResource<HistoryRange, WeatherHistory | null>();
               histories.set(name, resource);
@@ -115,8 +119,6 @@ describe('Weather', () => {
     expect(await row('temperature', 'humidity')).toBe('Humidity 51 %');
     expect(await row('wind', 'wind')).toBe('Wind 0.9 m/s');
     expect(await row('wind', 'gust')).toBe('Gusts 1.0 m/s');
-    expect(await row('rain', 'raining')).toBe('Rain now None');
-    expect(await row('rain', 'precipitation')).toBe('Rain gauge 4,311');
     expect(await row('pressure', 'pressure')).toBe('Pressure 990.8 hPa');
     expect(await row('light', 'illuminance')).toBe('Daylight 21,310 lx');
     expect(await row('light', 'uv')).toBe('UV index 1.0');
@@ -125,13 +127,123 @@ describe('Weather', () => {
     );
   });
 
-  // the gauge is a running total whose unit nobody has confirmed: no "mm" is made up
-  it('writes the gauge without a unit, and says why', async () => {
-    answer(current, { ...WEATHER, precipitation: metric(4311.2) });
+  // HAS-634: its own call - the episode, how strong it is and the sums, all in millimetres
+  describe('the rain', () => {
+    const OPEN: Rain = {
+      raining: true,
+      since: '2026-10-16T12:25:00',
+      lastRiseAt: '2026-10-16T14:42:00',
+      amount: 2.4,
+      rate: 0.6,
+      intensity: 'light',
+      lastHour: 1.2,
+      last24Hours: 3.1,
+      today: 2.4,
+      sensorWet: true,
+      measuredAt: '2026-10-16T14:44:00',
+      stale: false,
+    };
+    const lead = async () => words((await card('rain')).querySelector('[data-testid="rain-now"]'));
+    const has = async (of: string) =>
+      (await card('rain')).querySelector(`[data-metric="${of}"]`) !== null;
 
-    // the gauge counts in tenths
-    expect(await row('rain', 'precipitation')).toBe('Rain gauge 4,311.2');
-    expect(words(await card('rain'))).toContain('its unit is not confirmed yet');
+    it('tells an open episode: since when, how strong, how much fell, and the sums', async () => {
+      answer(rain, OPEN);
+
+      expect(await lead()).toBe('Raining since 12:25');
+      expect(await row('rain', 'intensity')).toBe('Intensity light');
+      expect(await row('rain', 'rate')).toBe('Rate 0.6 mm/h');
+      expect(await row('rain', 'amount')).toBe('Fallen so far 2.4 mm');
+      expect(await row('rain', 'lastHour')).toBe('Last hour 1.2 mm');
+      expect(await row('rain', 'last24Hours')).toBe('Last 24 hours 3.1 mm');
+      expect(await row('rain', 'today')).toBe('Today 2.4 mm');
+      expect(await has('endedAt')).toBe(false);
+      expect(words((await card('rain')).querySelector('[data-testid="measured"]'))).toBe(
+        'Measured 1 min ago',
+      );
+    });
+
+    it('tells a pause as one, and a word it does not know as it came', async () => {
+      answer(rain, { ...OPEN, rate: 0, intensity: 'none' });
+      expect(await lead()).toBe('Raining since 12:25');
+      expect(await row('rain', 'intensity')).toBe('Intensity a pause');
+      expect(await row('rain', 'rate')).toBe('Rate 0.0 mm/h');
+
+      answer(rain, { ...OPEN, intensity: 'drizzle' });
+      expect(await row('rain', 'intensity')).toBe('Intensity drizzle');
+    });
+
+    it('says the intensity is not known while the gauge is silent', async () => {
+      answer(rain, { ...OPEN, rate: undefined, intensity: undefined });
+
+      expect(await row('rain', 'intensity')).toBe('Intensity not known');
+      expect(await has('rate')).toBe(false);
+    });
+
+    it('tells the last episode once it is over, with the zeros of a dry day', async () => {
+      answer(rain, {
+        raining: false,
+        since: '2026-10-15T09:00:00',
+        endedAt: '2026-10-15T12:30:00',
+        amount: 4.6,
+        rate: 0,
+        intensity: 'none',
+        lastHour: 0,
+        last24Hours: 0,
+        today: 0,
+        measuredAt: '2026-10-16T14:44:00',
+        stale: false,
+      });
+
+      expect(await lead()).toBe('Not raining');
+      expect(await row('rain', 'endedAt')).toMatch(/^Last rain ended .*15 Oct.*12:30$/);
+      expect(await row('rain', 'amount')).toBe('Fell then 4.6 mm');
+      expect(await row('rain', 'today')).toBe('Today 0.0 mm');
+      expect(await has('intensity')).toBe(false);
+      expect(await has('rate')).toBe(false);
+    });
+
+    // an unknown rain is never "not raining", and an unknown amount never 0 mm
+    it('says it is not known whether it rains, never dry', async () => {
+      answer(rain, {
+        last24Hours: 3.1,
+        sensorWet: true,
+        measuredAt: '2026-10-16T13:45:00',
+        stale: true,
+      });
+
+      expect(await lead()).toBe('Whether it rains is not known');
+      expect(await has('lastHour')).toBe(false);
+      expect(words((await card('rain')).querySelector('[data-testid="measured"]'))).toBe(
+        'Measured 1 hr ago - the station has not been heard since.',
+      );
+    });
+
+    it('says nothing was reported yet just after a start of the service', async () => {
+      answer(rain, { sensorWet: true, stale: false });
+
+      expect(words(await card('rain'))).toContain('The station has not reported these yet.');
+      expect((await card('rain')).querySelector('[data-testid="rain-now"]')).toBeNull();
+    });
+
+    // a weather-service before 0.10.0
+    it('tells the 404 of an older service on its card alone', async () => {
+      answer(current, WEATHER);
+      fail(rain, new ApiError('client', 404));
+
+      expect(words((await card('rain')).querySelector('[role="alert"]'))).toContain('404');
+      expect(words(await card('rain'))).not.toContain('The station has not reported these yet.');
+      expect((await card('temperature')).querySelector('[role="alert"]')).toBeNull();
+    });
+
+    it('speaks Polish', async () => {
+      await useLanguage('pl');
+      answer(rain, { ...OPEN, intensity: 'violent' });
+
+      expect(await lead()).toBe('Pada od 12:25');
+      expect(await row('rain', 'intensity')).toBe('Opad ulewny');
+      expect(await row('rain', 'rate')).toBe('Natężenie 0,6 mm/h');
+    });
   });
 
   it('says where the wind comes from, in words and on the dial', async () => {

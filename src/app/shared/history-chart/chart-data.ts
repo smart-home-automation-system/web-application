@@ -43,6 +43,11 @@ export interface ChartLine {
    * which is no level between two points. A `null` is simply no bar.
    */
   readonly bars?: boolean;
+  /**
+   * How long a stretch of time a bar stands for, in ms - an hour, a day (HAS-634). A point is the start of its
+   * stretch; the bar is drawn in the middle of it, filling most of it, and the tooltip names the whole stretch.
+   */
+  readonly barMs?: number;
 }
 
 /**

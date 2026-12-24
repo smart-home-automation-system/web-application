@@ -4,7 +4,7 @@ import { By } from '@angular/platform-browser';
 
 import { FakeResource, answer, fail, fakeResource } from '../../../testing/fake-resource';
 import { provideI18nTesting, useLanguage } from '../../../testing/i18n';
-import { CurrentWeather, WeatherApi } from '../../data-access/weather/weather-api';
+import { CurrentWeather, Rain, WeatherApi } from '../../data-access/weather/weather-api';
 import { ApiError } from '../api/api-error';
 import { WeatherStrip } from './weather-strip';
 
@@ -20,15 +20,17 @@ const WEATHER: CurrentWeather = {
 
 describe('WeatherStrip', () => {
   let weather: FakeResource<CurrentWeather | null>;
+  let rain: FakeResource<Rain | null>;
   let fixture: ComponentFixture<WeatherStrip>;
 
   beforeEach(() => {
     vi.useFakeTimers({ now: NOW, toFake: ['Date', 'setInterval', 'clearInterval'] });
     weather = fakeResource();
+    rain = fakeResource();
     TestBed.configureTestingModule({
       providers: [
         provideI18nTesting(),
-        { provide: WeatherApi, useValue: { watchCurrent: () => weather } },
+        { provide: WeatherApi, useValue: { watchCurrent: () => weather, watchRain: () => rain } },
       ],
     });
     fixture = TestBed.createComponent(WeatherStrip);
@@ -67,10 +69,25 @@ describe('WeatherStrip', () => {
   });
 
   it('leads with the rain while it rains, and says so to a screen reader', async () => {
-    answer(weather, { ...WEATHER, raining: { value: true, measuredAt: '2026-10-16T14:44:00' } });
+    answer(weather, WEATHER);
+    answer(rain, { raining: true });
 
     expect(await icon()).toBe('rainy');
     expect(words(await strip())).toContain('Raining');
+  });
+
+  // HAS-634: a wet sensor is no rain, and a rain not known is no rain icon
+  it('leads with the thermometer for a wet sensor, an unknown rain and a failed call', async () => {
+    answer(weather, { ...WEATHER, raining: { value: true, measuredAt: '2026-10-16T14:44:00' } });
+    expect(await icon()).toBe('device_thermostat');
+
+    answer(rain, { sensorWet: true, stale: true });
+    expect(await icon()).toBe('device_thermostat');
+
+    fail(rain, new ApiError('client', 404));
+    expect(await icon()).toBe('device_thermostat');
+    // the failure of the rain is the weather page's to tell
+    expect(words(await strip())).not.toContain('could not be read');
   });
 
   it('leads with the wind when it is strong', async () => {

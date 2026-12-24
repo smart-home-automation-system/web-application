@@ -53,7 +53,8 @@ test.describe('the weather page', () => {
     await expect(page.getByTestId('card-temperature')).toContainText(/Temperature\s+14\.3 °C/);
     await expect(page.getByTestId('card-temperature')).toContainText(/Humidity\s+63 %/);
     await expect(page.getByTestId('card-wind')).toContainText(/from the south-west\s+\(245°\)/);
-    await expect(page.getByTestId('card-rain')).toContainText(/Rain gauge\s+1,287/);
+    await expect(page.getByTestId('card-rain')).toContainText('Not raining');
+    await expect(page.getByTestId('card-rain')).toContainText(/Fell then\s+4\.6 mm/);
     await expect(page.getByTestId('card-pressure')).toContainText(/1,013\.4 hPa/);
     await expect(page.getByTestId('card-light')).toContainText(/18,450 lx/);
     await expect(page.getByTestId('card-station')).toContainText(/Gateway\s+Answers/);
@@ -72,8 +73,9 @@ test.describe('the weather page', () => {
     await expect(chart(page, 'temperature').locator('.chart__plot')).toContainText('Dew point');
     await expect(chart(page, 'wind').locator('.chart__plot')).toContainText('Gusts');
     await expect(chart(page, 'precipitation').getByTestId('history-facts')).toContainText(
-      /Rain\s+total\s+\d+/,
+      /Rain\s+total\s+[\d.]+ mm/,
     );
+    await expect(chart(page, 'precipitation').locator('.chart__plot')).toContainText(' mm');
     await expect(chart(page, 'illuminance').locator('.chart__plot')).toContainText('10,000 lx');
   });
 
@@ -190,6 +192,31 @@ test.describe('the weather page', () => {
       await expect(plot).toContainText('Bad from');
     }
     await expect(await drawn(chart(page, 'pm1'))).not.toContainText('Moderate from');
+  });
+
+  // HAS-634
+  test('tells an open rain on its card, on the strip and on the overview', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('mock-rain', 'heavy'));
+    await page.goto('/weather');
+
+    const rain = page.getByTestId('card-rain');
+    await expect(rain.getByTestId('rain-now')).toHaveText('Raining since 12:25');
+    await expect(rain).toContainText(/Intensity\s+heavy/);
+    await expect(rain).toContainText(/Rate\s+18\.6 mm\/h/);
+    await expect(page.getByTestId('weather-strip').locator('.weather__icon')).toHaveText('rainy');
+
+    await page.goto('/overview');
+    await expect(page.getByTestId('tile-weather')).toContainText(/Rain\s+Raining\s+heavy/);
+  });
+
+  test('tells the missing rain of an older service on its card alone', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('mock-rain', 'old'));
+    await page.goto('/weather');
+
+    await expect(page.getByTestId('card-rain').getByRole('alert')).toContainText('404');
+    await expect(page.getByTestId('card-temperature')).toContainText(/14\.3 °C/);
+    await expect(page.getByRole('alert')).toHaveCount(1);
+    await drawn(chart(page, 'precipitation'));
   });
 
   test('warns of the smog of an open episode', async ({ page }) => {

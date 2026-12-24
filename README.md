@@ -54,16 +54,17 @@ dashboards:
   page stays whole while one service is down; the title of a tile leads to the dashboard that has
   the rest.
 - **The weather strip**: in the panel of every page, for every member and on the profile picker:
-  the outdoor temperature and humidity, led by an icon of rain or of a strong wind (8 m/s), with
+  the outdoor temperature and humidity, led by an icon of rain (HAS-634: from the rain gauge) or of a strong wind (8 m/s), with
   the age of the reading. A failed call keeps the last reading, its age marked, with the reason
   in a tooltip (a tap on a phone); with nothing to show - no answer yet, or a station not heard
   yet - it shrinks to an icon whose tooltip says why. Since HAS-431 a dot in the colour of the air quality
   after the humidity, its level and PM10 in its tooltip (a tap or a key); none for a level out of date.
 - **Weather**: the weather station in detail - temperature with dew point and humidity, wind
-  with gusts and its direction on a dial, rain now and the rain gauge, pressure, daylight and UV,
+  with gusts and its direction on a dial, the rain (HAS-634: whether it rains and since when, its intensity and rate
+  in mm/h, what fell in this or the last rain, and the last hour, 24 hours and today in mm), pressure, daylight and UV,
   and the station itself (whether its gateway answers, when it was last heard, battery and
   voltage) - and nine charts of the history over 24 hours, 7 or 30 days, one period for all:
-  temperature and dew point, humidity, wind and gusts, daylight (logarithmic), rain per interval,
+  temperature and dew point, humidity, wind and gusts, daylight (logarithmic), rain in mm per hour (per day on 7 and 30 days),
   pressure, PM1, PM2.5 and PM10. The page is 1800 px wide at most, as the water page.
   **The air quality** (HAS-431, the BleBox sensor of the garden): the level of the sensor on the scale of the
   air quality index of GIOS in a word and its colour (very good ... very bad), PM2.5 and PM10 with the level of
@@ -711,6 +712,7 @@ Endpoints used today:
 | `GET` | `/home/boiler/furnace/days?from=&to=` | The minutes the furnace was on, burned and was not read and the burner starts of each day, dates of the house both included, at most 92 days (boiler room), asked when the period changes, then every minute; a day left out is no data. `400 INVALID_PERIOD` worded. Needs `boiler-service` 1.10.0 or later |
 | `GET` | `/home/boiler/furnace/history?from=&to=` | The periods of the furnace (`start`, `end`, `state` off / idle / burning / unknown) of a day, at most 7 days (boiler room - the day shown, after its `days`), every minute. Needs `boiler-service` 1.10.0 or later |
 | `GET` | `/home/weather/current` | Every metric of the weather station with `value`, `measuredAt` and `stale` (the strip on every page, overview, weather), polled every 60 s by one resource for all. A metric never heard is not in the answer and is not drawn; `{}` is a station not heard yet. Since HAS-431 also `pm1`, `pm25`, `pm10` and `airQualityLevel` of the air quality sensor (`weather-service` 0.5.0). Needs `weather-service` 0.4.0 and `api-gateway-service` 0.6.0 or later |
+| `GET` | `/home/weather/rain` | The rain told from the gauge (HAS-634): `raining` and `since`, `endedAt` once it is over, `amount` of the episode, `rate` in mm/h, `intensity` (`none`, `light`, `moderate`, `heavy`, `violent`), `lastHour`, `last24Hours` and `today` in mm, `measuredAt`, `stale` (the strip on every page, overview, weather), polled every 60 s by one resource for all. What is not known is left out and shown as not known. Needs `weather-service` 0.10.0 and `api-gateway-service` 0.16.0 or later; against an older one the rain card shows the 404 and the rest works |
 | `GET` | `/home/weather/status` | How the service hears the station: its gateway (answers or not, when checked), when the station was last heard, `silent` after 30 min (weather), polled every 60 s; since HAS-431 `airSensor` - whether the air quality sensor answers, its silence and an open `smog` episode (`weather-service` 0.7.0) |
 | `GET` | `/home/weather/history?metric=&from=&to=` | One metric over a range, averaged into buckets with `min` / `max` (weather: temperature, dew point, humidity, wind, gust, illuminance, precipitation, pressure, and since HAS-431 PM1, PM2.5 and PM10 - `weather-service` 0.6.0). Asked when the period changes, then every 3 min. An unknown metric is `UNKNOWN_METRIC` |
 | `GET` | `/home/household/profiles` | The profiles of the household: the name, role, rooms and permissions of every active member, and nothing else (`database-service` 0.10.0 or later; the permissions from 0.11.0 - an older one sends none, and nobody then has the House heating tab). Asked at every start, whenever the page comes back into view, by the profile picker and when a personal link is opened - and after every change made on the Household page |

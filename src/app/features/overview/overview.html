@@ -400,16 +400,21 @@
               </dd>
             </div>
           }
-          @if (outside.raining; as raining) {
+          <!-- the rain is a call of its own (HAS-634): not known is said, never "none" -->
+          @if (weatherRain(); as rain) {
             <div class="tile__row" data-metric="raining">
               <dt>{{ t('overview.weather.rain') }}</dt>
               <dd>
-                @if (raining.stale && !last?.allStale) {
-                  <span class="tile__tag">{{ t('overview.weather.outOfDate') }}</span>
+                @if (rain.raining === undefined) {
+                  <strong class="tile__quiet">{{ t('overview.weather.rainNotKnown') }}</strong>
+                } @else {
+                  <strong [class.tile__quiet]="!rain.raining">{{
+                    t(rain.raining ? 'overview.weather.raining' : 'overview.weather.dry')
+                  }}</strong>
                 }
-                <strong [class.tile__quiet]="!raining.value">{{
-                  t(raining.value ? 'overview.weather.raining' : 'overview.weather.dry')
-                }}</strong>
+                @if (rain.intensity; as intensity) {
+                  <span class="tile__age">{{ intensity | displayText }}</span>
+                }
               </dd>
             </div>
           }

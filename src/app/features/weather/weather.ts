@@ -7,6 +7,8 @@ import { dayAwareFormat, houseDay, parseHouseDateTime } from '../../core/time/ho
 import { Ticker } from '../../core/time/ticker';
 import { AIR_LEVEL_LABELS, levelOfPm10, levelOfPm25 } from '../../data-access/weather/air-quality';
 import { CurrentWeatherStore } from '../../data-access/weather/current-weather-store';
+import { rainIntensityText } from '../../data-access/weather/rain-reading';
+import { RainStore } from '../../data-access/weather/rain-store';
 import { WeatherApi } from '../../data-access/weather/weather-api';
 import {
   MetricReading,
@@ -19,6 +21,7 @@ import { DomainTile } from '../../shared/domain-tile/domain-tile';
 import { historyPeriod } from '../../shared/history-chart/history-period';
 import { AirLevelDot } from '../../shared/air-quality/air-level-dot';
 import { ApiErrorStrip } from '../../shared/api-error/api-error-strip';
+import { DisplayTextPipe } from '../../shared/display-text/display-text.pipe';
 import { HouseAgePipe } from '../../shared/house-age/house-age.pipe';
 import { HouseDateTimePipe } from '../../shared/house-date-time/house-date-time.pipe';
 import { LocalNumberPipe } from '../../shared/local-number/local-number.pipe';
@@ -47,7 +50,7 @@ const COMPASS_LABELS: Readonly<Record<NonNullable<ReturnType<typeof compassPoint
  * cards of the hot water: a card has to be true read by itself. What the answer leaves out has no
  * row; the age of a card is the newest reading of its metrics, a row the service calls stale is
  * marked, and when all are the whole card says so. The station card reads the status of the
- * station (`GET /weather/status`) - its call, whose freshness and failure it tells - and the
+ * station (`GET /weather/status`) and the rain card the rain (`GET /weather/rain`, HAS-634) - its call, whose freshness and failure it tells - and the
  * battery of the current weather beside it, with the failure of that call told apart.
  *
  * **The charts share one period**: choosing 7 days on one of them shows 7 days on all - the
@@ -61,6 +64,7 @@ const COMPASS_LABELS: Readonly<Record<NonNullable<ReturnType<typeof compassPoint
     TranslocoDirective,
     AirLevelDot,
     ApiErrorStrip,
+    DisplayTextPipe,
     DomainTile,
     HouseAgePipe,
     HouseDateTimePipe,
@@ -90,15 +94,43 @@ export class Weather {
     maximumFractionDigits: 1,
   };
   protected readonly WHOLE: Intl.NumberFormatOptions = { maximumFractionDigits: 0 };
-  /** The total of the gauge as it counts: in tenths, written only where it has them. */
-  protected readonly GAUGE: Intl.NumberFormatOptions = { maximumFractionDigits: 1 };
   protected readonly compassLabels = COMPASS_LABELS;
   protected readonly airLabels = AIR_LEVEL_LABELS;
 
-  /** The start of a smog episode: the time alone today, with the date on another day. */
+  /** The time of an episode - of smog, of rain: the time alone today, with the date on another day. */
   protected sinceFormat(since: string): Intl.DateTimeFormatOptions {
     return dayAwareFormat(since, houseDay(this.ticker.now(), this.zone));
   }
+
+  /** The rain of the strip and the overview, with its freshness and its failure on the card. */
+  protected readonly rainCall = inject(RainStore).current;
+  private readonly rainReading = inject(RainStore).reading;
+
+  /** The rain card: what the answer says, and nothing made up for what it leaves out. */
+  protected readonly rain = computed(() => {
+    const r = this.rainReading();
+    const open = r.raining === true;
+    return {
+      ...r,
+      /** Anything to tell; right after a start the service knows only whether the sensor is wet. */
+      shown:
+        r.stale ||
+        [r.raining, r.endedAt, r.lastHour, r.last24Hours, r.today].some(
+          (each) => each !== undefined,
+        ),
+      open,
+      /** The last episode, told once it is over. */
+      over: !open && r.endedAt !== undefined,
+      intensityText: r.intensity === undefined ? undefined : rainIntensityText(r.intensity),
+      sums: [
+        { key: 'lastHour', label: 'weather.rain.lastHour', amount: r.lastHour },
+        { key: 'last24Hours', label: 'weather.rain.last24Hours', amount: r.last24Hours },
+        { key: 'today', label: 'weather.rain.today', amount: r.today },
+      ] satisfies { key: string; label: MessageKey; amount?: number }[],
+      newest:
+        r.measuredAt === undefined ? undefined : { measuredAt: r.measuredAt, allStale: r.stale },
+    };
+  });
 
   /**
    * The air quality outside (HAS-431): the level the sensor gives, and the level of PM2.5 and PM10 alone by the
@@ -125,7 +157,6 @@ export class Weather {
     return {
       temperature: card([r.temperature, r.dewPoint, r.humidity]),
       wind: card([r.wind, r.gust, r.windDirection]),
-      rain: card([r.raining, r.precipitation]),
       pressure: card([r.pressure]),
       light: card([r.illuminance, r.uv]),
       air: card([r.airQualityLevel, r.pm25, r.pm10, r.pm1]),

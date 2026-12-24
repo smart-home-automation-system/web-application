@@ -115,47 +115,83 @@
       }
     </app-domain-tile>
 
-    <!-- rain now and the gauge of the station -->
+    <!-- the rain (HAS-634): its own call. The open episode or the last one, and the sums; what the answer leaves
+         out is "not known" where the card would otherwise be read as dry, and has no row elsewhere -->
     <app-domain-tile
       heading="weather.cards.rain"
       icon="rainy"
       domain="weather"
-      waitingLabel="weather.page.loading"
-      [resource]="current"
+      waitingLabel="weather.page.loadingRain"
+      [resource]="rainCall"
       data-testid="card-rain"
     >
-      @if (c.rain.shown) {
+      @let w = rain();
+      @if (w.shown) {
+        <p class="tile__lead" data-testid="rain-now" [class.tile__quiet]="!w.open">
+          @if (w.raining === undefined) {
+            {{ t('weather.rain.notKnown') }}
+          } @else if (!w.raining) {
+            {{ t('weather.rain.dry') }}
+          } @else if (w.since) {
+            {{
+              t('weather.rain.since', { since: (w.since | houseDateTime: sinceFormat(w.since)) })
+            }}
+          } @else {
+            {{ t('weather.rain.raining') }}
+          }
+        </p>
         <dl class="tile__rows">
-          @if (r.raining; as metric) {
-            <div class="tile__row tile__row--lead" data-metric="raining">
-              <dt>{{ t('weather.metric.rainNow') }}</dt>
+          @if (w.open) {
+            <div class="tile__row" data-metric="intensity">
+              <dt>{{ t('weather.rain.intensity.label') }}</dt>
               <dd>
-                @if (outOfDate(metric, c.rain)) {
-                  <span class="tile__tag">{{ t('overview.weather.outOfDate') }}</span>
+                @if (w.intensityText; as intensity) {
+                  <strong>{{ intensity | displayText }}</strong>
+                } @else {
+                  <strong class="tile__quiet">{{ t('weather.rain.valueNotKnown') }}</strong>
                 }
-                <strong [class.tile__quiet]="!metric.value">{{
-                  t(metric.value ? 'overview.weather.raining' : 'overview.weather.dry')
-                }}</strong>
+              </dd>
+            </div>
+            @if (w.rate !== undefined) {
+              <div class="tile__row" data-metric="rate">
+                <dt>{{ t('weather.rain.rate') }}</dt>
+                <dd>
+                  <strong>{{ w.rate | localNumber: ONE_DECIMAL }} mm/h</strong>
+                </dd>
+              </div>
+            }
+          }
+          @if (w.over && w.endedAt; as ended) {
+            <div class="tile__row" data-metric="endedAt">
+              <dt>{{ t('weather.rain.ended') }}</dt>
+              <dd>
+                <strong>{{ ended | houseDateTime: sinceFormat(ended) }}</strong>
               </dd>
             </div>
           }
-          @if (r.precipitation; as metric) {
-            <div class="tile__row" data-metric="precipitation">
-              <dt>{{ t('weather.metric.gauge') }}</dt>
+          @if ((w.open || w.over) && w.amount !== undefined) {
+            <div class="tile__row" data-metric="amount">
+              <dt>{{ t(w.open ? 'weather.rain.fallenSoFar' : 'weather.rain.fell') }}</dt>
               <dd>
-                @if (outOfDate(metric, c.rain)) {
-                  <span class="tile__tag">{{ t('overview.weather.outOfDate') }}</span>
-                }
-                <strong>{{ metric.value | localNumber: GAUGE }}</strong>
+                <strong>{{ w.amount | localNumber: ONE_DECIMAL }} mm</strong>
               </dd>
             </div>
           }
         </dl>
-        @if (r.precipitation) {
-          <p class="tile__note">{{ t('weather.cards.gaugeNote') }}</p>
-        }
-        <app-reading-age [newest]="c.rain.newest" />
-      } @else if (!current.error()) {
+        <dl class="tile__rows rain__sums">
+          @for (sum of w.sums; track sum.key) {
+            @if (sum.amount !== undefined) {
+              <div class="tile__row" [attr.data-metric]="sum.key">
+                <dt>{{ t(sum.label) }}</dt>
+                <dd>
+                  <strong>{{ sum.amount | localNumber: ONE_DECIMAL }} mm</strong>
+                </dd>
+              </div>
+            }
+          }
+        </dl>
+        <app-reading-age [newest]="w.newest" />
+      } @else if (rainCall.value() !== undefined) {
         <p class="tile__detail">{{ t('weather.cards.none') }}</p>
       }
     </app-domain-tile>
