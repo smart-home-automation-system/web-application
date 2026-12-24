@@ -1726,7 +1726,7 @@ e2e/              # Playwright tests
   asked twice a minute and could tell two answers side by side (found in review). Both read the
   answer with `toWeatherReading` (`weather-reading.ts`): **a metric the answer leaves out is not
   drawn** - the service leaves out what the station was never heard of, so `{}` is "no reading
-  yet", never zeros, and an unknown rain is no rain icon and no "None". The age is the newest
+  yet", never zeros. The rain is not read from it (HAS-634, below). The age is the newest
   `measuredAt` of what is shown; the service's `stale` (30 min) marks a row, or the whole line
   when every metric is. **The strip is no card, and a failed call keeps the last reading**
   (owner, 2026-10-16, over the task's "collapse"): the age gets the warning and the reason is the
@@ -1736,6 +1736,21 @@ e2e/              # Playwright tests
   brand keeps only the house, so the bar of a phone holds the weather. The tile leads to the
   weather page; the domain colour is `weather`. `SHELL_READS`
   (`src/testing/overview-reads.ts`) lets a test that renders the shell pass the read of the strip.
+- **The rain is a resource of its own** (HAS-634, epic HAS-630; `RainStore` in `data-access/weather/`, `GET
+  /weather/rain` every minute, `weather-service` >= 0.10.0 behind the gateway >= 0.16.0): the icon of the strip, the
+  row of the overview tile and the card of the weather page read it. What to keep:
+  - **`raining` of `/weather/current` and `sensorWet` are a wet sensor, never rain**; `precipitation` there is a running
+    total. `WeatherReading` has neither on purpose.
+  - **Unknown is never "no rain"** (`toRainReading`): the service leaves `raining` out while it does not know, the rate
+    and the intensity while the gauge is silent. The tile says "Not known", the card "Whether it rains is not known",
+    the strip shows no rain icon. `RainStore.now` forgets an answer older than `RAIN_KNOWN_FOR_MS` (two missed calls)
+    for the strip and the tile, which do not show the freshness of this call; the card keeps it, with its freshness.
+  - **The failure is told on the card of the weather page alone** - the 404 of an older service leaves the rest working;
+    the tile says "Not known".
+  - The intensity is the word of the service (`rainIntensityText`): `none` in an open episode is "a pause"; a word this
+    version does not know is printed as it came. The thresholds stay in the service.
+  - Mock: `localStorage['mock-rain']` = `raining` | `heavy` | `violent` | `pause` | `new-word` | `silent` | `unknown` |
+    `old` (the 404); over since yesterday by default.
 - **The weather page** (HAS-241, `features/weather/`, the administrator's) is cards of the weather
   now and nine charts of its history (PM1, PM2.5 and PM10 since HAS-431). What to keep:
   - **The cards read the resource of the strip** (`CurrentWeatherStore`) and each tells its
@@ -1750,11 +1765,12 @@ e2e/              # Playwright tests
     has its answer, tells the first failure, is as fresh as the oldest answer there is, and **its
     axis spans the ranges of all its lines** (when the hour turns one line may be an hour ahead -
     found in review).
-  - **What a line draws of a bucket**: the average; the gust its maximum; **the rain is a bar per
-    bucket from the running total of the gauge** (`rainPerBucket`: the highest total less the
-    highest of the bucket before, or `max - min` after a gap and where the bucket starts below
-    the one before - a reset). The gauge has no confirmed unit (`weather-service` README), so
-    no unit is written; it counts in tenths.
+  - **What a line draws of a bucket**: the average; the gust its maximum; **the rain is what the gauge rose by,
+    in mm** (`rainPerBucket`: the highest total less the highest of the bucket before, or `max - min` after a gap and
+    where the bucket starts below the one before - a reset), **a bar per hour on 24 hours and per day on 7 and 30 days**
+    (`rainPerBar`, owner 2026-12-24: a bar per bucket of 5 minutes was a fence of tenths). `barMs` of a `ChartLine`
+    draws such a bar in the middle of its stretch, and the tooltip names the whole stretch. An hour without a bucket
+    has no bar. The gauge does not measure snow - the note under the chart says so.
   - **The daylight is on a logarithmic axis** (`logarithmic` of `HistoryChart`): the chart lifts
     0 lx to 1 for drawing only - the line, the tooltip and the numbers keep the measured value.
     `bounds` keeps an axis inside what a value can be (wind from 0, humidity 0-100 %); `bars` of a

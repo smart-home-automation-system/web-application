@@ -23,6 +23,8 @@ import { toSoftenerView } from '../hot-water/softener-views';
 import { isOutOfDate, toWaterReading } from '../../data-access/water/water-reading';
 import { AIR_LEVEL_LABELS } from '../../data-access/weather/air-quality';
 import { CurrentWeatherStore } from '../../data-access/weather/current-weather-store';
+import { rainIntensityText } from '../../data-access/weather/rain-reading';
+import { RainStore } from '../../data-access/weather/rain-store';
 import { newestOf, toWeatherReading } from '../../data-access/weather/weather-reading';
 import { DisplayText, MessageKey } from '../../i18n/messages';
 import { AirLevelDot } from '../../shared/air-quality/air-level-dot';
@@ -175,6 +177,7 @@ export class Overview {
   protected readonly presence = inject(PresenceApi).watchNow();
   // the resource of the strip in the panel: one poller, so the two never tell different answers
   protected readonly weather = inject(CurrentWeatherStore).current;
+  private readonly rain = inject(RainStore);
   // counts only: once a minute, not at the pace of the blinds page
   protected readonly blinds = inject(BlindsApi).watchBlinds(60_000);
   // HAS-268: the lights of the house counted, and the empty house - two calls, each told
@@ -497,8 +500,25 @@ export class Overview {
   );
   /** The metrics of the station the tile shows: whatever of them the answer has. */
   private readonly weatherMetrics = computed(() => {
-    const { temperature, dewPoint, wind, gust, raining, illuminance } = this.weatherReading();
-    return [temperature, dewPoint, wind, gust, raining, illuminance];
+    const { temperature, dewPoint, wind, gust, illuminance } = this.weatherReading();
+    return [temperature, dewPoint, wind, gust, illuminance];
+  });
+  /**
+   * The rain, a second call of the tile (HAS-634): whether it rains, "not known" when the service
+   * does not know or the call fails - never "none". `undefined` until its first answer.
+   */
+  protected readonly weatherRain = computed(() => {
+    if (this.rain.current.loading()) {
+      return undefined;
+    }
+    const now = this.rain.now();
+    return {
+      raining: now?.raining,
+      intensity:
+        now?.raining === true && now.intensity !== undefined
+          ? rainIntensityText(now.intensity)
+          : undefined,
+    };
   });
   /** The words of the levels of the air quality (HAS-431), the same as the strip and the weather page. */
   protected readonly airLabels = AIR_LEVEL_LABELS;

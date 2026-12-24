@@ -47,7 +47,7 @@ import {
   WaterTemperatures,
   WaterValve,
 } from '../../data-access/water/water-api';
-import { CurrentWeather, WeatherApi } from '../../data-access/weather/weather-api';
+import { CurrentWeather, Rain, WeatherApi } from '../../data-access/weather/weather-api';
 import { GarageGate, GateApi, GateRead } from '../../data-access/gate/gate-api';
 import { Overview } from './overview';
 import { ProfileStore } from '../../core/profile/profile-store';
@@ -129,6 +129,7 @@ describe('Overview', () => {
   let boiler: FakeResource<BoilerStatus>;
   let presence: FakeResource<readonly ResidentPresence[] | null>;
   let weather: FakeResource<CurrentWeather | null>;
+  let rain: FakeResource<Rain | null>;
   let blinds: FakeResource<readonly RoomBlinds[] | null>;
   let lights: FakeResource<readonly RoomLights[] | null>;
   let emptyHouse: FakeResource<EmptyHouse | null>;
@@ -159,6 +160,7 @@ describe('Overview', () => {
     boiler = fakeResource();
     presence = fakeResource();
     weather = fakeResource();
+    rain = fakeResource();
     blinds = fakeResource();
     lights = fakeResource();
     emptyHouse = fakeResource();
@@ -197,7 +199,7 @@ describe('Overview', () => {
         },
         { provide: BoilerApi, useValue: { watchStatus: () => boiler } },
         { provide: PresenceApi, useValue: { watchNow: () => presence } },
-        { provide: WeatherApi, useValue: { watchCurrent: () => weather } },
+        { provide: WeatherApi, useValue: { watchCurrent: () => weather, watchRain: () => rain } },
         { provide: BlindsApi, useValue: { watchBlinds: () => blinds } },
         {
           provide: LightApi,
@@ -269,6 +271,7 @@ describe('Overview', () => {
     answer(boiler, BOILER);
     answer(presence, PEOPLE);
     answer(weather, WEATHER);
+    answer(rain, { raining: false });
     answer(blinds, []);
     answer(lights, []);
     answer(emptyHouse, { house: 'occupied', enabled: true, active: false });
@@ -984,6 +987,7 @@ describe('Overview', () => {
 
     it('shows the temperature, the dew point, the wind, the rain and the daylight', async () => {
       answer(weather, WEATHER);
+      answer(rain, { raining: false, intensity: 'none' });
 
       expect(await row('temperature')).toBe('Temperature 12.3 °C');
       expect(await row('dewPoint')).toBe('Dew point 6.1 °C');
@@ -1038,12 +1042,34 @@ describe('Overview', () => {
       expect(await row('airQualityLevel')).toBe('Air quality Good');
     });
 
-    it('says when it rains', async () => {
+    // HAS-634: from the rain of the service, never from the flag of the wet sensor
+    it('says when it rains, and how much', async () => {
+      answer(weather, WEATHER);
+      answer(rain, { raining: true, intensity: 'heavy' });
+      expect(await row('raining')).toBe('Rain Raining heavy');
+
+      answer(rain, { raining: true, intensity: 'drizzle' });
+      expect(await row('raining')).toBe('Rain Raining drizzle');
+
+      // the gauge not heard: how much is not known, no word of it
+      answer(rain, { raining: true });
+      expect(await row('raining')).toBe('Rain Raining');
+    });
+
+    it('says the rain is not known when the service does not say or the call fails, never none', async () => {
       answer(weather, {
+        ...WEATHER,
         raining: { value: true, measuredAt: '2026-10-10T18:29:00', stale: false },
       });
+      expect((await tile('weather')).querySelector('[data-metric="raining"]')).toBeNull();
 
-      expect(await row('raining')).toBe('Rain Raining');
+      answer(rain, { stale: true, sensorWet: true });
+      expect(await row('raining')).toBe('Rain Not known');
+
+      rain.lastUpdated.set(undefined);
+      fail(rain, new ApiError('client', 404));
+      expect(await row('raining')).toBe('Rain Not known');
+      expect((await tile('weather')).querySelector('[role="alert"]')).toBeNull();
     });
 
     // a metric the station was never heard of is not in the answer: nothing is drawn for it,

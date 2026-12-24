@@ -8,6 +8,8 @@ import { HttpRequest } from '@angular/common/http';
  */
 export const SHELL_READS: readonly string[] = [
   '/home/weather/current',
+  // HAS-634: the rain of the strip and of the weather tile
+  '/home/weather/rain',
   // HAS-282: the appliances of the notice, for a member with a profile
   '/home/appliance',
   // HAS-469: the fire detectors of the banner, for a member with a profile - and the technical monitor of the
@@ -32,6 +34,8 @@ export const OVERVIEW_READS: readonly string[] = [
   '/home/boiler/status',
   '/home/presence/residents/presence',
   '/home/weather/current',
+  // HAS-634: the rain of the strip and of the weather tile
+  '/home/weather/rain',
   '/home/blinds',
   // HAS-268: the lights tile, two calls
   '/home/light',

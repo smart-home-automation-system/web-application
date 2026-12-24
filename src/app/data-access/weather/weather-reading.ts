@@ -17,7 +17,8 @@ export interface MetricReading<T> {
  * The current weather as the strip of the shell and the tile of the overview show it - read once
  * here, so that the two cannot come to tell the same answer differently. **A metric the answer
  * leaves out, or whose value is not of its kind, is `undefined`** - nothing is drawn for it,
- * never a 0 and never "no rain".
+ * never a 0. The rain is not here: it has a call of its own (`RainStore`, HAS-634), and `raining`
+ * of this answer is the flag of a wet sensor.
  */
 export interface WeatherReading {
   readonly temperature?: MetricReading<number>;
@@ -26,14 +27,11 @@ export interface WeatherReading {
   readonly wind?: MetricReading<number>;
   readonly gust?: MetricReading<number>;
   readonly illuminance?: MetricReading<number>;
-  readonly raining?: MetricReading<boolean>;
   /** hPa at the station, not reduced to sea level. */
   readonly pressure?: MetricReading<number>;
   readonly uv?: MetricReading<number>;
   /** Where the wind comes from, in degrees clockwise from north. */
   readonly windDirection?: MetricReading<number>;
-  /** The running total of the station's rain gauge; its unit is not confirmed yet. */
-  readonly precipitation?: MetricReading<number>;
   /** % */
   readonly battery?: MetricReading<number>;
   /** V */
@@ -59,7 +57,6 @@ export type WeatherIcon = 'rainy' | 'air' | 'device_thermostat';
 
 const isNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
-const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
 const isAirLevel = (value: unknown): value is AirLevel => airLevelOf(value) !== undefined;
 
 function metric<T>(
@@ -86,7 +83,7 @@ function metric<T>(
 /**
  * Reads the answer of `GET /home/weather/current`. Nothing checks an answer at runtime: an
  * answer that is no object is a station heard of nothing, a value that is not a finite number
- * (a flag for `raining`) is left out, and a time that is no date-time of the house is not known.
+ * is left out, and a time that is no date-time of the house is not known.
  */
 export function toWeatherReading(
   answer: CurrentWeather | null | undefined,
@@ -101,11 +98,9 @@ export function toWeatherReading(
     wind: metric(of('wind'), isNumber, timeZone),
     gust: metric(of('gust'), isNumber, timeZone),
     illuminance: metric(of('illuminance'), isNumber, timeZone),
-    raining: metric(of('raining'), isBoolean, timeZone),
     pressure: metric(of('pressure'), isNumber, timeZone),
     uv: metric(of('uv'), isNumber, timeZone),
     windDirection: metric(of('windDirection'), isNumber, timeZone),
-    precipitation: metric(of('precipitation'), isNumber, timeZone),
     battery: metric(of('battery'), isNumber, timeZone),
     voltage: metric(of('voltage'), isNumber, timeZone),
     pm1: metric(of('pm1'), isNumber, timeZone),
@@ -131,9 +126,12 @@ export function compassPoint(degrees: number): CompassPoint | undefined {
   return COMPASS[Math.round(turned / 45) % 8];
 }
 
-/** The icon the strip leads with. Rain that is not known is not "no rain", but it is no rain icon. */
-export function leadingIcon(reading: WeatherReading): WeatherIcon {
-  if (reading.raining?.value === true) {
+/**
+ * The icon the strip leads with; `raining` is that of `RainStore`. Rain that is not known is not
+ * "no rain", but it is no rain icon.
+ */
+export function leadingIcon(reading: WeatherReading, raining: boolean | undefined): WeatherIcon {
+  if (raining === true) {
     return 'rainy';
   }
   if (reading.wind !== undefined && reading.wind.value >= WINDY_FROM_MS) {

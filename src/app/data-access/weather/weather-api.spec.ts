@@ -70,6 +70,20 @@ describe('WeatherApi', () => {
     });
   });
 
+  // HAS-634
+  it('reads the rain every minute', () => {
+    const rain = TestBed.runInInjectionContext(() => TestBed.inject(WeatherApi).watchRain());
+
+    call('/home/weather/rain').flush({ raining: true, amount: 1.6 });
+    expect(rain.value()).toEqual({ raining: true, amount: 1.6 });
+
+    vi.advanceTimersByTime(59_000);
+    http.expectNone('/home/weather/rain');
+    vi.advanceTimersByTime(1_000);
+    http.expectOne('/home/weather/rain').flush({ raining: false });
+    expect(rain.value()).toEqual({ raining: false });
+  });
+
   it('reads the status of the station', () => {
     const status = TestBed.runInInjectionContext(() => TestBed.inject(WeatherApi).watchStatus());
 

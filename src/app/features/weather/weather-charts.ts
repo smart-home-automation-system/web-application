@@ -30,7 +30,7 @@ type Drawn =
   | 'avg'
   /** its highest reading - a gust is its peak, not its average */
   | 'max'
-  /** the rain that fell in it, from the running total of the gauge - drawn as a bar */
+  /** the rain that fell in it, from the running total of the gauge - drawn as bars of an hour or a day */
   | 'rain';
 
 interface LineSpec {
@@ -47,7 +47,7 @@ export interface WeatherChartSpec {
   /** What the picture shows, for whoever cannot see it. */
   readonly label: MessageKey;
   readonly icon: string;
-  /** Written after every value; empty where the unit is not known. */
+  /** Written after every value. */
   readonly unit: string;
   readonly decimals: number;
   readonly logarithmic?: boolean;
@@ -77,8 +77,8 @@ interface ThresholdSpec {
 
 /**
  * The nine charts, in the order of the page. The units are the ones the gateway of the station
- * reports; the unit of the rain gauge is not confirmed (`weather-service` README), so its
- * amounts are written without one.
+ * reports; the running total of the rain gauge is in mm since `weather-service` 0.9.0, its stored
+ * history included.
  */
 export const WEATHER_CHARTS: readonly WeatherChartSpec[] = [
   {
@@ -133,7 +133,7 @@ export const WEATHER_CHARTS: readonly WeatherChartSpec[] = [
     title: 'weather.charts.precipitation.title',
     label: 'weather.charts.precipitation.label',
     icon: 'rainy',
-    unit: '',
+    unit: 'mm',
     // the gauge counts in tenths; a light shower is a bar of 0.2, not of 0
     decimals: 1,
     note: 'weather.charts.precipitation.note',
@@ -258,15 +258,40 @@ export function rainPerBucket(points: unknown, bucketSeconds: unknown): LinePoin
   });
 }
 
+const HOUR_MS = 60 * 60 * 1_000;
+const DAY_MS = 24 * HOUR_MS;
+
+/**
+ * How much time a bar of the rain stands for (owner, 2026-12-24): an hour on the last 24 hours, a day on 7 and 30
+ * days. A bar per bucket of the service - 5 minutes - was a fence of tenths, the step of the gauge.
+ */
+export function rainBarMs(axis: { readonly from: number; readonly to: number }): number {
+  return axis.to - axis.from <= 2 * DAY_MS ? HOUR_MS : DAY_MS;
+}
+
+/** The rain of the buckets summed by the hour or the day of the house; one without any bucket has no bar. */
+export function rainPerBar(buckets: readonly LinePoint[], barMs: number): LinePoint[] {
+  const sums = new Map<number, number>();
+  for (const [at, rain] of buckets) {
+    const start = Math.floor(at / barMs) * barMs;
+    sums.set(start, (sums.get(start) ?? 0) + (rain ?? 0));
+  }
+  return [...sums].map(([start, sum]): LinePoint => [start, Math.round(sum * 100) / 100]);
+}
+
 /** The values of a bucket a line draws: the average, the peak or the rain. */
-function pointsOf(drawn: Drawn, answer: { points?: unknown; bucketSeconds?: unknown } | undefined) {
+function pointsOf(
+  drawn: Drawn,
+  answer: { points?: unknown; bucketSeconds?: unknown } | undefined,
+  barMs: number,
+) {
   switch (drawn) {
     case 'avg':
       return toLine(answer?.points, answer?.bucketSeconds, (point) => point['avg']);
     case 'max':
       return toLine(answer?.points, answer?.bucketSeconds, (point) => point['max']);
     case 'rain':
-      return rainPerBucket(answer?.points, answer?.bucketSeconds);
+      return rainPerBar(rainPerBucket(answer?.points, answer?.bucketSeconds), barMs);
   }
 }
 
@@ -287,8 +312,12 @@ export function weatherChart(spec: WeatherChartSpec, period: HistoryPeriod): Wea
     // read so that the names follow the language
     language();
     return histories.flatMap(({ line, shown }) => {
-      const points = pointsOf(line.drawn, shown.answer() ?? undefined);
-      return points.length === 0 ? [] : [{ line, name: transloco.translate(line.name), points }];
+      const axis = shown.axis();
+      const barMs = axis === undefined ? HOUR_MS : rainBarMs(axis);
+      const points = pointsOf(line.drawn, shown.answer() ?? undefined, barMs);
+      return points.length === 0
+        ? []
+        : [{ line, name: transloco.translate(line.name), points, barMs }];
     });
   });
 
@@ -297,12 +326,12 @@ export function weatherChart(spec: WeatherChartSpec, period: HistoryPeriod): Wea
     spec,
     ...combined,
     lines: computed(() => {
-      const drawn = measured().map(({ line, name, points }): ChartLine => ({
+      const drawn = measured().map(({ line, name, points, barMs }): ChartLine => ({
         key: line.metric,
         name,
         color: line.color,
         points,
-        bars: line.drawn === 'rain',
+        ...(line.drawn === 'rain' ? { bars: true, barMs } : {}),
         // above a threshold the line is in the colour of its level (HAS-441)
         ...(spec.thresholds === undefined
           ? {}

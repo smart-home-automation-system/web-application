@@ -8,8 +8,9 @@ import { HistoryRange } from '../../core/time/history-range';
 /**
  * The names of the metrics of `weather-service` (its `Metric.apiName`, pinned there by a test):
  * the keys of `GET /weather/current` and the `metric` of the history. The units are the ones
- * the gateway of the station reports - `precipitation` is a running total of the station whose
- * unit is not confirmed yet, so nothing here shows it as millimetres.
+ * the gateway of the station reports - `precipitation` is the running total of the rain gauge, in
+ * mm since `weather-service` 0.9.0: its history says what fell, its value now says nothing. The
+ * rain is `Rain`, never `raining` of the current weather - that is the flag of a wet sensor.
  */
 export type WeatherMetric =
   | 'temperature'
@@ -52,6 +53,36 @@ export interface CurrentMetric {
  * nothing, never as 0.
  */
 export type CurrentWeather = Partial<Record<WeatherMetric, CurrentMetric>>;
+
+/**
+ * `GET /home/weather/rain` (`weather-service` 0.10.0, HAS-632): the rain, told from what the gauge
+ * rose by. **What is not known is left out**, never false and never 0: `raining` of a station
+ * silent for 30 minutes, `rate` and `intensity` of a gauge not heard for 10. An episode opens at
+ * 0.2 mm within 15 minutes and is over after 30 minutes without a rise, so its end is known half
+ * an hour late. Amounts in mm, times on the wall clock of the house. The gauge measures no snow.
+ */
+export interface Rain {
+  /** An episode is open. With the intensity `none` it is a pause of it. */
+  readonly raining?: boolean;
+  /** When the open or the last episode started. */
+  readonly since?: string;
+  readonly lastRiseAt?: string;
+  /** The last rise of the last episode; only once it is over. */
+  readonly endedAt?: string;
+  /** What fell in the open or the last episode. */
+  readonly amount?: number;
+  /** mm/h over the last 10 minutes. */
+  readonly rate?: number;
+  /** `none`, `light`, `moderate`, `heavy` or `violent`. */
+  readonly intensity?: string;
+  readonly lastHour?: number;
+  readonly last24Hours?: number;
+  readonly today?: number;
+  /** The flag of a wet sensor - dew and fog too, never shown as rain. */
+  readonly sensorWet?: boolean;
+  readonly measuredAt?: string;
+  readonly stale?: boolean;
+}
 
 /** `GET /home/weather/status`: how the service hears the station. */
 export interface StationStatus {
@@ -121,6 +152,7 @@ export interface WeatherHistory {
 // the station sends a packet about every 10 s, and each metric only on a change: a minute is
 // enough for a strip that shows the weather, not a measurement
 const POLL_CURRENT_EVERY_MS = 60_000;
+const POLL_RAIN_EVERY_MS = 60_000;
 const POLL_STATUS_EVERY_MS = 60_000;
 // a reading is stored at most once a minute, and a bucket is 5 minutes at its narrowest
 const POLL_HISTORY_EVERY_MS = 3 * 60_000;
@@ -137,6 +169,13 @@ export class WeatherApi {
     return pollingResource(() => this.api.get<CurrentWeather | null>('/weather/current'), {
       intervalMs: POLL_CURRENT_EVERY_MS,
       staleAfterMs: 2 * POLL_CURRENT_EVERY_MS,
+    });
+  }
+
+  /** The rain, every minute. Call in an injection context. */
+  watchRain(): PollingResource<Rain | null> {
+    return pollingResource(() => this.api.get<Rain | null>('/weather/rain'), {
+      intervalMs: POLL_RAIN_EVERY_MS,
     });
   }
 

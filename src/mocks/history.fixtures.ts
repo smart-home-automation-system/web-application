@@ -259,13 +259,13 @@ const daylight = (seconds: number) => {
 /** The mock garden gets an hour of rain every other morning, from 05:00 to 06:00. */
 const rainingAt = (seconds: number) =>
   Math.floor(seconds / DAY) % 2 === 0 && hourOf(seconds) >= 5 && hourOf(seconds) < 6;
-/** The running total of the rain gauge: 1200 at the start of time, 24 for every hour of rain. */
+/** The running total of the rain gauge in mm: 120 at the start of time, 4.6 for every hour of rain. */
 const gaugeAt = (seconds: number) => {
   const days = Math.floor(seconds / DAY);
   const rainyDaysBefore = Math.ceil(days / 2);
   const hour = hourOf(seconds);
   const today = days % 2 === 0 ? Math.min(Math.max(hour - 5, 0), 1) : 0;
-  return 1200 + 24 * (rainyDaysBefore + today);
+  return round(120 + 4.6 * (rainyDaysBefore + today));
 };
 
 /** One bucket of one metric: its average, and the lowest and highest reading. */

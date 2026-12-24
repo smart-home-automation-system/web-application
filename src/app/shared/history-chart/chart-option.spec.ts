@@ -324,6 +324,34 @@ describe('chartOption', () => {
       expect(drawn.yAxis.min).toBe(0);
     });
 
+    // HAS-634: a bar of an hour or a day stands in the middle of its stretch, and is named by the whole of it
+    it('draws a bar of a stretch of time in its middle and names the stretch', () => {
+      const HOUR = 60 * 60 * 1_000;
+      const start = Date.parse('2026-10-08T13:00:00Z');
+      const tooltipOf = (barMs: number) => {
+        const drawn = chartOption(
+          input({ lines: [{ ...RAIN, points: [[start, 2.3]], barMs }] }),
+          COLORS,
+        ) as unknown as {
+          series: { data: [number, number][] }[];
+          tooltip: { formatter(hovered: unknown): string };
+        };
+        const [value] = drawn.series[0].data;
+        expect(value).toEqual([start + barMs / 2, 2.3]);
+        return drawn.tooltip.formatter([
+          { seriesName: 'Rain', seriesIndex: 0, dataIndex: 0, value, marker: '' },
+        ]);
+      };
+
+      const hour = tooltipOf(HOUR);
+      expect(hour).toContain('13:00 – 14:00');
+      expect(hour).toContain('Rain: <strong>2.3');
+
+      const day = tooltipOf(24 * HOUR);
+      expect(day).toContain('8 Oct');
+      expect(day).not.toContain(':00');
+    });
+
     it('leaves the lines of the same chart lines', () => {
       expect(raw({ lines: [TANK, RAIN] }).series.map((series) => series.type)).toEqual([
         'line',

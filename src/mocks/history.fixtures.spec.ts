@@ -163,7 +163,7 @@ describe('the weather history of the mock garden', () => {
     const totals = (weather('precipitation').points ?? []).map((point) => point.max ?? 0);
 
     expect(totals.every((total, index) => index === 0 || total >= totals[index - 1])).toBe(true);
-    expect(totals.at(-1)! - totals[0]).toBeGreaterThan(0);
+    expect(totals.at(-1)! - totals[0]).toBeCloseTo(4.6);
   });
 
   it('gives the direction of the wind an average only, as a circular mean has', () => {

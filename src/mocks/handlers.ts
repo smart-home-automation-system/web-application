@@ -184,6 +184,7 @@ import {
   softenerHistory,
   softenerRegenerations,
 } from './softener.fixtures';
+import { RAIN_BEFORE_FIRST_READING, rain } from './rain.fixtures';
 import {
   STATION_STATUS_BEFORE_FIRST_READING,
   currentWeather,
@@ -1189,6 +1190,15 @@ export const MOCK_HANDLERS: readonly MockHandler[] = [
     method: 'GET',
     path: '/home/weather/current',
     reply: (_, fresh) => ({ status: 200, body: fresh ? {} : currentWeather() }),
+  },
+  {
+    // HAS-634: `localStorage['mock-rain']` = `old` answers the 404 of a weather-service before 0.10.0
+    method: 'GET',
+    path: '/home/weather/rain',
+    reply: (_, fresh) =>
+      readText('mock-rain') === 'old'
+        ? { status: 404, body: { status: 404, error: 'Not Found' } }
+        : { status: 200, body: fresh ? RAIN_BEFORE_FIRST_READING : rain() },
   },
   {
     method: 'GET',

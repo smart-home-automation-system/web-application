@@ -67,6 +67,13 @@ export interface ChartInput {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1_000;
+/** The day a bar of a whole day stands for. */
+const BAR_DAY: Intl.DateTimeFormatOptions = {
+  timeZone: 'UTC',
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+};
 
 /** In a tooltip a value has two decimals at most - what the services round to. */
 const VALUE: Intl.NumberFormatOptions = { minimumFractionDigits: 1, maximumFractionDigits: 2 };
@@ -282,7 +289,13 @@ export function chartOption(input: ChartInput, colors: ChartColors): EChartsCore
         const inGap =
           measured.length > 0 &&
           measured.every((hoveredRow) => typeof measuredValue(hoveredRow) !== 'number');
-        const header = at === undefined || inGap ? [] : [escapeHtml(tooltipTime(at, input.locale))];
+        const hoveredLine = measured[0]?.seriesIndex;
+        const barMs = hoveredLine === undefined ? undefined : input.lines[hoveredLine]?.barMs;
+        const moment = (shown: number) =>
+          barMs === undefined
+            ? tooltipTime(shown, input.locale)
+            : barSpan(shown - barMs / 2, barMs, input.locale);
+        const header = at === undefined || inGap ? [] : [escapeHtml(moment(at))];
         return [...header, ...lines].join('<br>');
       },
     },
@@ -446,6 +459,25 @@ export function gapSpan(from: number, to: number, locale: string): string {
   return `(${tooltipTime(from, locale)} – ${end})`;
 }
 
+/** The stretch a bar stands for: a day by its date, a shorter one from - to. */
+export function barSpan(from: number, barMs: number, locale: string): string {
+  return barMs >= DAY_MS
+    ? dateTimeFormat(locale, BAR_DAY).format(from)
+    : `${tooltipTime(from, locale)} – ${clockTime(from + barMs, locale)}`;
+}
+
+/** The bars of a line: at their points, or - for bars of a stretch of time - in the middle of it. */
+function barsOf(line: ChartLine) {
+  const { barMs, points } = line;
+  return barMs === undefined
+    ? { data: points, barMaxWidth: 10 }
+    : {
+        data: points.map(([at, value]): LinePoint => [at + barMs / 2, value]),
+        barWidth: '75%',
+        barMaxWidth: 40,
+      };
+}
+
 function seriesOf(input: ChartInput, colors: ChartColors) {
   const band = input.band;
   const marks = input.marks ?? [];
@@ -455,8 +487,7 @@ function seriesOf(input: ChartInput, colors: ChartColors) {
           type: 'bar',
           id: line.key,
           name: line.name,
-          data: line.points,
-          barMaxWidth: 10,
+          ...barsOf(line),
           emphasis: { disabled: true },
         }
       : {
