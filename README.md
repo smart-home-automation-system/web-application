@@ -233,19 +233,18 @@ dashboards:
   system, whether any room is being heated right now, the pump of the floor heating and the
   **temperature sensors**: how many report, with a red blinking light while one is silent, and
   their list in a window ("Details": when each room last reported, which sensor has fallen silent
-  and which is left out of the alerts). Under them **the rooms of the house**, a tile of one size
-  per room, floor by floor as on the devices page: the temperature with the age of its reading,
-  the temperature its schedule asks for right now, each heater with what its relay last reported
-  (a flame where it calls for heat), and the windows of the room with the hold of its heating.
-  **Each tile tells the state of its heating at a glance** (HAS-353): a word with its icon and the
-  edge of the tile in its colour - heating, waiting for heat, warm enough, window open, not known,
-  no schedule now (a dashed, quiet tile) - a light by the name of the room while a schedule covers
-  it (the period and its temperature in the tooltip), and a line under the temperature by its
-  distance to the target. With the heating of the house switched off every tile says so and the
-  page says it once above the rooms. The heaters of a tile stand in columns - the kind, the flame,
-  the name, the state. "Schedule" on a tile opens a window with the week of each heater and **the history of the
-  temperature of the room** - the last 24 hours, 7 or 30 days, with the schedule the room has
-  today as a dashed line. **The periods of each heater are written in that window** (HAS-357,
+  and which is left out of the alerts). Under them **"Rooms at a glance"** (HAS-642): a small tile per
+  room, floor by floor, with its temperature and the state of its heating as an icon in its colour (HAS-353) - heating,
+  waiting for heat, warm enough, window open, not known, no schedule now; a tile leads to the card of its room. With the
+  heating of the house switched off every room is neutral and the page says so once there. Then **a card of one size per
+  room**, up to four a row in one grid: the state in a word, the temperature with a line under it by its distance to the
+  target, the temperature its schedule asks for right now, **the chart of its temperature** with the schedule the room has
+  today as a dashed line, each heater with what its relay last reported (a flame while it works), and the windows of the
+  room with the hold of its heating; a light by the name while a schedule covers it (the period and its temperature in the
+  tooltip). One switch above the cards chooses the period of every chart - the last 24 hours, 7 or 30 days - and a room is
+  asked for its history only while its card is on the screen. "Schedule" on a card opens a window with the age of the
+  reading, the week of each heater, when the heater last reported and the history of the room with a period of its own.
+  **The periods of each heater are written in that window** (HAS-357,
   `heating-service` 1.14.0): added, changed, switched off and on, and removed after a question -
   the days, from, to and a temperature of 5 to 30 °C in steps of 0.5. Every rule of the service is
   checked before anything is sent (a period ends before midnight and never overlaps another of the
