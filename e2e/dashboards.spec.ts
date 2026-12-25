@@ -410,8 +410,8 @@ test.describe('heating', () => {
     // window taller than it was
     test('keeps the parts of two heaters level, and the window its height after a form', async ({
       page,
-    }, testInfo) => {
-      test.skip(testInfo.project.name !== 'desktop', 'one column on a phone');
+    }) => {
+      // two columns stand side by side at this width alone, whatever the project
       await page.setViewportSize({ width: 1600, height: 1400 });
       await page.goto('/heating');
       await page
@@ -420,6 +420,18 @@ test.describe('heating', () => {
         .click();
       const window = page.getByRole('dialog');
       await expect(window.locator('.chart__plot svg')).toBeVisible();
+      // the window grows as it opens: measured before it stands still, every length is off by a fraction
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () =>
+              document
+                .getAnimations()
+                .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+                .length,
+          ),
+        )
+        .toBe(0);
       const tops = (selector: string) =>
         window
           .locator(selector)

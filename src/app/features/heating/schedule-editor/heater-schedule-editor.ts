@@ -203,11 +203,8 @@ export class HeaterScheduleEditor {
       }
     }
     return runs
-      .map((run) =>
-        run.length > 2
-          ? `${names[run[0]]} – ${names[run[run.length - 1]]}`
-          : run.map((day) => names[day]).join(', '),
-      )
+      .map((run) => run.map((day) => names[day]))
+      .map((days) => (days.length > 2 ? `${days[0]} – ${days.at(-1)}` : days.join(', ')))
       .join(', ');
   }
 
