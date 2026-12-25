@@ -82,3 +82,62 @@
 .week__text {
   white-space: nowrap;
 }
+
+// The seven days drawn: rows of one height whatever the periods, the temperature in the bar, the hours under them.
+.week--drawn {
+  gap: 4px;
+
+  .week__day {
+    grid-template-columns: 3.5em minmax(0, 1fr);
+  }
+
+  .week__lane {
+    height: 20px;
+    border-radius: var(--mat-sys-corner-extra-small);
+    background: color-mix(in srgb, var(--mat-sys-on-surface) 7%, transparent);
+  }
+
+  .week__period {
+    // over the line of the clock, which shows through: the temperature stays readable
+    z-index: 1;
+    box-sizing: border-box;
+    // narrower than its temperature: the bar alone, the list of periods tells it
+    container-type: inline-size;
+    // two periods that touch are still two
+    border-right: 1px solid var(--mat-sys-surface-container-high);
+    background: color-mix(in srgb, var(--app-domain) var(--heat), transparent);
+    font: var(--mat-sys-label-small);
+    line-height: 20px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    color: var(--mat-sys-on-surface);
+  }
+}
+
+.week__degrees {
+  @container (max-width: 32px) {
+    display: none;
+  }
+}
+
+.week__hours {
+  position: relative;
+  height: 1rem;
+  margin: 4px 0 0 calc(3.5em + 8px);
+  font: var(--mat-sys-body-small);
+  font-size: 0.6875rem;
+  color: var(--mat-sys-on-surface-variant);
+
+  span {
+    position: absolute;
+    transform: translateX(-50%);
+
+    &:first-child {
+      transform: none;
+    }
+
+    &:last-child {
+      transform: translateX(-100%);
+    }
+  }
+}

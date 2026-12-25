@@ -282,11 +282,12 @@ export class HeatingApi {
    * again whenever the range changes, the answer tagged with the range it is for. Like
    * `watchRoom`, one resource is for one room: the caller is made anew for another. The page asks
    * with `from` / `to` and never chooses the bucket. Call in an injection context: the polling
-   * lives as long as the caller.
+   * lives as long as the caller, and asks only while `whileShown` says that its chart is seen.
    */
   watchRoomHistory(
     room: () => string,
     range: () => HistoryRange,
+    whileShown?: Signal<boolean>,
   ): QueryResource<HistoryRange, RoomHistory | null> {
     return queryResource(
       range,
@@ -303,7 +304,7 @@ export class HeatingApi {
           { ...asked },
         );
       },
-      { intervalMs: POLL_HISTORY_EVERY_MS },
+      { intervalMs: POLL_HISTORY_EVERY_MS, whileShown },
     );
   }
 

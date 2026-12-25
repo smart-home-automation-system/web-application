@@ -255,11 +255,13 @@ export const pl: Messages = {
     },
     rooms: {
       title: 'Pokoje',
+      glance: 'Pokoje w skrócie',
       loading: 'Wczytywanie pokoi',
       none: 'Serwis nie podaje żadnego pokoju.',
       notListed: 'Serwis nie odpowiedział listą pokoi.',
       measured: 'Pomiar',
       noReading: 'Brak odczytu',
+      noReadingShort: 'brak odczytu',
       target: 'Cel',
       noTarget: 'Teraz poza harmonogramem',
       noHeater: 'Bez ogrzewania',
@@ -301,6 +303,7 @@ export const pl: Messages = {
       },
     },
     editor: {
+      periods: 'Okresy',
       add: 'Dodaj okres',
       titleNew: 'Nowy okres',
       titleEdit: 'Zmiana okresu',

@@ -16,8 +16,10 @@ const A_DAY_MS = 24 * 60 * 60 * 1_000;
 
 /**
  * The week of one heater - or only its today - read-only: a bar from 00:00 to 24:00 per day, filled where a period
- * of the schedule is on, with the periods in words next to it - the bar alone tells neither the
- * times nor the temperature. Today's row is marked, and a line on it shows where the clock of
+ * of the schedule is on. Today alone has the periods in words next to the bar. The seven days are drawn as rows of one
+ * height over the hours (owner, 2026-12-25: the words wrapped, and every bar stood at a height of its own): the
+ * temperature stands in the bar, the warmer period in the stronger colour, and the words are for a screen reader - the
+ * list of the periods under the week tells them to everybody. Today's row is marked, and a line on it shows where the clock of
  * the house is now.
  *
  * The bars are a picture of the words beside them, so a screen reader is given the words only.
@@ -27,7 +29,8 @@ const A_DAY_MS = 24 * 60 * 60 * 1_000;
   imports: [TranslocoDirective, LocalNumberPipe],
   template: `
     <ng-container *transloco="let t">
-      <ul class="week">
+      @let drawn = only() === 'week';
+      <ul class="week" [class.week--drawn]="drawn">
         @for (day of week(); track $index) {
           @if (only() === 'week' || $index === now().day) {
             <li class="week__day" [class.week__day--today]="$index === now().day">
@@ -45,13 +48,20 @@ const A_DAY_MS = 24 * 60 * 60 * 1_000;
                     class="week__period"
                     [style.left.%]="period.offset"
                     [style.width.%]="period.width"
-                  ></span>
+                    [style.--heat.%]="drawn ? heat(period.temperature) : null"
+                  >
+                    @if (drawn) {
+                      <span class="week__degrees"
+                        >{{ period.temperature | localNumber: ONE_DECIMAL }}°</span
+                      >
+                    }
+                  </span>
                 }
                 @if ($index === now().day) {
                   <span class="week__now" [style.left.%]="nowOffset()"></span>
                 }
               </span>
-              <span class="week__periods">
+              <span class="week__periods" [class.visually-hidden]="drawn">
                 @for (period of day; track $index) {
                   <span class="week__text"
                     >{{ clock(period.start) }}–{{ clock(period.end) }}&ngsp;·&ngsp;{{
@@ -66,6 +76,13 @@ const A_DAY_MS = 24 * 60 * 60 * 1_000;
           }
         }
       </ul>
+      @if (drawn) {
+        <div class="week__hours" aria-hidden="true">
+          @for (hour of HOURS; track hour) {
+            <span [style.left.%]="(hour / 24) * 100">{{ hour }}</span>
+          }
+        </div>
+      }
     </ng-container>
   `,
   styleUrl: './heater-week.scss',
@@ -84,6 +101,19 @@ export class HeaterWeek {
 
   protected readonly ONE_DECIMAL: Intl.NumberFormatOptions = { maximumFractionDigits: 1 };
   protected readonly clock = clockTime;
+  protected readonly HOURS = [0, 6, 12, 18, 24];
+
+  private readonly temperatures = computed(() => this.periods().map((p) => p.temperature));
+
+  /**
+   * How strong the colour of a period is, in per cent: the warmest of the heater the strongest - never above 44, where
+   * the temperature written in the bar is still read (`WEEK_BAR` in scripts/check-contrast.mjs).
+   */
+  protected heat(temperature: number): number {
+    const lowest = Math.min(...this.temperatures());
+    const highest = Math.max(...this.temperatures());
+    return highest === lowest ? 44 : 18 + (26 * (temperature - lowest)) / (highest - lowest);
+  }
 
   protected readonly week = computed(() => toWeek(this.periods()));
 

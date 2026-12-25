@@ -3,9 +3,22 @@
   gap: 8px;
 }
 
+.editor__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.editor__title {
+  margin: 0;
+  font: var(--mat-sys-title-small);
+  letter-spacing: var(--mat-sys-title-small-tracking);
+  color: var(--mat-sys-on-surface);
+}
+
 .periods {
   display: grid;
-  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -14,10 +27,12 @@
 // days, window, temperature, then the switch and the buttons: the columns stand in line
 .period {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto auto;
+  // the two buttons have their place also while the question stands under them
+  grid-template-columns: minmax(0, 1fr) auto auto auto 80px;
   align-items: center;
   gap: 4px 12px;
   min-height: 40px;
+  border-top: 1px solid color-mix(in srgb, var(--mat-sys-outline) 25%, transparent);
   font: var(--mat-sys-body-medium);
   color: var(--mat-sys-on-surface);
 }
@@ -56,12 +71,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
-  grid-column: span 2;
+  justify-content: flex-end;
+  grid-column: 1 / -1;
   font: var(--mat-sys-body-medium);
-}
-
-.add {
-  justify-self: start;
 }
 
 .form {
@@ -109,14 +121,19 @@
   gap: 8px;
 }
 
-// on a phone the switch and the buttons go under the days
+// a phone: what the period is on one line, what can be done with it on the next
 @media (max-width: 599px) {
   .period {
     grid-template-columns: minmax(0, 1fr) auto auto;
+    padding-top: 8px;
   }
 
-  .period__days,
-  .question {
-    grid-column: 1 / -1;
+  .period__switch {
+    justify-self: start;
+  }
+
+  .period__actions {
+    grid-column: 2 / -1;
+    justify-self: end;
   }
 }

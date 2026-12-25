@@ -8,6 +8,7 @@ import {
   HeatingApi,
   RoomHistory as RoomHistoryAnswer,
 } from '../../data-access/heating/heating-api';
+import { historyPeriod } from '../../shared/history-chart/history-period';
 import { SchedulePeriod } from '../../shared/room-heating/room-views';
 import { RoomHistory } from './room-history';
 
@@ -38,7 +39,7 @@ const MORNING: SchedulePeriod = {
 
 describe('RoomHistory', () => {
   let history: FakeQueryResource<HistoryRange, RoomHistoryAnswer | null>;
-  let asked: { room: () => string; range: () => HistoryRange };
+  let asked: { room: () => string; range: () => HistoryRange; whileShown?: () => boolean };
   let charts: RecordedCharts;
   let fixture: ComponentFixture<RoomHistory>;
 
@@ -59,8 +60,12 @@ describe('RoomHistory', () => {
         {
           provide: HeatingApi,
           useValue: {
-            watchRoomHistory: (room: () => string, range: () => HistoryRange) => {
-              asked = { room, range };
+            watchRoomHistory: (
+              room: () => string,
+              range: () => HistoryRange,
+              whileShown?: () => boolean,
+            ) => {
+              asked = { room, range, whileShown };
               return history;
             },
           },
@@ -155,24 +160,12 @@ describe('RoomHistory', () => {
       ]);
     });
 
-    // the target of a past day is stored nowhere: the line is today's schedule, and says so
-    it('is named the current schedule, with a note on what it is not', async () => {
-      create([[MORNING]]);
-      answerQuery(history, asked.range(), DAY);
-      await settle();
-
-      expect(words(panel())).toContain(
-        'The dashed line is the schedule the room has today, laid over every day - not what was in force on a past day.',
-      );
-    });
-
     it('is not mentioned for a room without one', async () => {
       create([[], []]);
       answerQuery(history, asked.range(), DAY);
       await settle();
 
       expect(charts.lines().map((line) => line.name)).toEqual(['Temperature']);
-      expect(words(panel())).not.toContain('dashed line');
     });
 
     // a schedule alone is no history: without a reading there is nothing to draw it next to
@@ -186,6 +179,23 @@ describe('RoomHistory', () => {
         'No reading in this period.',
       );
     });
+  });
+
+  // HAS-642: the card of a room
+  it('follows the period of the page instead of a switch of its own, and asks only while seen', async () => {
+    create();
+    const period = TestBed.runInInjectionContext(() => historyPeriod('week'));
+    fixture.componentRef.setInput('sharedPeriod', period);
+    fixture.componentRef.setInput('shown', false);
+    await settle();
+
+    expect(asked.range()).toBe(period.range());
+    expect(asked.whileShown?.()).toBe(false);
+    expect(panel().querySelector('mat-button-toggle')).toBeNull();
+    expect(panel().querySelector('h4')).toBeNull();
+
+    fixture.componentRef.setInput('shown', true);
+    expect(asked.whileShown?.()).toBe(true);
   });
 
   it('shows the bar until the answer for the period on screen has arrived', async () => {

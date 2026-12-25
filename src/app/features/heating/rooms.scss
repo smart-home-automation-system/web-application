@@ -3,359 +3,56 @@
 }
 
 .rooms {
-  --app-domain: var(--app-domain-heating);
-}
-
-// The card is as wide as its rows of tiles (heating.scss): the sentences under them wrap
-// within that width instead of setting it
-.room__note,
-app-api-error-strip {
-  contain: inline-size;
-}
-
-// tighter than Material's 16 px all round: the tiles are read, not touched
-mat-card-header {
-  padding: 12px 12px 0;
-}
-
-mat-card-content {
-  padding: 8px 12px 12px;
-}
-
-.floor + .floor {
-  margin-top: 16px;
-}
-
-// the floors as on the devices page: the name in the middle, over a row of tiles
-.floor__name {
-  margin: 0 0 8px;
-  text-align: center;
-  font: var(--mat-sys-title-medium);
-  letter-spacing: var(--mat-sys-title-medium-tracking);
-  color: var(--mat-sys-on-surface);
-}
-
-// A row of tiles of one width, standing in the middle of the card when it does not fill it
-// (owner, 2026-10-21, HAS-266); on a phone one column.
-.floor__rooms {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: stretch;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-// A room: a box drawn with a line on the glass of the card, so its text stays text on glass.
-// One size for every room: a fixed width, and the same lines in each - a line with nothing to
-// say stays as an empty line, and the heaters keep the room of two.
-.room {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  box-sizing: border-box;
-  width: 236px;
-  padding: 10px 12px 4px;
-  border: 1px solid color-mix(in srgb, var(--mat-sys-outline) 45%, transparent);
-  border-radius: var(--mat-sys-corner-medium);
-  color: var(--mat-sys-on-surface);
-
-  @media (max-width: 559px) {
-    width: 100%;
-  }
+  gap: 16px;
 }
 
-// HAS-353: the state of the heating of a room - an edge and an icon in its colour, the word beside it in the
-// colour of the text (colour is never the only sign). A neutral state keeps the plain line; outside its
-// schedule, or with the heating of the house off, the tile is dimmed.
-.room--heating {
-  --room-state: var(--app-room-heating);
-}
-
-.room--waiting {
-  --room-state: var(--app-room-waiting);
-}
-
-.room--reached {
-  --room-state: var(--app-room-reached);
-}
-
-.room--held {
-  --room-state: var(--app-room-held);
-}
-
-.room.room--heating,
-.room.room--waiting,
-.room.room--reached,
-.room.room--held {
-  border-color: var(--room-state);
-  box-shadow: inset 4px 0 0 var(--room-state);
-}
-
-.room.room--outside,
-.room.room--systemOff {
-  border-style: dashed;
-}
-
-.room__state {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font: var(--mat-sys-label-large);
-  color: var(--mat-sys-on-surface);
-}
-
-.room__state-icon {
-  width: 18px;
-  height: 18px;
-  font-size: 18px;
-  color: var(--room-state, var(--mat-sys-on-surface-variant));
-}
-
-// the light of the schedule by the name: lit while a schedule covers the room, hollow while none does,
-// dashed while it is not known
-.led {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-right: 6px;
-  border-radius: 50%;
-  vertical-align: middle;
-}
-
-.led[data-led='on'] {
-  background: var(--app-room-reached);
-  box-shadow: 0 0 6px var(--app-room-reached);
-}
-
-.led[data-led='off'] {
-  border: 2px solid var(--mat-sys-outline);
-  box-sizing: border-box;
-}
-
-.led[data-led='unknown'] {
-  border: 2px dashed var(--mat-sys-outline);
-  box-sizing: border-box;
-}
-
-// the temperature by its distance to the target: a mark under the figure, never the colour of its text
-.room__temperature[data-distance='below'] {
-  text-decoration: underline 3px var(--app-room-waiting);
-  text-underline-offset: 4px;
-}
-
-.room__temperature[data-distance='near'],
-.room__temperature[data-distance='above'] {
-  text-decoration: underline 3px var(--app-room-reached);
-  text-underline-offset: 4px;
-}
-
-.rooms__off {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin: 0 0 12px;
-  font: var(--mat-sys-body-medium);
-  color: var(--mat-sys-on-surface);
-}
-
-.rooms__states {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px 16px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-  font: var(--mat-sys-body-small);
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.legend-state {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-// an identifier of the backend ("living room"), shown as a name; one line whatever the name
-.room__name {
-  margin: 0 0 2px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font: var(--mat-sys-title-small);
-  letter-spacing: var(--mat-sys-title-small-tracking);
-  text-transform: capitalize;
-  color: var(--mat-sys-on-surface-variant);
-}
-
-// one line each, kept when empty
-.room__line {
-  margin: 0;
-  min-height: 1.25rem;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.room__temperature-line {
-  min-height: 2rem;
-}
-
-// the height of its icon, also where there is none (a room without a heater): every tile of one size
-.room__line.room__state {
-  min-height: 18px;
-}
-
-.room__temperature {
-  font: var(--mat-sys-headline-small);
-  letter-spacing: var(--mat-sys-headline-small-tracking);
-  font-variant-numeric: tabular-nums;
-}
-
-// no reading is a sentence, not a figure
-.room__temperature--none {
-  font: var(--mat-sys-body-medium);
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.room__detail,
-.room__note {
-  font: var(--mat-sys-body-small);
-  color: var(--mat-sys-on-surface-variant);
-  font-variant-numeric: tabular-nums;
-
-  strong {
-    color: var(--mat-sys-on-surface);
-  }
-}
-
-.room__note {
-  margin: 0;
-}
-
-// the room of two heaters, whether the room has one, two or none
-.room__heaters {
-  display: grid;
-  // the kind, the mark of a heater that calls for heat, the name, the state - one set of columns for
-  // every heater of the tile, so the names and the states stand in line (owner, HAS-353); a grid
-  // item may be narrower than its text, so the ellipsis of a line can work
-  grid-template-columns: 16px 16px minmax(0, max-content) minmax(0, 1fr);
-  align-content: start;
-  gap: 2px 6px;
-  // 1.3rem a line, for as many heaters as the room with the most has (rooms.ts)
-  min-height: calc(var(--heater-lines, 2) * 1.3rem);
-  margin-top: 4px;
-}
-
-.heater {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  align-items: center;
-  min-width: 0;
-  font: var(--mat-sys-body-small);
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.heater__text {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-// A heater that works: the stronger of the two text colours and a heavier word. What tells it
-// from one that is off is the word, not a hue.
-.heater--on {
-  color: var(--mat-sys-on-surface);
-  font-weight: 700;
-}
-
-.mat-icon.heater__icon,
-.mat-icon.heater__calls {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  font-size: 16px;
-}
-
-.heater__mark {
-  display: flex;
-}
-
-// the state stands in a column of its own, a little apart from the name
-.heater__state {
-  padding-left: 6px;
-}
-
-.mat-icon.heater__calls {
-  color: var(--mat-sys-on-surface);
-  cursor: help;
-}
-
-.badge {
-  padding: 1px 7px;
-  border: 1px solid color-mix(in srgb, var(--mat-sys-outline) 60%, transparent);
-  border-radius: var(--mat-sys-corner-full);
-  font: var(--mat-sys-label-small);
-  letter-spacing: var(--mat-sys-label-small-tracking);
-  font-weight: 400;
-  color: var(--mat-sys-on-surface-variant);
-  white-space: nowrap;
-}
-
-// HAS-232: the windows of the room; an open one in the colour of a warning, the hold as a badge
-// two lines kept: the state of the windows, and the hold under it where the two do not fit one
-.room__window-line {
+// the period of every chart, and what the light, the target and the dashed line mean
+.rooms__period {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  align-content: flex-start;
-  gap: 2px 6px;
-  min-height: 2.6rem;
-  margin-top: 2px;
-  white-space: normal;
-}
-
-.room__window {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
-}
-
-.room__window[data-state='open'] {
-  color: var(--mat-sys-error);
-}
-
-.mat-icon.room__window-icon {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  font-size: 16px;
-}
-
-.badge--held {
-  border-color: var(--mat-sys-error);
-  color: var(--mat-sys-error);
-}
-
-// the button at the foot of every tile, whatever is above it
-.room__actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: auto;
+  gap: 8px 16px;
 }
 
 .rooms__legend {
-  margin-top: 12px;
-  text-align: center;
+  flex: 1 1 320px;
+  margin: 0;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
 }
 
-// a sentence instead of the heaters ("No heater") spans the four columns
-.room__heaters > :not(.heater) {
-  grid-column: 1 / -1;
+// Every room in one grid, not a grid per floor (owner, 2026-12-25): a floor that ends in the middle of a row would leave
+// the rest of it empty.
+.rooms__cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  // the cards of a row are as tall as the tallest
+  align-items: stretch;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (min-width: 900px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (min-width: 1500px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  // four once each has the width its chart needs
+  @media (min-width: 2000px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.rooms__cards > li {
+  min-width: 0;
+}
+
+app-room-card {
+  height: 100%;
 }

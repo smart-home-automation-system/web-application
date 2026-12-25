@@ -117,35 +117,35 @@ test.describe('heating', () => {
       await page.clock.setFixedTime(new Date('2026-10-08T12:30:00Z'));
     });
 
-    test('shows every room on its floor, with its temperature, target and heaters', async ({
+    test('shows every room on a card, with its temperature, target and heaters', async ({
       page,
     }) => {
       await page.goto('/heating');
       const rooms = page.getByTestId('rooms');
 
-      await expect(rooms.getByRole('heading', { level: 3 })).toHaveText([
-        'Ground floor',
-        'Upper floor',
-        'Attic',
-        'Outside',
-      ]);
       // HAS-599: the sauna has a page of its own
       await expect(rooms.locator('[data-room]')).toHaveCount(10);
-      await expect(rooms.locator('[data-floor="upper"] [data-room]')).toHaveCount(5);
+      // the floors are named in the strip alone, the cards are one grid in their order (HAS-642)
+      const strip = page.getByTestId('rooms-strip');
+      await expect(strip.getByTestId('strip-floor')).toHaveText([
+        /^\s*Ground floor/,
+        /^\s*Upper floor/,
+        /^\s*Attic/,
+        /^\s*Outside/,
+      ]);
+      await expect(strip.locator('[data-floor="upper"] [data-strip-room]')).toHaveCount(5);
 
       const livingRoom = rooms.locator('[data-room="living room"]');
       await expect(livingRoom).toContainText('20.4 °C');
-      await expect(livingRoom).toContainText('Measured 4 min ago');
+      await expect(livingRoom).not.toContainText('Measured');
       await expect(livingRoom).toContainText('Target 21.5 °C');
       await expect(livingRoom).toContainText('Radiator: heating');
-      await expect(livingRoom).toContainText('Calls for heat');
       await expect(livingRoom).toContainText('Floor heating: off');
 
       // warm enough: the target stays on the card, and nothing calls for heat
       const office = rooms.locator('[data-room="office"]');
       await expect(office).toContainText('Target 20.5 °C');
       await expect(office).toContainText('Radiator: off');
-      await expect(office).not.toContainText('Calls for heat');
 
       // a relay that has not answered is not "off"
       await expect(rooms.locator('[data-room="wardrobe"]')).toContainText(
@@ -154,7 +154,6 @@ test.describe('heating', () => {
       await expect(rooms.locator('[data-room="bedroom"]')).toContainText('No schedule right now');
       // HAS-599: the sauna is a wood fire of sauna-service, on a page of its own - not a room of the heating
       await expect(rooms.locator('[data-room="sauna"]')).toHaveCount(0);
-      await expect(rooms.locator('[data-room="garden"]')).toContainText('Measured 47 days ago');
       await expect(page.getByTestId('floor-pump')).toContainText('Running');
       await expect(page.getByTestId('floor-pump')).toContainText('Reported 2 min ago');
       await expect(page.getByRole('alert')).toHaveCount(0);
@@ -182,6 +181,10 @@ test.describe('heating', () => {
       };
       for (const [room, [value, words]] of Object.entries(expected)) {
         await expect(state(room)).toHaveAttribute('data-heating-state', value);
+        await expect(rooms.locator(`[data-strip-room="${room}"]`)).toHaveAttribute(
+          'data-heating-state',
+          value,
+        );
         // the word follows the ligature of its icon; a room without a heater keeps the line empty
         await expect(state(room).getByTestId('room-state')).toHaveText(
           words === '' ? '' : new RegExp(`\\s${words}\\s*$`),
@@ -221,8 +224,9 @@ test.describe('heating', () => {
       await expect(page.getByTestId('heating-off')).toContainText(
         'The heating of the house is switched off',
       );
-      await expect(rooms.locator('[data-heating-state="systemOff"]')).toHaveCount(8);
-      await expect(rooms.locator('[data-heating-state="noHeater"]')).toHaveCount(2);
+      // the tile and the card of each room
+      await expect(rooms.locator('[data-heating-state="systemOff"]')).toHaveCount(16);
+      await expect(rooms.locator('[data-heating-state="noHeater"]')).toHaveCount(4);
       await expect(rooms.locator('[data-distance]')).toHaveCount(0);
     });
 
@@ -235,22 +239,38 @@ test.describe('heating', () => {
       const window = page.getByRole('dialog');
       await expect(window).toContainText('living room');
       await expect(window.getByTestId('schedule-editable')).toBeVisible();
+      // the age of the reading is told here, not on the card (HAS-642)
+      await expect(window.getByTestId('room-reading')).toContainText('Measured 4 min ago');
       // the week of each heater, then the history of the room
       await expect(window.getByRole('heading', { level: 3 })).toHaveText([
-        'Radiator',
-        'Floor heating',
+        /Radiator\s*$/,
+        /Floor heating\s*$/,
       ]);
-      await expect(window.getByRole('heading', { level: 4 })).toHaveText(['Temperature history']);
+      await expect(window.getByRole('heading', { level: 4 })).toHaveText([
+        'Periods',
+        'Periods',
+        'Temperature history',
+      ]);
       // several periods a day, and other ones at the weekend
       const floor = window.locator('.schedule').nth(1);
-      await expect(floor.locator('.week__day')).toHaveText([
-        /Mon\s+06:00–08:00\s·\s21\s°C\s+15:00–22:00\s·\s21\.5\s°C/,
+      await expect(floor.locator('.week__name')).toHaveText([
+        /Mon/,
         /Tue/,
         /Wed/,
-        /Thu\s+\(today\)\s+06:00–08:00\s·\s21\s°C\s+15:00–22:00\s·\s21\.5\s°C/,
+        /Thu\s+\(today\)/,
         /Fri/,
-        /Sat\s+08:00–22:30\s·\s21\.5\s°C/,
-        /Sun\s+08:00–22:30\s·\s21\.5\s°C/,
+        /Sat/,
+        /Sun/,
+      ]);
+      // in words for a screen reader, drawn for everybody else
+      await expect(floor.locator('.week__periods')).toHaveText([
+        /06:00–08:00\s·\s21\s°C\s+15:00–22:00\s·\s21\.5\s°C/,
+        /06:00–08:00\s·\s21\s°C\s+15:00–22:00\s·\s21\.5\s°C/,
+        /06:00–08:00\s·\s21\s°C\s+15:00–22:00\s·\s21\.5\s°C/,
+        /06:00–08:00\s·\s21\s°C\s+15:00–22:00\s·\s21\.5\s°C/,
+        /06:00–08:00\s·\s21\s°C\s+15:00–22:00\s·\s21\.5\s°C/,
+        /08:00–22:30\s·\s21\.5\s°C/,
+        /08:00–22:30\s·\s21\.5\s°C/,
       ]);
       await expect(floor.locator('.week__now')).toHaveCount(1);
 
@@ -346,9 +366,98 @@ test.describe('heating', () => {
       await expect(page.getByRole('dialog')).toContainText('07:00–17:00 · 20.5 °C');
     });
 
-    test('gives every room a tile of one size', async ({ page }) => {
+    test('leads from the strip to the card of a room, the focus on its name', async ({ page }) => {
       await page.goto('/heating');
-      const tiles = page.getByTestId('room-tile');
+      const garden = page.locator('[data-room="garden"]');
+
+      await page.locator('[data-strip-room="garden"]').focus();
+      await page.keyboard.press('Enter');
+
+      await expect(garden.getByRole('heading', { level: 3 })).toBeFocused();
+      await expect(garden.getByRole('heading', { level: 3 })).toBeInViewport();
+    });
+
+    // each history is a call of its own: only for the cards somebody looks at
+    test('asks for the history of a room once its card is on the screen', async ({ page }) => {
+      await page.goto('/heating');
+      const chart = (room: string) => page.locator(`[data-room="${room}"] app-room-history`);
+      await expect(page.getByTestId('room-card')).toHaveCount(10);
+      await expect(chart('garden')).toHaveCount(0);
+
+      await page.locator('[data-room="garden"]').scrollIntoViewIfNeeded();
+      await expect(chart('garden').locator('.chart__plot svg')).toBeVisible();
+
+      // one switch for the chart of every room
+      await page.getByTestId('rooms-period').getByRole('radio', { name: '7 days' }).click();
+      await page.locator('[data-room="garden"]').scrollIntoViewIfNeeded();
+      await expect(chart('garden').getByTestId('history-facts')).toBeVisible();
+    });
+
+    // the words of the week for a screen reader stuck out of the content and gave the window a second, empty scroll
+    test('scrolls the schedule window in its content alone', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto('/heating');
+      await page.locator('[data-room="living room"]').getByTestId('room-schedule').click();
+      await expect(page.getByRole('dialog').locator('.chart__plot svg')).toBeVisible();
+
+      const beyond = await page
+        .locator('.mat-mdc-dialog-surface')
+        .evaluate((surface) => surface.scrollHeight - surface.clientHeight);
+      expect(beyond).toBe(0);
+    });
+
+    // owner, 2026-12-25: the rows of two heaters stood at heights of their own, and a cancelled form left the
+    // window taller than it was
+    test('keeps the parts of two heaters level, and the window its height after a form', async ({
+      page,
+    }) => {
+      // two columns stand side by side at this width alone, whatever the project
+      await page.setViewportSize({ width: 1600, height: 1400 });
+      await page.goto('/heating');
+      await page
+        .locator('[data-room="living room"]')
+        .getByRole('button', { name: /Schedule/ })
+        .click();
+      const window = page.getByRole('dialog');
+      await expect(window.locator('.chart__plot svg')).toBeVisible();
+      // the window grows as it opens: measured before it stands still, every length is off by a fraction
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () =>
+              document
+                .getAnimations()
+                .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+                .length,
+          ),
+        )
+        .toBe(0);
+      const tops = (selector: string) =>
+        window
+          .locator(selector)
+          .evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().top)));
+
+      for (const part of ['app-heater-week', '[data-testid="period-add"]', '.periods']) {
+        const [first, second] = await tops(part);
+        expect(second, part).toBe(first);
+      }
+      const rows = await window
+        .locator('.week__lane')
+        .evaluateAll((all) => all.map((e) => e.getBoundingClientRect().height));
+      expect(new Set(rows).size).toBe(1);
+
+      const height = async () => Math.round((await window.boundingBox())!.height);
+      const before = await height();
+      await window.getByTestId('period-add').first().click();
+      await expect(window.getByTestId('period-form')).toBeVisible();
+      await expect.poll(height).toBeGreaterThan(before);
+      await window.getByTestId('period-cancel').click();
+      await expect.poll(height).toBe(before);
+    });
+
+    test('gives every room a card of one size', async ({ page }) => {
+      await page.goto('/heating');
+      const tiles = page.getByTestId('room-card');
       await expect(tiles).toHaveCount(10);
 
       const sizes = await tiles.evaluateAll((all) =>
@@ -373,7 +482,7 @@ test.describe('heating', () => {
       await expect(rooms.getByTestId('room-temperature')).toHaveCount(0);
       await expect(rooms.locator('.heater[data-state="unknown"]')).toHaveCount(10);
       await expect(rooms.locator('.heater:not([data-state="unknown"])')).toHaveCount(0);
-      await expect(rooms.locator('.heater .badge')).toHaveCount(0);
+      await expect(rooms.getByTestId('heater-works')).toHaveCount(0);
       // the one thing the service works out when asked
       await expect(rooms.locator('[data-room="office"]')).toContainText('Target 20.5 °C');
       await expect(page.getByTestId('floor-pump')).toContainText('No status yet');
@@ -406,9 +515,7 @@ test.describe('heating', () => {
       await page.goto('/heating');
       const livingRoom = page.getByTestId('rooms').locator('[data-room="living room"]');
 
-      await expect(page.getByTestId('rooms').getByRole('heading', { level: 3 }).first()).toHaveText(
-        'Parter',
-      );
+      await expect(page.getByTestId('strip-floor').first()).toContainText('Parter');
       await expect(livingRoom).toContainText('living room');
       await expect(livingRoom).toContainText('20,4 °C');
       await expect(livingRoom).toContainText('Cel 21,5 °C');
@@ -442,7 +549,7 @@ test.describe('heating', () => {
       await expect(alert).toContainText('The service is not available right now (error 502).');
     }
     await expect(page.getByRole('main').getByRole('button', { name: /Switch/ })).toHaveCount(0);
-    await expect(page.getByTestId('room-tile')).toHaveCount(0);
+    await expect(page.getByTestId('room-card')).toHaveCount(0);
   });
 
   test('fits a phone without horizontal scrolling, the window of the sensors included', async ({

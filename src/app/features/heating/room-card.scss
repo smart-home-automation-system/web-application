@@ -1,0 +1,278 @@
+// The card of a room (HAS-642). One size for every room: the same lines in each - a line with nothing to say stays as an
+// empty line, the heaters keep the room of the most, and the chart keeps its own.
+:host {
+  display: block;
+  min-width: 0;
+  // brought to the top of the page by its tile of the strip, a little air above it
+  scroll-margin-top: 8px;
+}
+
+.room {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 12px 14px 6px;
+  color: var(--mat-sys-on-surface);
+
+  // reached from the strip: the whole card shows where the focus went, not its name alone
+  &:has(.room__name:focus) {
+    outline: 2px solid var(--mat-sys-on-surface);
+    outline-offset: 2px;
+  }
+}
+
+// HAS-353: the state of the heating of a room - an edge and an icon in its colour, the word beside it in the colour of
+// the text (colour is never the only sign)
+.room--heating {
+  --room-state: var(--app-room-heating);
+}
+
+.room--waiting {
+  --room-state: var(--app-room-waiting);
+}
+
+.room--reached {
+  --room-state: var(--app-room-reached);
+}
+
+.room--held {
+  --room-state: var(--app-room-held);
+}
+
+.room.room--heating,
+.room.room--waiting,
+.room.room--reached,
+.room.room--held {
+  box-shadow: inset 4px 0 0 var(--room-state);
+}
+
+.room__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 24px;
+}
+
+// an identifier of the backend ("living room"), shown as a name; one line whatever the name
+.room__name {
+  min-width: 0;
+  margin: 0;
+  // the glow of the light is not cut off by the line
+  padding: 4px 6px;
+  margin-left: -6px;
+  overflow: hidden;
+  outline: none;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: var(--mat-sys-title-medium);
+  letter-spacing: var(--mat-sys-title-medium-tracking);
+  text-transform: capitalize;
+}
+
+.room__state {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font: var(--mat-sys-label-large);
+}
+
+.mat-icon.room__state-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+  color: var(--room-state, var(--mat-sys-on-surface-variant));
+}
+
+// the light of the schedule by the name: lit while a schedule covers the room, hollow while none does, dashed while it
+// is not known
+.led {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.led[data-led='on'] {
+  background: var(--app-room-reached);
+  box-shadow: 0 0 6px var(--app-room-reached);
+}
+
+.led[data-led='off'] {
+  border: 2px solid var(--mat-sys-outline);
+  box-sizing: border-box;
+}
+
+.led[data-led='unknown'] {
+  border: 2px dashed var(--mat-sys-outline);
+  box-sizing: border-box;
+}
+
+.room__figures {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  min-height: 2.4rem;
+  white-space: nowrap;
+}
+
+.room__temperature {
+  font: var(--mat-sys-headline-small);
+  letter-spacing: var(--mat-sys-headline-small-tracking);
+  font-variant-numeric: tabular-nums;
+}
+
+// no reading is a sentence, not a figure
+.room__temperature--none {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// the temperature by its distance to the target: a mark under the figure, never the colour of its text
+.room__temperature[data-distance='below'] {
+  text-decoration: underline 3px var(--app-room-waiting);
+  text-underline-offset: 4px;
+}
+
+.room__temperature[data-distance='near'],
+.room__temperature[data-distance='above'] {
+  text-decoration: underline 3px var(--app-room-reached);
+  text-underline-offset: 4px;
+}
+
+.room__detail {
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+
+  strong {
+    color: var(--mat-sys-on-surface);
+  }
+}
+
+// the room of the chart, its head and its line of numbers, kept from the start: a card seen for the first time does not
+// grow under whoever scrolls to it
+.room__history {
+  min-height: calc(180px + 6px + 1.25rem * 2 + 4px);
+}
+
+.room__foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.room__facts {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.room__heaters {
+  display: grid;
+  // the kind, the flame of a heater that works, the name, the state - one set of columns for every heater of the card,
+  // so the names and the states stand in line (owner, HAS-353); a grid item may be narrower than its text, so the
+  // ellipsis of a line can work
+  grid-template-columns: 16px 16px minmax(0, max-content) minmax(0, 1fr);
+  align-content: start;
+  gap: 2px 6px;
+  // 1.3rem a line, for as many heaters as the room with the most has (rooms.ts)
+  min-height: calc(var(--heater-lines, 2) * 1.3rem);
+}
+
+// a sentence instead of the heaters ("No heater") spans the four columns
+.room__heaters > :not(.heater) {
+  grid-column: 1 / -1;
+}
+
+.heater {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-width: 0;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.heater__text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+// A heater that works: the stronger of the two text colours, a heavier word and a flame - not a hue alone.
+.heater--on {
+  color: var(--mat-sys-on-surface);
+  font-weight: 700;
+}
+
+.mat-icon.heater__icon,
+.mat-icon.heater__flame,
+.mat-icon.room__window-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+}
+
+.mat-icon.heater__flame {
+  color: var(--app-room-heating);
+}
+
+.heater__mark {
+  display: flex;
+}
+
+// the state stands in a column of its own, a little apart from the name
+.heater__state {
+  padding-left: 6px;
+}
+
+// HAS-232: the windows of the room; an open one in the colour of a warning, the hold as a badge under it where the two
+// do not fit one line - two lines are kept
+.room__window-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-start;
+  gap: 2px 6px;
+  min-height: 2.6rem;
+  margin: 4px 0 0;
+}
+
+.room__window {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.room__window[data-state='open'] {
+  color: var(--mat-sys-error);
+}
+
+.badge {
+  padding: 1px 7px;
+  border: 1px solid color-mix(in srgb, var(--mat-sys-outline) 60%, transparent);
+  border-radius: var(--mat-sys-corner-full);
+  font: var(--mat-sys-label-small);
+  letter-spacing: var(--mat-sys-label-small-tracking);
+  font-weight: 400;
+  color: var(--mat-sys-on-surface-variant);
+  white-space: nowrap;
+}
+
+.badge--held {
+  border-color: var(--mat-sys-error);
+  color: var(--mat-sys-error);
+}
+
+.room__schedule {
+  flex: none;
+}

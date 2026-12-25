@@ -258,11 +258,13 @@ export const en = {
     },
     rooms: {
       title: 'Rooms',
+      glance: 'Rooms at a glance',
       loading: 'Loading the rooms',
       none: 'The service lists no room.',
       notListed: 'The service did not answer with a list of rooms.',
       measured: 'Measured',
       noReading: 'No reading yet',
+      noReadingShort: 'no reading',
       target: 'Target',
       noTarget: 'No schedule right now',
       noHeater: 'No heater',
@@ -305,6 +307,7 @@ export const en = {
     },
     // the editor of the periods of a heater (HAS-357)
     editor: {
+      periods: 'Periods',
       add: 'Add a period',
       titleNew: 'New period',
       titleEdit: 'Change the period',

@@ -11,6 +11,7 @@ import {
 } from '../../../testing/fake-resource';
 import { provideI18nTesting, useLanguage } from '../../../testing/i18n';
 import { ApiError } from '../../core/api/api-error';
+import { HistoryRange } from '../../core/time/history-range';
 import { HeatingApi, Room } from '../../data-access/heating/heating-api';
 import { Rooms } from './rooms';
 
@@ -71,8 +72,10 @@ const GARDEN: Room = { name: 'garden', heaters: [] };
 describe('Rooms', () => {
   let rooms: FakeResource<readonly Room[] | null>;
   let fixture: ComponentFixture<Rooms>;
+  let watched: { room: () => string; range: () => HistoryRange }[];
 
   beforeEach(() => {
+    watched = [];
     vi.useFakeTimers({ now: NOW, toFake: ['Date', 'setInterval', 'clearInterval'] });
     rooms = fakeResource();
     TestBed.configureTestingModule({
@@ -82,7 +85,13 @@ describe('Rooms', () => {
         // the history in the window of a room has tests of its own (room-history.spec): here it waits
         {
           provide: HeatingApi,
-          useValue: { watchRooms: () => rooms, watchRoomHistory: () => fakeQueryResource() },
+          useValue: {
+            watchRooms: () => rooms,
+            watchRoomHistory: (room: () => string, range: () => HistoryRange) => {
+              watched.push({ room, range });
+              return fakeQueryResource();
+            },
+          },
         },
       ],
     });
@@ -114,24 +123,31 @@ describe('Rooms', () => {
   }
 
   it('shows a progress bar until the call has answered', async () => {
-    expect((await card()).querySelector('mat-progress-bar')).toBeTruthy();
+    const bar = async () =>
+      (await card()).querySelector('[data-testid="rooms-strip"] mat-progress-bar');
+    expect(await bar()).toBeTruthy();
+    // no period to choose for charts that are not there yet
+    expect((await card()).querySelector('[data-testid="rooms-period"]')).toBeNull();
 
     answer(rooms, [LIVING_ROOM]);
 
-    expect((await card()).querySelector('mat-progress-bar')).toBeNull();
+    expect(await bar()).toBeNull();
+    expect((await card()).querySelector('[data-testid="rooms-period"]')).toBeTruthy();
   });
 
-  it('shows a room: its temperature with the age of the reading, the target and its heaters', async () => {
+  it('shows a room: its temperature, the target and its heaters', async () => {
     answer(rooms, [LIVING_ROOM]);
 
     const summary = words(await room('living room'));
 
     expect(summary).toContain('living room');
     expect(summary).toContain('19.4 °C');
-    expect(summary).toContain('Measured 3 min ago');
     expect(summary).toContain('Target 21.5 °C');
-    expect(summary).toContain('local_fire_department Radiator: heating Calls for heat');
+    expect(summary).toContain('local_fire_department Radiator: heating');
     expect(summary).toContain('Floor heating: off');
+    // how old the reading is, and when a heater last reported, is told in the window (HAS-642)
+    expect(summary).not.toContain('Measured');
+    expect(summary).not.toContain('reported');
   });
 
   it('marks a heater by what its relay reported, and one that never answered as unknown', async () => {
@@ -156,7 +172,6 @@ describe('Rooms', () => {
     expect(summary).toContain('Target 20.5 °C');
     expect(summary).toContain('Radiator: no status yet');
     expect(summary).not.toContain(': off');
-    expect(summary).not.toContain('Calls for heat');
   });
 
   it('says that a room has not reported, and that it has no heater', async () => {
@@ -188,33 +203,57 @@ describe('Rooms', () => {
     answer(rooms, [{ name: 'sauna', heaters: [] }, GARDEN]);
 
     expect(
-      [...(await card()).querySelectorAll('[data-room]')].map((entry) =>
-        entry.getAttribute('data-room'),
+      [...(await card()).querySelectorAll('[data-room], [data-strip-room]')].map(
+        (entry) => entry.getAttribute('data-room') ?? entry.getAttribute('data-strip-room'),
       ),
-    ).toEqual(['garden']);
+    ).toEqual(['garden', 'garden']);
   });
 
-  it('groups the rooms by floor, each floor under its name', async () => {
+  // owner, 2026-12-25: a floor that ends in the middle of a row left a gap
+  it('lists the cards of the whole house in one grid, in the order of the floors', async () => {
     answer(rooms, [GARDEN, OFFICE, LIVING_ROOM, { name: 'winter garden', heaters: [] }]);
 
-    const floors = [...(await card()).querySelectorAll('.floor')].map((floor) => [
-      words(floor.querySelector('h3')),
-      [...floor.querySelectorAll('[data-room]')].map((entry) => entry.getAttribute('data-room')),
-    ]);
+    const grids = (await card()).querySelectorAll('.rooms__cards');
 
-    expect(floors).toEqual([
-      ['Ground floor', ['living room']],
-      ['Upper floor', ['office']],
-      ['Outside', ['garden']],
-      ['Other', ['winter garden']],
-    ]);
+    expect(grids).toHaveLength(1);
+    expect(
+      [...grids[0].querySelectorAll('[data-room]')].map((entry) => entry.getAttribute('data-room')),
+    ).toEqual(['living room', 'office', 'garden', 'winter garden']);
+  });
+
+  it('leads from the tile of a room to its card, the focus on its name', async () => {
+    answer(rooms, [LIVING_ROOM, OFFICE]);
+
+    (await card()).querySelector<HTMLButtonElement>('[data-strip-room="office"]')!.click();
+
+    expect(document.activeElement).toBe((await room('office')).querySelector('.room__name'));
+  });
+
+  it('asks for the history of every room over the one period of the page', async () => {
+    answer(rooms, [LIVING_ROOM, OFFICE]);
+    await card();
+    const ranges = () => watched.map(({ range }) => range());
+    expect(watched.map(({ room }) => room())).toEqual(['living room', 'office']);
+    expect(ranges()[0]).toEqual({ from: '2026-10-07T15:00:00', to: '2026-10-08T15:00:00' });
+
+    const week = [...(await card()).querySelectorAll('[data-testid="rooms-period"] button')][1];
+    (week as HTMLButtonElement).click();
+    await card();
+
+    expect(ranges()[0].from).toBe('2026-10-02T00:00:00');
+    // the same object: one question for every card
+    expect(ranges()[1]).toBe(ranges()[0]);
   });
 
   it('keeps the same lines in every tile, so that every tile has one size', async () => {
     answer(rooms, [LIVING_ROOM, OFFICE, GARDEN, { name: 'kitchen' }]);
 
     const lines = async (name: string) =>
-      (await room(name)).querySelectorAll('.room__line, .room__heaters, .room__actions').length;
+      (await room(name)).querySelectorAll(
+        '.room__name, .room__state, .room__figures, .room__history, .room__heaters, .room__window-line, .room__schedule',
+      ).length;
+
+    expect(await lines('kitchen')).toBe(7);
 
     expect(
       new Set([
@@ -235,7 +274,7 @@ describe('Rooms', () => {
     const line = (await room('office')).querySelector('.room__window-line');
 
     expect(words(line?.querySelector('[data-testid="room-window"]'))).toContain(
-      'opened 12 min ago',
+      'Window open · 12 min ago',
     );
     expect(line?.querySelector('[data-testid="room-held"]')).toBeTruthy();
   });
@@ -245,7 +284,9 @@ describe('Rooms', () => {
     const radiator = { type: 'radiator', schedules: [] };
     answer(rooms, [GARDEN, { name: 'office', heaters: [radiator, radiator, radiator] }]);
 
-    expect((await card()).style.getPropertyValue('--heater-lines')).toBe('3');
+    for (const name of ['garden', 'office']) {
+      expect((await room(name)).style.getPropertyValue('--heater-lines')).toBe('3');
+    }
   });
 
   describe('the schedule of a room, in a window', () => {
@@ -273,7 +314,10 @@ describe('Rooms', () => {
         ...(await open('living room'))
           .querySelectorAll('.schedule')[0]
           .querySelectorAll('.week__day'),
-      ].map((day) => words(day));
+      ].map(
+        (day) =>
+          `${words(day.querySelector('.week__name'))} ${words(day.querySelector('.week__periods'))}`,
+      );
 
       expect(days).toEqual([
         'Mon 06:00–08:00 · 21 °C 13:00–22:00 · 21.5 °C',
@@ -314,6 +358,10 @@ describe('Rooms', () => {
       );
 
       expect(radiator).toContain('Radiator heating · reported 2 min ago');
+      // HAS-642: with the age of the reading, which the card no longer tells
+      expect(words(document.querySelector('[data-testid="room-reading"]'))).toBe(
+        'Temperature 19.4 °C · Measured 3 min ago',
+      );
       // no time of a report: nothing is said about when
       expect(floor).not.toContain('reported');
     });
@@ -359,7 +407,7 @@ describe('Rooms', () => {
       answer(rooms, [GARDEN]);
 
       // the window also holds the history of the room: what it says about the heaters is its note
-      const notes = [...(await open('garden')).querySelectorAll('.weeks > .dialog__note')];
+      const notes = [...(await open('garden')).querySelectorAll('.dialog__body > .dialog__note')];
 
       expect(notes.map(words)).toEqual(['No heater']);
     });
@@ -375,6 +423,34 @@ describe('Rooms', () => {
         'The heating service no longer lists this room.',
       );
       expect(words(shown)).not.toContain('does not list the heaters');
+    });
+
+    // the place the shorter list leaves is the history's (owner, 2026-12-25)
+    it.each([
+      ['across the window without a heater', [], 'across'],
+      ['beside the one heater', [2], 'beside'],
+      ['under the first of two with the shorter list', [1, 3], 'under-first'],
+      ['under the second of two with the shorter list', [3, 1], 'under-second'],
+    ])('puts the history %s', async (_, counts, place) => {
+      const period = {
+        days: ['MONDAY'],
+        startTime: '07:00:00',
+        endTime: '09:00:00',
+        temperature: 20,
+      };
+      answer(rooms, [
+        {
+          name: 'office',
+          heaters: counts.map((count) => ({
+            type: 'radiator',
+            schedules: Array.from({ length: count }, () => period),
+          })),
+        },
+      ]);
+
+      expect(
+        (await open('office')).querySelector('.dialog__body')?.getAttribute('data-history'),
+      ).toBe(place);
     });
 
     it('follows the next answers of the service', async () => {
@@ -427,7 +503,7 @@ describe('Rooms', () => {
 
     expect(shown.querySelector('[role="alert"]')).toBeTruthy();
     expect(words(shown)).not.toContain('The service lists no room.');
-    expect(shown.querySelector('.floor')).toBeNull();
+    expect(shown.querySelector('[data-room]')).toBeNull();
   });
 
   it('speaks Polish, except for the identifiers of the rooms', async () => {
@@ -439,12 +515,14 @@ describe('Rooms', () => {
     expect(shown).toContain('Parter');
     expect(shown).toContain('living room');
     expect(shown).toContain('19,4 °C');
-    expect(shown).toContain('Pomiar 3 min temu');
     expect(shown).toContain('Cel 21,5 °C');
-    expect(shown).toContain('local_fire_department Grzejnik: grzeje Wymaga grzania');
+    expect(shown).toContain('local_fire_department Grzejnik: grzeje');
     expect(shown).toContain('Podłoga: nie grzeje');
     expect(shown).toContain('Grzejnik: brak stanu');
     expect(shown).toContain('Brak odczytu');
-    expect(words(await open('living room'))).toContain('czw. (dzisiaj) 06:00–08:00 · 21 °C');
+    expect(words(await open('living room'))).toContain('czw. (dzisiaj)');
+    expect(words(document.querySelector('[data-testid="room-reading"]'))).toContain(
+      'Pomiar 3 min temu',
+    );
   });
 });
