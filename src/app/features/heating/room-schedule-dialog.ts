@@ -10,10 +10,15 @@ import { MessageKey } from '../../i18n/messages';
 import { ApiErrorStrip } from '../../shared/api-error/api-error-strip';
 import { DataFreshness } from '../../shared/data-freshness/data-freshness';
 import { HouseAgePipe } from '../../shared/house-age/house-age.pipe';
-import { heaterKindLabel, heaterStateLabel } from '../../shared/room-heating/heater-labels';
+import { LocalNumberPipe } from '../../shared/local-number/local-number.pipe';
+import {
+  heaterKindIcon,
+  heaterKindLabel,
+  heaterStateLabel,
+} from '../../shared/room-heating/heater-labels';
 import { HeaterWeek } from '../../shared/room-heating/heater-week';
-import { RoomView, SchedulePeriod } from '../../shared/room-heating/room-views';
-import { RoomHistory } from './room-history';
+import { RoomView } from '../../shared/room-heating/room-views';
+import { RoomHistory, schedulesOf } from './room-history';
 import { HeaterScheduleEditor } from './schedule-editor/heater-schedule-editor';
 
 /** What the window of a room is opened with: signals, so that it follows the polled rooms. */
@@ -26,11 +31,14 @@ export interface RoomScheduleDialogData {
   readonly rooms: PollingResource<readonly Room[] | null>;
 }
 
-/** One size for every room: the history and the weeks scroll inside it. */
+/**
+ * One width for every room: two columns of panels on a wide screen. As tall as its content - it
+ * scrolls only when the screen itself is too low (owner, 2026-12-25).
+ */
 export const ROOM_SCHEDULE_DIALOG_SIZE = {
-  width: 'min(960px, calc(100vw - 32px))',
+  width: 'min(1200px, calc(100vw - 32px))',
   maxWidth: '100vw',
-  maxHeight: 'calc(100dvh - 48px)',
+  maxHeight: 'calc(100dvh - 24px)',
 } as const;
 
 /**
@@ -49,6 +57,7 @@ export const ROOM_SCHEDULE_DIALOG_SIZE = {
     ApiErrorStrip,
     DataFreshness,
     HouseAgePipe,
+    LocalNumberPipe,
     HeaterWeek,
     HeaterScheduleEditor,
     RoomHistory,
@@ -62,20 +71,29 @@ export const ROOM_SCHEDULE_DIALOG_SIZE = {
 export class RoomScheduleDialog {
   protected readonly data = inject<RoomScheduleDialogData>(MAT_DIALOG_DATA);
 
+  protected readonly schedules = schedulesOf(this.data.room);
+
   /**
-   * The periods of every heater, for the schedule line of the history. **The same list for as
-   * long as the schedules are the same**: the rooms are read anew with every poll, and a list
-   * made anew each time would have the chart drawn again every half minute, under the hand of
-   * whoever reads a value off it.
+   * Where the history stands among the panels: beside the one heater, or under the one of two with the shorter list,
+   * where it takes what the longer leaves; across the window when there is no heater to stand beside.
    */
-  protected readonly schedules = computed<readonly (readonly SchedulePeriod[])[]>(
-    () => (this.data.room()?.heaters ?? []).map((heater) => heater.periods ?? []),
-    { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
-  );
+  protected readonly historyPlace = computed(() => {
+    const heaters = this.data.room()?.heaters ?? [];
+    if (heaters.length !== 2) {
+      return heaters.length === 1 ? 'beside' : 'across';
+    }
+    const [first, second] = heaters.map((heater) => heater.entries?.length ?? 0);
+    return first <= second ? 'under-first' : 'under-second';
+  });
 
   /** The rooms read again - what a write of a period waits for before it is over. */
   protected readonly readBack = () => this.data.rooms.refresh();
 
+  protected readonly ONE_DECIMAL: Intl.NumberFormatOptions = {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  };
+  protected readonly kindIcon = heaterKindIcon;
   protected readonly kindLabel = heaterKindLabel;
   protected readonly stateLabel = heaterStateLabel;
 }

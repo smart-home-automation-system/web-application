@@ -8,6 +8,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  // a page that puts its title on this line moves the switch to its end
+  justify-content: var(--app-frame-head-justify, flex-start);
+  // the place of that title: what does not fit beside it wraps, never runs over it
+  padding-inline-start: var(--app-frame-head-start, 0);
   gap: 8px 16px;
   margin-bottom: 12px;
 }
@@ -29,6 +33,13 @@
     flex: 1 1 auto;
     flex-direction: column;
   }
+}
+
+// without the switch of the period the freshness stands alone: its line is kept while it is not said
+:host(.frame--bare) .frame__head {
+  justify-content: flex-end;
+  min-height: 1.25rem;
+  margin-bottom: 4px;
 }
 
 .frame__freshness {

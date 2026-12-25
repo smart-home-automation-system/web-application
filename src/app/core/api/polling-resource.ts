@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Signal, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import {
   EMPTY,
   Observable,
@@ -25,6 +25,13 @@ export interface PollingOptions {
   readonly intervalMs: number;
   /** Age after which the value counts as stale; 2.5 intervals by default. */
   readonly staleAfterMs?: number;
+  /**
+   * Whether what the resource feeds is on the screen (HAS-642: the chart of a room card). While it says no there is
+   * no call - a refresh asked for then is made once it says yes again; the last value stays. Coming back asks at once
+   * only when there is something to ask: nothing answered yet, a failure, a refresh waiting, or an answer older than
+   * the interval. Left out, the visible tab alone decides.
+   */
+  readonly whileShown?: Signal<boolean>;
 }
 
 /** A backend resource kept fresh by polling, as signals. */
@@ -96,10 +103,31 @@ export function pollingResource<T>(
     switchMap(() => timer(0, options.intervalMs).pipe(exhaustMap(attempt))),
   );
 
+  /**
+   * How long the answer on screen still holds: scrolling back to it is no reason for a call. Never more than an
+   * interval, also when the clock of the device was moved back since.
+   */
+  const restMs = () => {
+    const updated = lastUpdated();
+    return updated === undefined || error() !== undefined || awaitingAnswer.length > 0
+      ? 0
+      : Math.min(options.intervalMs, Math.max(0, updated + options.intervalMs - Date.now()));
+  };
+  const whileShown$ = refreshRequests.pipe(
+    map(() => 0),
+    // read when it is subscribed to: at the moment the view comes back
+    (requests) => defer(() => requests.pipe(startWith(restMs()))),
+    switchMap((delay) => timer(delay, options.intervalMs).pipe(exhaustMap(attempt))),
+  );
+  const asking$ =
+    options.whileShown === undefined
+      ? whileVisible$
+      : toObservable(options.whileShown).pipe(switchMap((shown) => (shown ? whileShown$ : EMPTY)));
+
   visible$
     .pipe(
       // the interval lives inside this switchMap, so hiding the tab really stops it
-      switchMap((visible) => (visible ? whileVisible$ : EMPTY)),
+      switchMap((visible) => (visible ? asking$ : EMPTY)),
       takeUntilDestroyed(destroyRef),
     )
     .subscribe((outcome) => {

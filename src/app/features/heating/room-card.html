@@ -1,0 +1,153 @@
+<ng-container *transloco="let t">
+  @let view = room();
+  @let heatingState = state();
+  <mat-card
+    appearance="outlined"
+    [class]="'room room--' + heatingState"
+    data-testid="room-card"
+    [attr.data-room]="view.name"
+    [attr.data-heating-state]="heatingState"
+    [style.--heater-lines]="heaterLines()"
+  >
+    <div class="room__head">
+      <!-- the identifier of the backend, printed as it is: never a translation -->
+      <h3 class="room__name" tabindex="-1" #heading>
+        <!-- the light of the schedule: the word is in the tooltip and for a screen reader -->
+        @let window = scheduleNow();
+        <span
+          class="led"
+          data-testid="schedule-led"
+          [attr.data-led]="led()"
+          matTooltipTouchGestures="off"
+          [matTooltip]="
+            t(ledLabels[led()]) +
+            (window
+              ? ' · ' + times(window) + ' · ' + (window.temperature | localNumber: TARGET) + ' °C'
+              : '')
+          "
+        ></span>
+        <span class="visually-hidden">{{ t(ledLabels[led()]) }}&ngsp;</span>{{ view.name }}
+      </h3>
+      <!-- HAS-353: the state in one word with its icon - colour never alone -->
+      <p class="room__state" data-testid="room-state">
+        @if (heatingState !== 'noHeater') {
+          <mat-icon class="room__state-icon" aria-hidden="true">{{
+            stateIcons[heatingState]
+          }}</mat-icon>
+          {{ t(stateLabels[heatingState]) }}
+        }
+      </p>
+    </div>
+
+    <!-- Every line is always there, empty or not: so every card has one height -->
+    <div class="room__figures">
+      @if (view.temperature !== undefined) {
+        <span
+          class="room__temperature"
+          data-testid="room-temperature"
+          [attr.data-distance]="distance()"
+          >{{ view.temperature | localNumber: ONE_DECIMAL }}&nbsp;°C</span
+        >
+      } @else {
+        <span class="room__temperature room__temperature--none">{{
+          t('heating.rooms.noReading')
+        }}</span>
+      }
+      <span class="room__detail" data-testid="room-target">
+        @if (view.target !== undefined) {
+          {{ t('heating.rooms.target') }}&ngsp;<strong
+            >{{ view.target | localNumber: TARGET }}&nbsp;°C</strong
+          >
+        } @else if (view.heaters !== undefined && view.heaters.length > 0) {
+          {{ t('heating.rooms.noTarget') }}
+        }
+      </span>
+    </div>
+
+    <div class="room__history">
+      @if (seen()) {
+        <app-room-history
+          [room]="view.name"
+          [schedules]="schedules()"
+          [sharedPeriod]="period()"
+          [shown]="onScreen()"
+        />
+      }
+    </div>
+
+    <div class="room__foot">
+      <div class="room__facts">
+        <div class="room__heaters">
+          @if (view.heaters === undefined) {
+            <span class="room__detail heater__text">{{ t('heating.rooms.heatersNotListed') }}</span>
+          } @else {
+            @for (heater of view.heaters; track $index) {
+              <span
+                class="heater"
+                [class.heater--on]="heater.working === true"
+                [attr.data-state]="heaterState(heater)"
+              >
+                <!-- four columns shared by every heater of the card (owner, HAS-353): the kind, the flame of a
+                     heater that works, the name, the state -->
+                <mat-icon class="heater__icon" aria-hidden="true">{{ kindIcon(heater) }}</mat-icon>
+                <span class="heater__mark">
+                  @if (heater.working === true) {
+                    <mat-icon class="heater__flame" data-testid="heater-works" aria-hidden="true"
+                      >local_fire_department</mat-icon
+                    >
+                  }
+                </span>
+                <!-- the whole line in a tooltip, should a language not fit the card -->
+                <span
+                  class="heater__text"
+                  [matTooltip]="t(kindLabel(heater)) + ': ' + t(heaterStateLabel(heater))"
+                  matTooltipTouchGestures="off"
+                  >{{ t(kindLabel(heater)) }}<span class="visually-hidden">:&ngsp;</span></span
+                >
+                <span class="heater__text heater__state">{{ t(heaterStateLabel(heater)) }}</span>
+              </span>
+            } @empty {
+              <span class="room__detail">{{ t('heating.rooms.noHeater') }}</span>
+            }
+          }
+        </div>
+
+        <!-- HAS-232: a room without a sensor says nothing about its windows -->
+        <p class="room__detail room__window-line">
+          @if (view.window; as opening) {
+            @if (opening.state !== 'no sensor') {
+              <span
+                class="room__window"
+                data-testid="room-window"
+                [attr.data-state]="opening.state"
+              >
+                <mat-icon class="room__window-icon" aria-hidden="true">{{
+                  windowIcon(opening.state)
+                }}</mat-icon>
+                {{ t(windowLabel(opening.state)) }}
+                @if (opening.openSince | houseAge; as age) {
+                  &ngsp;·&ngsp;{{ age }}
+                }
+              </span>
+            }
+            @if (opening.hold === true) {
+              <span class="badge badge--held" data-testid="room-held">{{ t('window.held') }}</span>
+            }
+          }
+        </p>
+      </div>
+
+      <button
+        matButton
+        type="button"
+        class="room__schedule"
+        data-testid="room-schedule"
+        (click)="schedule.emit()"
+      >
+        <mat-icon>calendar_month</mat-icon>
+        {{ t('heating.rooms.schedule.open') }}
+        <span class="visually-hidden">{{ view.name }}</span>
+      </button>
+    </div>
+  </mat-card>
+</ng-container>

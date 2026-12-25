@@ -163,7 +163,8 @@ for (const language of ['en', 'pl'] as const) {
         await page.clock.setFixedTime(new Date('2026-10-08T12:30:00Z'));
         await page.goto('/heating');
         const rooms = page.getByTestId('rooms');
-        await expect(rooms.locator('[data-heating-state="waiting"]')).toHaveCount(1);
+        // the tile and the card of the one room
+        await expect(rooms.locator('[data-heating-state="waiting"]')).toHaveCount(2);
         await photoIsShown(page);
         // a phone scrolls inside the shell: the rooms are brought into its view, not the page
         await rooms.locator('[data-room="tobi"]').scrollIntoViewIfNeeded();
@@ -238,7 +239,7 @@ for (const language of ['en', 'pl'] as const) {
           await page.goto('/heating');
           await expect(page.getByRole('main').locator('mat-progress-bar')).toHaveCount(0);
           if (scenario === 'default') {
-            await expect(page.getByTestId('room-tile').first()).toBeVisible();
+            await expect(page.getByTestId('room-card').first()).toBeVisible();
           }
           await photoIsShown(page);
           await page.screenshot({

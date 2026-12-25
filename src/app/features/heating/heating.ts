@@ -19,8 +19,8 @@ import { summarise, toSensorRows } from './sensor-rows';
 /**
  * Heating: a row of four cards - the switch of the whole system, whether any room is being
  * heated right now, the pump of the floor heating and whether every temperature sensor reports
- * (a red light when one is silent; the list of them in a window) - and the rooms under them, a
- * tile of one size per room, floor by floor, with the window of its schedule (owner, 2026-10-21).
+ * (a red light when one is silent; the list of them in a window) - and the rooms under them: a
+ * strip of every room at a glance and a card per room with the chart of its temperature (HAS-642).
  *
  * Five calls feed the page, and each has one card: its freshness and its failure are told once.
  * The switch is the one thing here that changes the house; it is a card shared with other views

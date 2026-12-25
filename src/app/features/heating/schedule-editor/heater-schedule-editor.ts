@@ -127,6 +127,7 @@ export class HeaterScheduleEditor {
   /** The problems are told once a save was tried, then follow every change. */
   protected readonly tried = signal(false);
 
+  private readonly form = viewChild<ElementRef<HTMLElement>>('form');
   private readonly keep = viewChild<unknown, ElementRef<HTMLElement>>('keep', { read: ElementRef });
 
   /** The periods in the order of the week: by their first day, then by their start. */
@@ -172,6 +173,8 @@ export class HeaterScheduleEditor {
   constructor() {
     // the question takes the focus on "Cancel", the safe answer
     effect(() => this.keep()?.nativeElement.focus());
+    // the form opens over the list: brought into view when the period changed is far down a long one
+    effect(() => this.form()?.nativeElement.scrollIntoView?.({ block: 'nearest' }));
     // a period that is gone takes its question and its form with it (removed elsewhere, or by the
     // read-back of a write) - cleared here, never hidden: a hidden question came back by itself
     effect(() => {
@@ -187,9 +190,25 @@ export class HeaterScheduleEditor {
     });
   }
 
+  /** The days of a period; three or more in a row as a range: "Mon – Fri", "Mon, Wed – Sun". */
   protected daysText(entry: ScheduleEntry): string {
     const names = this.dayNames();
-    return entry.days.map((day) => names[day]).join(', ');
+    const runs: number[][] = [];
+    for (const day of entry.days) {
+      const run = runs.at(-1);
+      if (run?.at(-1) === day - 1) {
+        run.push(day);
+      } else {
+        runs.push([day]);
+      }
+    }
+    return runs
+      .map((run) =>
+        run.length > 2
+          ? `${names[run[0]]} – ${names[run[run.length - 1]]}`
+          : run.map((day) => names[day]).join(', '),
+      )
+      .join(', ');
   }
 
   protected openNew(): void {

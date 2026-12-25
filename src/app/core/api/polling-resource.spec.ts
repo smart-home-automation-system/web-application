@@ -1,4 +1,9 @@
-import { EnvironmentInjector, createEnvironmentInjector } from '@angular/core';
+import {
+  EnvironmentInjector,
+  WritableSignal,
+  createEnvironmentInjector,
+  signal,
+} from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NEVER, Observable, Subject, of, throwError } from 'rxjs';
 
@@ -19,6 +24,8 @@ describe('pollingResource', () => {
 
   afterEach(() => {
     destroyOwner();
+    // the files of the suite share one document: a tab left hidden stops the polling of the next file
+    setVisibility('visible');
     vi.useRealTimers();
   });
 
@@ -241,6 +248,124 @@ describe('pollingResource', () => {
     vi.advanceTimersByTime(10_000);
 
     expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  // HAS-642: the chart of a room card asks only while the card is on the screen
+  describe('while what it feeds is shown', () => {
+    let shown: WritableSignal<boolean>;
+
+    beforeEach(() => {
+      shown = signal(false);
+    });
+
+    function createShown(load: () => Observable<string>): PollingResource<string> {
+      const resource = owner.runInContext(() =>
+        pollingResource(load, { intervalMs: 1_000, whileShown: shown }),
+      );
+      advance(0);
+      return resource;
+    }
+
+    function advance(ms: number): void {
+      TestBed.tick();
+      vi.advanceTimersByTime(ms);
+    }
+
+    function show(value: boolean): void {
+      shown.set(value);
+      advance(0);
+    }
+
+    it('makes no call before it is shown, and polls from then on', () => {
+      const load = vi.fn(() => of('value'));
+      const resource = createShown(load);
+      advance(5_000);
+      expect(load).not.toHaveBeenCalled();
+      expect(resource.loading()).toBe(true);
+
+      show(true);
+      expect(load).toHaveBeenCalledTimes(1);
+      expect(resource.value()).toBe('value');
+
+      advance(2_000);
+      expect(load).toHaveBeenCalledTimes(3);
+    });
+
+    it('stops when it leaves the screen, the last value kept', () => {
+      const load = vi.fn(() => of('value'));
+      const resource = createShown(load);
+      show(true);
+      show(false);
+      advance(10_000);
+
+      expect(load).toHaveBeenCalledTimes(1);
+      expect(resource.value()).toBe('value');
+    });
+
+    it('waits out the interval when it comes back to a fresh answer, and asks at once for an old one', () => {
+      const load = vi.fn(() => of('value'));
+      createShown(load);
+      show(true);
+      show(false);
+      advance(400);
+
+      show(true);
+      expect(load).toHaveBeenCalledTimes(1);
+      advance(599);
+      expect(load).toHaveBeenCalledTimes(1);
+      advance(1);
+      expect(load).toHaveBeenCalledTimes(2);
+
+      show(false);
+      advance(3_000);
+      show(true);
+      expect(load).toHaveBeenCalledTimes(3);
+    });
+
+    it('waits no longer than an interval when the clock of the device was moved back', () => {
+      const load = vi.fn(() => of('value'));
+      createShown(load);
+      show(true);
+      show(false);
+      vi.setSystemTime(Date.now() - 3_600_000);
+
+      show(true);
+      advance(1_000);
+      expect(load).toHaveBeenCalledTimes(2);
+    });
+
+    it('asks at once when it comes back to a failure', () => {
+      const load = vi.fn(() => throwError(() => new ApiError('server', 502)));
+      createShown(load);
+      show(true);
+      show(false);
+      show(true);
+
+      expect(load).toHaveBeenCalledTimes(2);
+    });
+
+    it('carries out a refresh asked for off the screen once it is shown again', () => {
+      const load = vi.fn(() => of('value'));
+      const resource = createShown(load);
+      show(true);
+      show(false);
+      void resource.refresh();
+      advance(0);
+      expect(load).toHaveBeenCalledTimes(1);
+
+      show(true);
+      expect(load).toHaveBeenCalledTimes(2);
+    });
+
+    it('stays silent in a hidden tab also while it is shown', () => {
+      const load = vi.fn(() => of('value'));
+      createShown(load);
+      show(true);
+      setVisibility('hidden');
+      advance(5_000);
+
+      expect(load).toHaveBeenCalledTimes(1);
+    });
   });
 });
 

@@ -79,10 +79,20 @@ describe('HeaterScheduleEditor', () => {
     const rows = all('schedule-period');
 
     expect(rows.map((row) => row.getAttribute('data-id'))).toEqual(['7', '8']);
-    expect(rows[0].textContent?.replace(/\s+/g, ' ')).toContain(
-      'Mon, Tue, Wed, Thu, Fri 07:00–17:00 20.5 °C',
-    );
+    expect(rows[0].textContent?.replace(/\s+/g, ' ')).toContain('Mon – Fri 07:00–17:00 20.5 °C');
     expect(rows[1].classList).toContain('period--off');
+  });
+
+  it.each([
+    [[0, 1, 2, 3, 4, 5, 6], 'Mon – Sun'],
+    [[5, 6], 'Sat, Sun'],
+    [[0, 2, 3, 4], 'Mon, Wed – Fri'],
+    [[0, 2, 4], 'Mon, Wed, Fri'],
+  ])('writes three days in a row or more as a range: %j', (days, text) => {
+    fixture.componentRef.setInput('entries', [{ ...MORNING, days }]);
+    fixture.detectChanges();
+
+    expect(element().querySelector('.period__days')?.textContent).toBe(text);
   });
 
   it('adds a period, sends it as the service takes it and reads the rooms back', async () => {

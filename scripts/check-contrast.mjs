@@ -49,6 +49,10 @@ const GLOW_UNDER_PAGE_TEXT = 0.25;
 const GLOW_UNDER_CARDS = 0.2;
 // the wash of a domain card (`.card--domain` in styles.scss)
 const DOMAIN_WASH = 0.18;
+// The warmest period in the week of a heater (`heat()` in heater-week.ts, HAS-642): the colour of the heating over the
+// lane of the day (heater-week.scss), in a window. Keep in step with both.
+const WEEK_LANE = 0.07;
+const WEEK_BAR = 0.44;
 // A view with a photo (`view-background.scss`): the haze lays the page colour over the photo,
 // thinnest at the top (HAZE_TOP - the bottom is thicker, so the top is the worst case), then a
 // tint of the primary, and the glow is painted at half strength over a photo (shell.scss).
@@ -128,6 +132,8 @@ const PAIRS = [
     ['on-surface', `glass-domain-${domain}`, TEXT],
     ['on-surface-variant', `glass-domain-${domain}`, TEXT],
   ]),
+  // the temperature written in the warmest bar of the week of a heater
+  ['on-surface', 'week-bar', TEXT],
   // the fractions of a waste collection (HAS-627): the icon on its disc, and the disc on glass
   ...WASTE_FRACTIONS.flatMap((fraction) => [
     ['on-domain', `waste-${fraction}`, TEXT],
@@ -295,6 +301,11 @@ function composited(palette, translucent, scheme) {
     'glass-glow': over(glass, tint(primary, GLOW_UNDER_CARDS, page)),
     panel: over(panel, tint(primary, GLOW_UNDER_PANEL, page)),
   };
+  derived['week-bar'] = tint(
+    palette['domain-heating'][scheme],
+    WEEK_BAR,
+    tint(palette['on-surface'][scheme], WEEK_LANE, palette['surface-container-high'][scheme]),
+  );
   for (const domain of DOMAINS) {
     derived[`glass-domain-${domain}`] = tint(
       palette[`domain-${domain}`][scheme],

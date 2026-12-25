@@ -8,10 +8,11 @@
 // else: as wide as its card, and as tall as lines over a day need to be told apart.
 .chart__plot {
   width: 100%;
-  height: 280px;
+  // a page of many small charts sets a height of its own (HAS-642: the room cards)
+  height: var(--app-chart-height, 280px);
 
   @media (max-width: 640px) {
-    height: 220px;
+    height: var(--app-chart-height, 220px);
   }
 }
 
@@ -23,11 +24,13 @@
 
   .chart__plot {
     flex: 1 1 auto;
-    min-height: 280px;
+    // the drawing never holds its parent open: once the parent is lower again, the plot follows it down
+    contain: size;
+    min-height: var(--app-chart-min-height, 280px);
     height: auto;
 
     @media (max-width: 640px) {
-      min-height: 220px;
+      min-height: var(--app-chart-min-height, 220px);
     }
   }
 }

@@ -1,0 +1,90 @@
+<ng-container *transloco="let t">
+  <mat-card appearance="outlined" class="strip card--domain" data-testid="rooms-strip">
+    <mat-card-header>
+      <div mat-card-avatar class="domain-badge"><mat-icon>meeting_room</mat-icon></div>
+      <mat-card-title>{{ t('heating.rooms.glance') }}</mat-card-title>
+      <mat-card-subtitle>
+        <app-data-freshness [lastUpdated]="rooms().lastUpdated()" [stale]="rooms().stale()" />
+      </mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      @if (rooms().loading()) {
+        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('heating.rooms.loading')" />
+      } @else {
+        @if (floors().length > 0) {
+          <!-- HAS-353: switched off, every tile is neutral and this says why, once -->
+          @if (systemOn() === false) {
+            <p class="strip__off" data-testid="heating-off">
+              <mat-icon aria-hidden="true">mode_heat_off</mat-icon>
+              {{ t('heating.rooms.systemOff') }}
+            </p>
+          }
+          <div class="strip__floors">
+            <div class="strip__inside">
+              @for (floor of inside(); track floor.id) {
+                <ng-container *ngTemplateOutlet="group; context: { $implicit: floor }" />
+              }
+            </div>
+            @for (floor of apart(); track floor.id) {
+              <ng-container *ngTemplateOutlet="group; context: { $implicit: floor }" />
+            }
+          </div>
+          <!-- the icons of the tiles in words, in one line -->
+          <ul class="strip__legend" [attr.aria-label]="t('heating.rooms.legendStates')">
+            @for (state of legendStates; track state) {
+              <li [class]="'legend-state state--' + state">
+                <mat-icon class="state-icon" aria-hidden="true">{{ stateIcons[state] }}</mat-icon>
+                {{ t(stateLabels[state]) }}
+              </li>
+            }
+          </ul>
+        } @else if (!rooms().error()) {
+          <!-- an answer that is no list is not a house without rooms -->
+          <p class="strip__note">
+            {{ t(listed() ? 'heating.rooms.none' : 'heating.rooms.notListed') }}
+          </p>
+        }
+        <app-api-error-strip [error]="rooms().error()" />
+      }
+    </mat-card-content>
+  </mat-card>
+
+  <ng-template #group let-floor>
+    <div class="group" data-testid="strip-floor" [attr.data-floor]="floor.id">
+      <p class="group__name" [id]="'strip-' + floor.id">{{ t(floor.label) }}</p>
+      <ul class="group__rooms" [attr.aria-labelledby]="'strip-' + floor.id">
+        <!-- by position: nothing promises that a room is listed once -->
+        @for (room of floor.rooms; track $index) {
+          @let state = stateOf(room);
+          <li>
+            <button
+              type="button"
+              [class]="'glance state--' + state"
+              data-testid="strip-room"
+              [attr.data-strip-room]="room.name"
+              [attr.data-heating-state]="state"
+              [matTooltip]="t(stateLabels[state])"
+              matTooltipTouchGestures="off"
+              (click)="picked.emit(room)"
+            >
+              <!-- the identifier of the backend, printed as it is: never a translation -->
+              <span class="glance__name">{{ room.name }}</span>
+              <span class="glance__reading">
+                <mat-icon class="state-icon" aria-hidden="true">{{ stateIcons[state] }}</mat-icon>
+                @if (room.temperature !== undefined) {
+                  <span class="glance__temperature"
+                    >{{ room.temperature | localNumber: ONE_DECIMAL }}&nbsp;°C</span
+                  >
+                } @else {
+                  <span class="glance__none">{{ t('heating.rooms.noReadingShort') }}</span>
+                }
+                <span class="visually-hidden">{{ t(stateLabels[state]) }}</span>
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+  </ng-template>
+</ng-container>

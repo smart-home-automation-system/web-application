@@ -237,8 +237,8 @@ test.describe('the history of a room', () => {
     await expect(history.getByTestId('history-facts')).toContainText(
       /Temperature\s+\d+\.\d\s+–\s+\d+\.\d °C/,
     );
-    // the target of a past day is stored nowhere: the page says what the dashed line is not
-    await expect(history).toContainText(
+    // the target of a past day is stored nowhere: the page says what the dashed line is not - once, for every chart
+    await expect(page.getByTestId('rooms-period')).toContainText(
       'The dashed line is the schedule the room has today, laid over every day - not what was in force on a past day.',
     );
   });
@@ -248,7 +248,6 @@ test.describe('the history of a room', () => {
 
     const plot = await drawn(history);
     await expect(plot).not.toContainText('Current schedule');
-    await expect(history).not.toContainText('dashed line');
   });
 
   test('fits a phone with a room open, without horizontal scrolling', async ({ page }) => {

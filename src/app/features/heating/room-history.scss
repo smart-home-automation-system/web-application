@@ -7,6 +7,39 @@
   margin-bottom: 16px;
 }
 
+// on the card of a room: a lower chart, and the room of the chart and its line of numbers kept while the
+// answer of another period is awaited, or there is nothing to draw
+.history--card {
+  --app-chart-height: 180px;
+  --app-frame-body-min-height: calc(180px + 6px + 1.25rem);
+  margin-bottom: 0;
+}
+
+:host(.history-fill) {
+  display: flex;
+  flex-direction: column;
+
+  .history {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    margin-bottom: 0;
+  }
+
+  // the title on the line of the switch of the period, so that the height is left to the chart
+  @media (min-width: 1000px) {
+    --app-frame-head-justify: flex-end;
+    // the longer title of the two languages ("Historia temperatury") and a gap
+    --app-frame-head-start: 10rem;
+
+    .history__title {
+      margin-bottom: -40px;
+      line-height: 40px;
+      width: fit-content;
+    }
+  }
+}
+
 .history__title {
   margin: 0 0 8px;
   font: var(--mat-sys-title-small);

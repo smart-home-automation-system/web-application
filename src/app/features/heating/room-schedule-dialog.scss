@@ -1,12 +1,27 @@
+// not a box of its own: the title, the content and the actions are laid out by the window, which so knows how tall the
+// content may be
 :host {
-  display: block;
+  display: contents;
   --app-domain: var(--app-domain-heating);
 }
 
-.dialog__title {
+.mat-mdc-dialog-title.dialog__title {
   display: flex;
   align-items: center;
   gap: 12px;
+  padding: 16px 24px 12px;
+
+  // the line Material keeps for a title of one line: in a flex row it only pushed the title against the edge
+  &::before {
+    display: none;
+  }
+}
+
+.dialog__title .domain-badge {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--mat-sys-corner-full);
 }
 
 .dialog__heading {
@@ -27,40 +42,124 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
-.dialog__content {
+.mat-mdc-dialog-content.dialog__content {
+  // it scrolls, and holds words for a screen reader alone (absolute): without this they stick out of it and the whole
+  // window scrolls into an empty space (HAS-616)
+  position: relative;
   display: grid;
   gap: 16px;
+  // Material stops at 65 % of the screen and scrolls the rest, though there is room for it
+  max-height: none;
+  // the touch target of the last button reaches 4 px under it: enough for a scroll bar of its own
+  padding-bottom: 8px;
 }
 
-.dialog__actions {
+.dialog__notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+
+.dialog__actions.mat-mdc-dialog-actions {
   justify-content: flex-end;
+  padding: 0 24px 12px;
 }
 
 .dialog__note {
   margin: 0;
   font: var(--mat-sys-body-medium);
   color: var(--mat-sys-on-surface-variant);
+
+  strong {
+    color: var(--mat-sys-on-surface);
+    font-variant-numeric: tabular-nums;
+  }
 }
 
-// the weeks of two heaters side by side where the window is wide enough for both
-.weeks {
+// The heaters and the history as panels (owner, 2026-12-25): the parts of two heaters start at one height, and the history
+// takes the place the shorter list leaves, so both columns end together.
+.dialog__body {
   display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+
+  @media (min-width: 1000px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    &[data-history='across'] .panel--history {
+      grid-column: 1 / -1;
+    }
+
+    &[data-history='under-first'],
+    &[data-history='under-second'] {
+      grid-template-rows: auto 1fr;
+    }
+
+    &[data-history='under-first'] {
+      .schedule:nth-child(2) {
+        grid-area: 1 / 2 / span 2;
+      }
+
+      .panel--history {
+        grid-area: 2 / 1;
+      }
+    }
+
+    &[data-history='under-second'] {
+      .schedule:nth-child(1) {
+        grid-area: 1 / 1 / span 2;
+      }
+
+      .panel--history {
+        grid-area: 2 / 2;
+      }
+    }
+  }
+}
+
+.panel {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--mat-sys-outline) 35%, transparent);
+  border-radius: var(--mat-sys-corner-medium);
+}
+
+.panel--history {
+  // no taller than on the card by itself: it grows into what the other column leaves
+  --app-chart-min-height: 150px;
 }
 
 .schedule {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.schedule__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 12px;
 }
 
 .schedule__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
-  font: var(--mat-sys-title-small);
-  letter-spacing: var(--mat-sys-title-small-tracking);
+  font: var(--mat-sys-title-medium);
+  letter-spacing: var(--mat-sys-title-medium-tracking);
   color: var(--mat-sys-on-surface);
+
+  .mat-icon {
+    color: var(--app-domain);
+  }
+}
+
+.dialog__note.schedule__state {
+  font: var(--mat-sys-body-small);
 }
 
 // "heating - reported 4 min ago" begins a line of its own

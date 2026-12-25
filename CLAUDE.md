@@ -50,7 +50,9 @@ e2e/              # Playwright tests
 - **Polling**: a value that has to stay fresh is exposed as `watchX(): PollingResource<T>`,
   built with `pollingResource()` (`core/api/polling-resource.ts`). The caller invokes it in a
   field initialiser, so the polling lives exactly as long as the component. It pauses while the
-  tab is hidden. `pollingResource` is the only place that knows the transport — a switch to SSE
+  tab is hidden, and with `whileShown` (HAS-642, a signal - the `inView()` of `shared/in-view/`) while what it feeds is
+  not on the screen: coming back asks at once only when the answer is older than the interval or failed.
+  `pollingResource` is the only place that knows the transport — a switch to SSE
   replaces that function and nothing else.
 - **Every polled view shows its freshness**: `<app-data-freshness>` with the resource's
   `lastUpdated` and `stale`. A value without its age reads as current when the backend has been
@@ -218,25 +220,42 @@ e2e/              # Playwright tests
   that answer gets the same treatment before it gets a place on the card. Five things to keep:
   the target is the service's `scheduledTemperature`, **never computed here from `schedules`**
   (the browser's clock is not the house's, and the rule of when a period is on is the
-  service's); `inSchedule` is worded "Calls for heat", because it is not "a period is on"; a
+  service's); `inSchedule` is worded "Calls for heat" (My room alone since HAS-642), because it is not "a period is on"; a
   period that cannot be drawn is **counted** (`unreadablePeriods`), a cooling one included; a
   room unknown to `FLOORS` goes to "Other" instead of vanishing; and the week is placed
   with `houseWeekMinute` - the day and minute of the house. The card and the week set
   `preserveWhitespaces`: their rows are pieces of text side by side, and a unit test read
   "heatingCalls for heat" without it.
-- **The layout of the heating page** (owner, 2026-10-21, HAS-266): a row of four cards of one size
-  in the middle of the page - the switch, the heating of the rooms, the floor pump and the
-  temperature sensors - and the rooms under it, **a card as wide as its widest floor** (`fit-content`;
-  its notes set `contain: inline-size`, or the legend would widen it). The sensors card only says
-  how many are silent, with a red `SignalLight` (`shared/signal-light/`, the light of the overview
-  too) by its title; **the table is in a window** (`SensorsDialog`, "Details"), which follows the
-  call of the page. **Every room is a tile of one size** (`rooms.html`), by floor as on the devices
-  page: every line is always rendered, empty or not, and a heater that calls for heat is a mark
-  with the words for a screen reader - a line that wraps would make its tile taller. The button
-  of a tile opens the schedule of the room in a window (`RoomScheduleDialog`: the week of each
-  heater and the history of the room, the room as a signal over the polled rooms), **and the editor
-  of the periods of each heater** (HAS-357, below). In a browser test scope a room to the card
-  (`getByTestId('rooms')`): the sensor table in its window carries `data-room` too.
+- **The layout of the heating page** (owner, 2026-10-21, HAS-266; the rooms and the window of a schedule anew 2026-12-25,
+  HAS-642): a row of four cards of one size in the middle of the page - the switch, the heating of the rooms, the floor pump
+  and the temperature sensors - and the rooms under it. The sensors card only says how many are silent, with a red
+  `SignalLight` (`shared/signal-light/`, the light of the overview too) by its title; **the table is in a window**
+  (`SensorsDialog`, "Details"), which follows the call of the page. What the owner set for the rooms, each easy to undo by
+  accident:
+  - **"Rooms at a glance"** (`rooms-strip`): a tile per room by floor - the only place that names the floors -, its
+    temperature and the icon of its state in the colour of the state, **the card only as wide as its tiles** and in the
+    middle. The freshness and the failure of the one call, the legend and "the heating is switched off" are told there, once.
+    A tile leads to the card of its room and puts the focus on its name (`RoomCard.reveal`).
+  - **The cards are one grid, never a grid per floor** (`rooms.html`: a floor that ends mid-row left a gap): four a row from
+    2000 px, three from 1500, two from 900, one below. **Every card is of one size** (`room-card`): every line is always
+    rendered, empty or not, the heaters keep the lines of the room with the most (`--heater-lines`) and the chart its place
+    from the start. **Not on the card**: the age of the reading and when a heater last reported - the window tells them.
+  - **One switch chooses the period of every chart**, with the legend and the note of the dashed line once beside it
+    (`sharedPeriod` of `RoomHistory`). Each history is a call of its own, so **a card asks only once it has been on the screen
+    and while it is** (`seen`, `shown`); a browser test scrolls a card into view before it looks for its chart.
+  - **The window of a schedule** (`RoomScheduleDialog`: the heaters with their weeks **and the editor of their periods** -
+    HAS-357, below -, the history of the room; the room as a signal over the polled rooms) is panels in two columns from
+    1000 px, as tall as its content - it scrolls only when the screen is too low. The parts of two heaters start at one
+    height (so the "Add" of the editor stands beside its title, never under the list), and **the history takes the place the
+    shorter list leaves** (`historyPlace`). **The window returns to its height after a cancelled form**: a chart with `fill`
+    has `contain: size` (`history-chart.scss`, every such chart), or the drawing would hold its parent open. The content of
+    the window is `position: relative` for its `.visually-hidden` words (HAS-616).
+  - **The week of a heater** (`HeaterWeek`) is drawn there - rows of one height, the temperature in the bar, the warmer the
+    stronger, at most 44 % (`week-bar` of `check:contrast`) -, the periods in words for a screen reader; the row of today
+    on My room keeps its words.
+  - In a browser test a room is `[data-room="…"]` for its card and `[data-strip-room="…"]` for its tile, both in
+    `getByTestId('rooms')`: the sensor table in its window carries `data-room` too, and `data-heating-state` is on both, so a
+    count of a state is twice the rooms.
 - **The state of the heating of a room** (HAS-353, `shared/room-heating/room-state.ts`, pinned by its
   spec): `roomState(room, systemOn)` - the first that holds of `systemOff`, `held`, `heating`,
   `reached` (as warm as asked even while a heater has no status - HAS-440, owner 2026-11-15: the radiator of
@@ -253,8 +272,8 @@ e2e/              # Playwright tests
   - **The switch of the house comes first**: the heating page passes it (`systemOn` of `Rooms`);
     My room does not read it (only `HouseHeating` may), so it passes `undefined` and a room tells
     its own state. Missing is never off: `undefined` is not `false`.
-  - **The heaters of a tile are a subgrid of four columns** (owner, HAS-353): the kind, the flame of a
-    heater that calls for heat (an empty cell otherwise), the name, the state - so names and states
+  - **The heaters of a card are a subgrid of four columns** (owner, HAS-353): the kind, the flame of a
+    heater that works (an empty cell otherwise), the name, the state - so names and states
     stand in line; a sentence instead of the heaters spans the four.
   - The mock house has a room per state at Thursday 14:30 (`cinema` warm enough, `tobi` waiting).
 - **The editor of the periods of a heater** (HAS-357, `features/heating/schedule-editor/`, in the

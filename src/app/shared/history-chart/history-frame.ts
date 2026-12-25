@@ -18,7 +18,7 @@ import { ApiErrorStrip } from '../api-error/api-error-strip';
 import { describeApiError } from '../api-error/describe-api-error';
 import { DataFreshness } from '../data-freshness/data-freshness';
 
-const PRESET_LABELS: Readonly<Record<HistoryPreset, MessageKey>> = {
+export const PRESET_LABELS: Readonly<Record<HistoryPreset, MessageKey>> = {
   day: 'history.preset.day',
   twoDays: 'history.preset.twoDays',
   week: 'history.preset.week',
@@ -52,16 +52,18 @@ const PRESET_LABELS: Readonly<Record<HistoryPreset, MessageKey>> = {
   template: `
     <ng-container *transloco="let t">
       <div class="frame__head">
-        <mat-button-toggle-group
-          hideSingleSelectionIndicator
-          [attr.aria-label]="t('history.preset.choose')"
-          [value]="preset()"
-          (change)="preset.set($event.value)"
-        >
-          @for (option of presets(); track option) {
-            <mat-button-toggle [value]="option">{{ t(labels()[option]) }}</mat-button-toggle>
-          }
-        </mat-button-toggle-group>
+        @if (periodSwitch()) {
+          <mat-button-toggle-group
+            hideSingleSelectionIndicator
+            [attr.aria-label]="t('history.preset.choose')"
+            [value]="preset()"
+            (change)="preset.set($event.value)"
+          >
+            @for (option of presets(); track option) {
+              <mat-button-toggle [value]="option">{{ t(labels()[option]) }}</mat-button-toggle>
+            }
+          </mat-button-toggle-group>
+        }
         @if (!waiting()) {
           <app-data-freshness
             class="frame__freshness"
@@ -87,7 +89,7 @@ const PRESET_LABELS: Readonly<Record<HistoryPreset, MessageKey>> = {
   `,
   styleUrl: './history-frame.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.frame--fill]': 'fill()' },
+  host: { '[class.frame--fill]': 'fill()', '[class.frame--bare]': '!periodSwitch()' },
 })
 export class HistoryFrame<P extends string = HistoryPreset> {
   readonly preset = model.required<P>();
@@ -105,6 +107,9 @@ export class HistoryFrame<P extends string = HistoryPreset> {
    * taller card is drawn down to its bottom) - the parent a flex column, the content a chart with `fill`.
    */
   readonly fill = input(false);
+
+  /** Off where one switch of the page chooses the period of every chart on it (HAS-642). */
+  readonly periodSwitch = input(true);
 
   /** What is shown once there is something to draw; made then, and removed when there is not. */
   protected readonly content = contentChild.required(TemplateRef);

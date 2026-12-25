@@ -1,18 +1,25 @@
 <ng-container *transloco="let t">
-  <section class="history" data-testid="room-history">
-    <h4 class="history__title">{{ t('heating.rooms.history.title') }}</h4>
+  @let onCard = sharedPeriod() !== undefined;
+  <section class="history" [class.history--card]="onCard" data-testid="room-history">
+    @if (!onCard) {
+      <h4 class="history__title">{{ t('heating.rooms.history.title') }}</h4>
+    }
     <app-history-frame
-      [(preset)]="period.preset"
-      [waiting]="shown.waiting()"
+      [preset]="period().preset()"
+      (presetChange)="period().preset.set($event)"
+      [periodSwitch]="!onCard"
+      [fill]="fill()"
+      [waiting]="view.waiting()"
       [empty]="!hasReadings()"
       [error]="history.error()"
       [lastUpdated]="history.lastUpdated()"
       [stale]="history.stale()"
     >
       <ng-template>
-        @let axis = shown.axis();
+        @let axis = view.axis();
         @if (axis !== undefined) {
           <app-history-chart
+            [fill]="fill()"
             [lines]="lines()"
             [from]="axis.from"
             [to]="axis.to"
@@ -27,9 +34,6 @@
               {{ range.highest | localNumber: ONE_DECIMAL }} °C</strong
             >
           </p>
-        }
-        @if (hasSchedule()) {
-          <p class="history__note">{{ t('heating.rooms.history.scheduleNote') }}</p>
         }
       </ng-template>
     </app-history-frame>

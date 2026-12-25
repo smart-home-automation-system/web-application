@@ -1,0 +1,192 @@
+:host {
+  display: block;
+}
+
+// as wide as its tiles, in the middle of the page like the cards above it (owner, 2026-12-25); at least as wide as its
+// header and legend need, so it does not jump with the first answer
+.strip {
+  --app-domain: var(--app-domain-heating);
+
+  box-sizing: border-box;
+  width: fit-content;
+  min-width: min(100%, 640px);
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+// tighter than Material's 16 px all round: the tiles are read at a glance
+mat-card-header {
+  padding: 12px 12px 0;
+}
+
+mat-card-content {
+  padding: 8px 12px 12px;
+}
+
+.strip__off {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface);
+}
+
+.strip__note {
+  margin: 0;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// The floors in a line that wraps, and the rooms outside in a column of their own: so they stand at the right edge of
+// the first row, and stay there when the floors wrap. On a phone they follow the floors.
+.strip__floors {
+  display: grid;
+  gap: 10px 32px;
+
+  @media (min-width: 640px) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+}
+
+.strip__inside {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 32px;
+  min-width: 0;
+}
+
+.group {
+  min-width: 0;
+}
+
+.group__name {
+  margin: 0 0 4px;
+  font: var(--mat-sys-label-medium);
+  letter-spacing: var(--mat-sys-label-medium-tracking);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.group__rooms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// A room: a button of one size, whatever its name. Neutral with a plain line; heated or held it is tinted in the
+// colour of the state - with its icon, for the colour is never the only sign.
+.glance {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+  width: 128px;
+  padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, var(--mat-sys-outline) 45%, transparent);
+  border-radius: var(--mat-sys-corner-medium);
+  background: transparent;
+  color: var(--mat-sys-on-surface);
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--mat-sys-outline);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-on-surface);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 639px) {
+    // three beside each other at 390 px
+    width: 102px;
+    padding-inline: 8px;
+  }
+}
+
+.state--heating {
+  --room-state: var(--app-room-heating);
+}
+
+.state--waiting {
+  --room-state: var(--app-room-waiting);
+}
+
+.state--reached {
+  --room-state: var(--app-room-reached);
+}
+
+.state--held {
+  --room-state: var(--app-room-held);
+}
+
+.glance.state--heating,
+.glance.state--held {
+  border-color: var(--room-state);
+  background: color-mix(in srgb, var(--room-state) 16%, transparent);
+}
+
+// an identifier of the backend ("living room"), shown as a name; one line whatever the name
+.glance__name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: var(--mat-sys-label-medium);
+  text-transform: capitalize;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.glance__reading {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 1.6rem;
+  white-space: nowrap;
+}
+
+.glance__temperature {
+  font: var(--mat-sys-title-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.glance__none {
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.mat-icon.state-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// the icon in the colour of the state, as on the card of the room; a state without one stays quiet
+.glance .state-icon,
+.legend-state .state-icon {
+  color: var(--room-state, var(--mat-sys-on-surface-variant));
+}
+
+.strip__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.legend-state {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}

@@ -12,13 +12,32 @@
   </div>
 
   <mat-dialog-content class="dialog__content">
-    <app-api-error-strip [error]="data.rooms.error()" />
-    <p class="dialog__note" data-testid="schedule-editable">
-      {{ t('heating.rooms.schedule.editable') }}
-    </p>
-
+    @if (data.rooms.error(); as error) {
+      <app-api-error-strip [error]="error" />
+    }
     @let room = data.room();
-    <div class="weeks">
+    <div class="dialog__notes">
+      <p class="dialog__note" data-testid="schedule-editable">
+        {{ t('heating.rooms.schedule.editable') }}
+      </p>
+
+      @if (room !== undefined) {
+        <!-- HAS-642: the age of the reading is told here, no longer on the card of the room -->
+        <p class="dialog__note" data-testid="room-reading">
+          @if (room.temperature !== undefined) {
+            {{ t('heating.rooms.history.temperature') }}&ngsp;<strong
+              >{{ room.temperature | localNumber: ONE_DECIMAL }}&nbsp;°C</strong
+            >
+            @if (room.measuredAt | houseAge; as age) {
+              &ngsp;·&ngsp;{{ t('heating.rooms.measured') }}&ngsp;{{ age }}
+            }
+          } @else {
+            {{ t('heating.rooms.noReading') }}
+          }
+        </p>
+      }
+    </div>
+    <div class="dialog__body" [attr.data-history]="historyPlace()">
       @if (room === undefined) {
         <!-- the next answer no longer has the room: not a room whose heaters are unknown -->
         <p class="dialog__note" data-testid="room-gone">{{ t('heating.rooms.schedule.gone') }}</p>
@@ -26,15 +45,20 @@
         <p class="dialog__note">{{ t('heating.rooms.heatersUnknown') }}</p>
       } @else {
         @for (heater of room.heaters; track $index) {
-          <section class="schedule" data-testid="heater-schedule">
-            <h3 class="schedule__title">{{ t(kindLabel(heater)) }}</h3>
-            @if (heater.reportedAt | houseAge; as age) {
-              <p class="dialog__note schedule__state">
-                {{ t(stateLabel(heater)) }}&ngsp;·&ngsp;{{
-                  t('heating.rooms.heater.reported')
-                }}&ngsp;{{ age }}
-              </p>
-            }
+          <section class="panel schedule" data-testid="heater-schedule">
+            <div class="schedule__head">
+              <h3 class="schedule__title">
+                <mat-icon aria-hidden="true">{{ kindIcon(heater) }}</mat-icon
+                >{{ t(kindLabel(heater)) }}
+              </h3>
+              @if (heater.reportedAt | houseAge; as age) {
+                <p class="dialog__note schedule__state">
+                  {{ t(stateLabel(heater)) }}&ngsp;·&ngsp;{{
+                    t('heating.rooms.heater.reported')
+                  }}&ngsp;{{ age }}
+                </p>
+              }
+            </div>
             @if (heater.periods === undefined) {
               <p class="dialog__note">{{ t('heating.rooms.schedule.unknown') }}</p>
             } @else if (heater.periods.length > 0) {
@@ -62,9 +86,14 @@
           <p class="dialog__note">{{ t('heating.rooms.noHeater') }}</p>
         }
       }
-    </div>
 
-    <app-room-history [room]="data.name" [schedules]="schedules()" />
+      <app-room-history
+        class="panel panel--history"
+        [fill]="true"
+        [room]="data.name"
+        [schedules]="schedules()"
+      />
+    </div>
   </mat-dialog-content>
 
   <mat-dialog-actions class="dialog__actions">
